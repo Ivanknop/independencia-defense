@@ -1,5 +1,4 @@
-import type { Ajustes } from '../sim/mision';
-import type { Oleada } from './batallas/incursion';
+import type { Ajustes, Oleada } from '../sim/mision';
 
 export const ajustes: Ajustes = {
   segundosHastaPrimeraOleada: 15,
@@ -10,6 +9,6 @@ export const ajustes: Ajustes = {
 export const PIES_BAJO_CAMINO = 24;
 
 export const oleadasCortas: readonly Oleada[] = [
-  { unidad: 'linea_realista', cantidad: 4, segundosEntreUnidades: 1.5 },
-  { unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 1.2 },
+  [{ unidad: 'linea_realista', cantidad: 4, segundosEntreUnidades: 1.5 }],
+  [{ unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 1.2 }],
 ];

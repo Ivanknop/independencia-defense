@@ -3,21 +3,19 @@ import { ajustes, oleadasCortas, PIES_BAJO_CAMINO } from '../src/datos/ajustes';
 import { incursion } from '../src/datos/batallas/incursion';
 import { catalogo } from '../src/datos/catalogo';
 import { crearAzar } from '../src/sim/azar';
-import { Mision, type Ajustes, type DefMision, type EventoMision } from '../src/sim/mision';
+import { Mision, type Ajustes, type DefMision, type EventoMision, type Oleada } from '../src/sim/mision';
 import { Recorrido } from '../src/sim/recorrido';
-import { distancia, type TipoProduccion, type TipoTropa } from '../src/sim/tipos';
+import { distancia, type TipoEntrenable, type TipoProduccion } from '../src/sim/tipos';
 
-const oleada = (cantidad: number, segundosEntreUnidades = 0.5) => ({
-  unidad: 'linea_realista',
-  cantidad,
-  segundosEntreUnidades,
-});
+const oleada = (cantidad: number, segundosEntreUnidades = 0.5): Oleada => [
+  { unidad: 'linea_realista', cantidad, segundosEntreUnidades },
+];
 const crear = (cambios: Partial<DefMision> = {}, semilla = 1806, otros: Partial<Ajustes> = {}) =>
   new Mision({ ...incursion, ...cambios }, catalogo, { ...ajustes, ...otros }, semilla);
 
 function defender(m: Mision, defensa: string): Mision {
   for (const parte of defensa.split(' ').filter(Boolean)) {
-    const pabellon: TipoTropa = parte.endsWith('I') ? 'infanteria' : 'cazadores';
+    const pabellon: TipoEntrenable = parte.endsWith('I') ? 'infanteria' : 'cazadores';
     expect(m.ordenar({ tipo: 'construir', puesto: parseInt(parte) - 1, pabellon })).toEqual({ ok: true });
   }
   return m;

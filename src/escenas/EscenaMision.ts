@@ -15,7 +15,7 @@ import {
   type Productor,
   type Tropa,
 } from '../sim/mision';
-import type { Punto, Recurso, Recursos, TipoProduccion, TipoTropa } from '../sim/tipos';
+import type { Punto, Recurso, Recursos, TipoEntrenable, TipoProduccion } from '../sim/tipos';
 import { BarraRecursos, cargarBarraRecursos, claveIcono } from '../ui/barraRecursos';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TAMANO, TINTA } from '../ui/estilo';
@@ -55,7 +55,7 @@ const PISO_MENU = 652;
 const SUBIDA_AVISO_PRODUCCION = 40;
 const SEGUNDOS_ENTRE_ENTREGAS = catalogo.reglas.segundosEntreEntregas;
 const RECURSOS: readonly Recurso[] = ['caudales', 'madera', 'armas', 'vestuario'];
-const TROPAS: readonly TipoTropa[] = ['infanteria', 'cazadores'];
+const TROPAS: readonly TipoEntrenable[] = ['infanteria', 'cazadores'];
 const PRODUCCION: readonly TipoProduccion[] = ['estancia', 'aserradero', 'armeria', 'tienda'];
 
 export class EscenaMision extends Phaser.Scene {

@@ -7,6 +7,7 @@ import {
   type Punto,
   type Recurso,
   type Recursos,
+  type TipoEntrenable,
   type TipoProduccion,
   type TipoTropa,
 } from './tipos';
@@ -17,6 +18,20 @@ const INFANTES_EN_CUADRO = 4;
 
 const enPasos = (segundos: number) => Math.round(segundos * PASOS_POR_SEGUNDO);
 
+export interface Tanda {
+  readonly unidad: string;
+  readonly cantidad: number;
+  readonly segundosEntreUnidades: number;
+}
+
+export type Oleada = readonly Tanda[];
+
+export interface TropaPrestada {
+  readonly tipo: TipoTropa;
+  readonly grupos: number;
+  readonly soldadosPorGrupo: number;
+}
+
 export interface DefMision extends DefRecorrido {
   readonly ingreso: string;
   readonly llegada: string;
@@ -24,11 +39,10 @@ export interface DefMision extends DefRecorrido {
   readonly puestos: readonly Punto[];
   readonly reuniones: readonly Punto[];
   readonly retaguardia: readonly Punto[];
-  readonly oleadas: readonly {
-    readonly unidad: string;
-    readonly cantidad: number;
-    readonly segundosEntreUnidades: number;
-  }[];
+  readonly pabellones: readonly TipoEntrenable[];
+  readonly produccion: readonly TipoProduccion[];
+  readonly tropaPrestada?: TropaPrestada;
+  readonly oleadas: readonly Oleada[];
 }
 
 export interface Ajustes {
@@ -72,7 +86,7 @@ interface Edificio {
 
 export interface Pabellon extends Edificio {
   readonly puesto: number;
-  readonly tipo: TipoTropa;
+  readonly tipo: TipoEntrenable;
   pasosParaSalir: number | null;
   sinRecursos: boolean;
 }
@@ -84,10 +98,13 @@ export interface Productor extends Edificio {
   danado: boolean;
 }
 
-export type EstadoMision = 'en-curso' | 'victoria' | 'derrota';
+export type EstadoMision = 'preparacion' | 'en-curso' | 'victoria' | 'derrota';
 
 export type Orden =
-  | { tipo: 'construir'; puesto: number; pabellon: TipoTropa }
+  | { tipo: 'colocar'; puesto: number }
+  | { tipo: 'mover'; desde: number; hasta: number }
+  | { tipo: 'empezar' }
+  | { tipo: 'construir'; puesto: number; pabellon: TipoEntrenable }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
   | { tipo: 'producir'; lote: number; edificio: TipoProduccion }
@@ -96,6 +113,10 @@ export type Orden =
 
 export type MotivoRechazo =
   | 'mision-terminada'
+  | 'ya-empezo'
+  | 'no-disponible'
+  | 'sin-grupos'
+  | 'faltan-grupos'
   | 'puesto-inexistente'
   | 'puesto-ocupado'
   | 'puesto-vacio'
@@ -130,7 +151,7 @@ function sumar(a: Partial<Recursos>, b: Partial<Recursos>): Partial<Recursos> {
 
 export class Mision {
   paso = 0;
-  estado: EstadoMision = 'en-curso';
+  estado: EstadoMision;
   filtrados = 0;
   oleada = 0;
   bajasPropias = 0;
@@ -138,6 +159,7 @@ export class Mision {
   readonly recursos: Recursos;
   readonly tropas: Tropa[] = [];
   readonly enemigos: Enemigo[] = [];
+  readonly grupos: number[] = [];
   readonly pabellones: Pabellon[] = [];
   readonly productores: Productor[] = [];
 
@@ -154,6 +176,7 @@ export class Mision {
     ajustes: Ajustes,
     semilla: number,
   ) {
+    this.estado = definicion.tropaPrestada ? 'preparacion' : 'en-curso';
     this.recursos = { ...ajustes.recursos };
     this.recorrido = new Recorrido(definicion);
     this.reuniones = this.separarReuniones();
@@ -165,8 +188,13 @@ export class Mision {
     return this.oleada > 0 ? 0 : ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
   }
 
+  get gruposPorColocar(): number {
+    return (this.definicion.tropaPrestada?.grupos ?? 0) - this.grupos.length;
+  }
+
   ordenar(orden: Orden): Respuesta {
-    if (this.estado !== 'en-curso') return { ok: false, motivo: 'mision-terminada' };
+    if (this.estado === 'victoria' || this.estado === 'derrota') return { ok: false, motivo: 'mision-terminada' };
+    if (orden.tipo === 'colocar' || orden.tipo === 'mover' || orden.tipo === 'empezar') return this.preparar(orden);
     if (orden.tipo === 'construir') return this.construir(orden);
     if (orden.tipo === 'producir') return this.producir(orden);
     if (orden.tipo === 'mejorar-lote' || orden.tipo === 'vender-lote') {
@@ -180,6 +208,46 @@ export class Mision {
     const pabellon = this.pabellones.find((p) => p.puesto === orden.puesto);
     if (!pabellon) return { ok: false, motivo: 'puesto-vacio' };
     return orden.tipo === 'mejorar' ? this.mejorar(pabellon) : this.vender(pabellon);
+  }
+
+  private preparar(orden: Extract<Orden, { tipo: 'colocar' | 'mover' | 'empezar' }>): Respuesta {
+    const { tropaPrestada, puestos } = this.definicion;
+    if (!tropaPrestada) return { ok: false, motivo: 'no-disponible' };
+    if (this.estado !== 'preparacion') return { ok: false, motivo: 'ya-empezo' };
+    if (orden.tipo === 'empezar') {
+      if (this.gruposPorColocar > 0) return { ok: false, motivo: 'faltan-grupos' };
+      this.estado = 'en-curso';
+      return { ok: true };
+    }
+    if (orden.tipo === 'mover' && !this.grupos.includes(orden.desde)) return { ok: false, motivo: 'puesto-vacio' };
+    const destino = orden.tipo === 'mover' ? orden.hasta : orden.puesto;
+    if (!puestos[destino]) return { ok: false, motivo: 'puesto-inexistente' };
+    if (this.grupos.includes(destino)) return { ok: false, motivo: 'puesto-ocupado' };
+    if (orden.tipo === 'mover') this.retirarGrupo(orden.desde);
+    else if (this.gruposPorColocar === 0) return { ok: false, motivo: 'sin-grupos' };
+    this.formarGrupo(destino, tropaPrestada);
+    return { ok: true };
+  }
+
+  private formarGrupo(puesto: number, { tipo, soldadosPorGrupo }: TropaPrestada): void {
+    this.grupos.push(puesto);
+    const { vida } = this.catalogo.tropas[tipo];
+    for (let lugar = 0; lugar < soldadosPorGrupo; lugar++) {
+      const tropa = this.agregarTropa({ tipo, puesto, lugarEnFormacion: lugar, vida, en: { x: 0, y: 0 } });
+      const { x, y } = this.lugarDe(tropa);
+      Object.assign(tropa, { x, y, xPrevio: x, yPrevio: y, formado: true });
+    }
+  }
+
+  private retirarGrupo(puesto: number): void {
+    this.grupos.splice(this.grupos.indexOf(puesto), 1);
+    this.retirarTropa(puesto);
+  }
+
+  private retirarTropa(puesto: number): void {
+    for (const tropa of this.tropas.filter((t) => t.puesto === puesto)) {
+      this.tropas.splice(this.tropas.indexOf(tropa), 1);
+    }
   }
 
   costoMejora(edificio: Pabellon | Productor): Partial<Recursos> | null {
@@ -230,9 +298,7 @@ export class Mision {
   private vender(pabellon: Pabellon): Respuesta {
     this.reintegrar(pabellon);
     this.pabellones.splice(this.pabellones.indexOf(pabellon), 1);
-    for (const tropa of this.tropas.filter((t) => t.puesto === pabellon.puesto)) {
-      this.tropas.splice(this.tropas.indexOf(tropa), 1);
-    }
+    this.retirarTropa(pabellon.puesto);
     this.soltarBloqueos();
     return { ok: true };
   }
@@ -242,6 +308,7 @@ export class Mision {
   }
 
   private producir({ lote, edificio }: Extract<Orden, { tipo: 'producir' }>): Respuesta {
+    if (!this.definicion.produccion.includes(edificio)) return { ok: false, motivo: 'no-disponible' };
     if (!this.definicion.retaguardia[lote]) return { ok: false, motivo: 'lote-inexistente' };
     if (this.productores.some((p) => p.lote === lote)) return { ok: false, motivo: 'lote-ocupado' };
     const { costo } = this.catalogo.produccion[edificio];
@@ -260,6 +327,7 @@ export class Mision {
   }
 
   private construir(orden: Extract<Orden, { tipo: 'construir' }>): Respuesta {
+    if (!this.definicion.pabellones.includes(orden.pabellon)) return { ok: false, motivo: 'no-disponible' };
     if (!this.definicion.puestos[orden.puesto]) return { ok: false, motivo: 'puesto-inexistente' };
     if (this.pabellones.some((p) => p.puesto === orden.puesto)) {
       return { ok: false, motivo: 'puesto-ocupado' };
@@ -411,14 +479,22 @@ export class Mision {
 
     const { x: xPuesto, y: yPuesto } = this.definicion.puestos[puesto]!;
     const { puertaDesdePuesto } = this.catalogo.reglas;
-    const x = xPuesto + puertaDesdePuesto.x;
-    const y = yPuesto + puertaDesdePuesto.y;
-    const vida = this.vidaTropa(pabellon);
-    this.tropas.push({
+    const en = { x: xPuesto + puertaDesdePuesto.x, y: yPuesto + puertaDesdePuesto.y };
+    this.agregarTropa({ tipo, puesto, lugarEnFormacion: lugar, vida: this.vidaTropa(pabellon), en });
+  }
+
+  private agregarTropa({
+    tipo,
+    puesto,
+    lugarEnFormacion,
+    vida,
+    en: { x, y },
+  }: Pick<Tropa, 'tipo' | 'puesto' | 'lugarEnFormacion' | 'vida'> & { en: Punto }): Tropa {
+    const tropa: Tropa = {
       id: this.proximoId++,
       tipo,
       puesto,
-      lugarEnFormacion: lugar,
+      lugarEnFormacion,
       formado: false,
       frenaA: null,
       vida,
@@ -428,7 +504,9 @@ export class Mision {
       y,
       xPrevio: x,
       yPrevio: y,
-    });
+    };
+    this.tropas.push(tropa);
+    return tropa;
   }
 
   private asignarBloqueos(): void {
@@ -624,12 +702,14 @@ function acercar(tropa: Tropa, destino: Punto, velocidad: number): boolean {
 function programar({ oleadas }: DefMision, ajustes: Ajustes) {
   const salidas: { paso: number; unidad: string; oleada: number }[] = [];
   let segundo = ajustes.segundosHastaPrimeraOleada;
-  oleadas.forEach(({ unidad, cantidad, segundosEntreUnidades }, i) => {
+  oleadas.forEach((tandas, i) => {
     if (i > 0) segundo += ajustes.segundosEntreOleadas;
-    for (let n = 0; n < cantidad; n++) {
-      if (n > 0) segundo += segundosEntreUnidades;
-      salidas.push({ paso: enPasos(segundo), unidad, oleada: i + 1 });
-    }
+    tandas.forEach(({ unidad, cantidad, segundosEntreUnidades }, t) => {
+      for (let n = 0; n < cantidad; n++) {
+        if (t > 0 || n > 0) segundo += segundosEntreUnidades;
+        salidas.push({ paso: enPasos(segundo), unidad, oleada: i + 1 });
+      }
+    });
   });
   return salidas;
 }

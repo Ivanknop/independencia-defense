@@ -1,6 +1,6 @@
-import type { TipoProduccion, TipoTropa } from '../sim/tipos';
+import type { TipoEntrenable, TipoProduccion } from '../sim/tipos';
 
-export type TipoPabellon = TipoTropa | 'artilleria';
+export type TipoPabellon = TipoEntrenable | 'artilleria';
 export type TipoEdificio = TipoPabellon | TipoProduccion;
 
 export const imagenesEdificios: Record<TipoEdificio, string> = {

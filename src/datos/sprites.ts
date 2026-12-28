@@ -2,6 +2,8 @@ export const spritePorUnidad = {
   infanteria: 'patricio',
   cazadores: null,
   linea_realista: 'linea_realista',
+  milicianos: 'patricio',
+  infante_britanico: 'linea_realista',
 } as const satisfies Record<string, string | null>;
 
 export type Unidad = keyof typeof spritePorUnidad;
@@ -9,7 +11,9 @@ export type IdSprite = NonNullable<(typeof spritePorUnidad)[Unidad]>;
 
 export const esUnidad = (nombre: string): nombre is Unidad => nombre in spritePorUnidad;
 
-export const sprites: readonly IdSprite[] = Object.values(spritePorUnidad).filter((s) => s !== null);
+export const sprites: readonly IdSprite[] = [
+  ...new Set(Object.values(spritePorUnidad).filter((s) => s !== null)),
+];
 
 export type VistaPropia = 'sur' | 'este' | 'norte';
 

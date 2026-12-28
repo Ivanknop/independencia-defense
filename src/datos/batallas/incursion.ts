@@ -1,41 +1,11 @@
+import { ajustes } from '../ajustes';
+import type { Nivel } from './nivel';
+
 /**
  * Las coordenadas coinciden con public/assets/mapas/incursion-fondo.png:
  * si se mueve algo aca, hay que rehacer el fondo.
  */
-export interface Punto {
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface Tramo {
-  readonly desde: string;
-  readonly hasta: string;
-  readonly peso: number;
-}
-
-export interface Oleada {
-  readonly unidad: string;
-  readonly cantidad: number;
-  readonly segundosEntreUnidades: number;
-}
-
-export interface Mision {
-  readonly id: string;
-  readonly fondo: string;
-  readonly ingreso: string;
-  readonly llegada: string;
-  readonly limiteFiltrados: number;
-  readonly nodos: Readonly<Record<string, Punto>>;
-  readonly tramos: readonly Tramo[];
-  readonly puestos: readonly Punto[];
-  readonly muros: readonly Punto[];
-  readonly azoteas: readonly Punto[];
-  readonly reuniones: readonly Punto[];
-  readonly retaguardia: readonly Punto[];
-  readonly oleadas: readonly Oleada[];
-}
-
-export const incursion: Mision = {
+export const incursion: Nivel = {
   id: 'incursion',
   fondo: 'assets/mapas/incursion-fondo.png',
   ingreso: 'ingreso',
@@ -109,12 +79,15 @@ export const incursion: Mision = {
     { x: 1200, y: 460 },
     { x: 1200, y: 562 },
   ],
+  pabellones: ['infanteria', 'cazadores'],
+  produccion: ['estancia', 'aserradero', 'armeria', 'tienda'],
   oleadas: [
-    { unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 2.5 },
-    { unidad: 'linea_realista', cantidad: 8, segundosEntreUnidades: 2.2 },
-    { unidad: 'linea_realista', cantidad: 10, segundosEntreUnidades: 2 },
-    { unidad: 'linea_realista', cantidad: 14, segundosEntreUnidades: 1.8 },
-    { unidad: 'linea_realista', cantidad: 20, segundosEntreUnidades: 1.5 },
+    [{ unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 2.5 }],
+    [{ unidad: 'linea_realista', cantidad: 8, segundosEntreUnidades: 2.2 }],
+    [{ unidad: 'linea_realista', cantidad: 10, segundosEntreUnidades: 2 }],
+    [{ unidad: 'linea_realista', cantidad: 14, segundosEntreUnidades: 1.8 }],
+    [{ unidad: 'linea_realista', cantidad: 20, segundosEntreUnidades: 1.5 }],
   ],
+  ajustes,
 };
 

@@ -3,7 +3,8 @@ export interface Punto {
   readonly y: number;
 }
 
-export type TipoTropa = 'infanteria' | 'cazadores';
+export type TipoEntrenable = 'infanteria' | 'cazadores';
+export type TipoTropa = TipoEntrenable | 'milicianos';
 export type TipoProduccion = 'estancia' | 'aserradero' | 'armeria' | 'tienda';
 export type Recurso = 'caudales' | 'madera' | 'armas' | 'vestuario';
 export type Recursos = Record<Recurso, number>;
@@ -56,7 +57,7 @@ export interface Reglas {
 export interface Catalogo {
   readonly tropas: Readonly<Record<TipoTropa, DefTropa>>;
   readonly enemigos: Readonly<Record<string, DefEnemigo>>;
-  readonly pabellones: Readonly<Record<TipoTropa, DefPabellon>>;
+  readonly pabellones: Readonly<Record<TipoEntrenable, DefPabellon>>;
   readonly produccion: Readonly<Record<TipoProduccion, DefProduccion>>;
   readonly reglas: Reglas;
 }

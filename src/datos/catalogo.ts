@@ -1,12 +1,24 @@
-import type { Catalogo } from '../sim/tipos';
+import type { Catalogo, DefEnemigo, DefTropa } from '../sim/tipos';
+
+const infanteria: DefTropa = {
+  vida: 180,
+  dano: 14,
+  segundosEntreAtaques: 1,
+  alcance: 34,
+  velocidad: 70,
+  radioBloqueo: 80,
+};
+const infanteriaDeLinea: DefEnemigo = { vida: 120, dano: 13, segundosEntreAtaques: 1.2, alcance: 84, velocidad: 42 };
 
 export const catalogo: Catalogo = {
   tropas: {
-    infanteria: { vida: 180, dano: 14, segundosEntreAtaques: 1, alcance: 34, velocidad: 70, radioBloqueo: 80 },
+    infanteria,
+    milicianos: infanteria,
     cazadores: { vida: 40, dano: 12, segundosEntreAtaques: 1.8, alcance: 230, velocidad: 70, radioBloqueo: null },
   },
   enemigos: {
-    linea_realista: { vida: 120, dano: 13, segundosEntreAtaques: 1.2, alcance: 84, velocidad: 42 },
+    linea_realista: infanteriaDeLinea,
+    infante_britanico: infanteriaDeLinea,
   },
   pabellones: {
     infanteria: {
