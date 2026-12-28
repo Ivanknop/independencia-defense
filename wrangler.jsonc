@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "independencia",
+  "compatibility_date": "2026-12-28",
+  "assets": { "directory": "./dist" },
+  "routes": [
+    { "pattern": "independencia.gramonia.com.ar", "custom_domain": true }
+  ]
+}
