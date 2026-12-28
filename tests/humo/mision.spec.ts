@@ -14,7 +14,7 @@ async function correr(page: Page, segundos: number): Promise<void> {
   await page.clock.runFor(100);
 }
 
-/** La carga de imágenes usa el reloj real y la escena, el simulado: hay que avanzar de a poco. */
+/** La carga de imágenes usa el reloj real y la escena, el simulado: por eso avanza de a poco. */
 async function esperarEstado(page: Page, estado: string): Promise<void> {
   await expect
     .poll(async () => {
@@ -39,13 +39,11 @@ async function empezar(page: Page, direccion: string): Promise<string[]> {
 
 type Pabellon = 'infanteria' | 'cazadores';
 
-/** Con tres opciones, dos quedan arriba. Cerca de un borde, el menú se corre hacia adentro. */
 function opcionArriba(x: number, y: number, lado: -1 | 1) {
   const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
   return [entre(x, 148, 1132) + lado * 90, entre(y, 285, 464) - 52] as const;
 }
 
-/** Abre el menú de un puesto y toca dos veces la opción, que queda arriba a la izquierda o a la derecha. */
 async function construir(page: Page, x: number, y: number, tipo: Pabellon): Promise<void> {
   await tocar(page, x, y);
   const opcion = opcionArriba(x, y, tipo === 'infanteria' ? -1 : 1);
@@ -80,7 +78,6 @@ test('los lotes de producción dan recursos y los iconos dicen su nombre', async
 
   await alternarPausa(page);
   const LOTES = [164, 266, 460, 562] as const;
-  // El botón de cada ficha del panel
   const ficha = (i: number) => [304 + i * 224, 542] as const;
   for (const [i, y] of LOTES.entries()) {
     await tocar(page, 1200, y);
@@ -98,12 +95,10 @@ test('los lotes de producción dan recursos y los iconos dicen su nombre', async
   await page.clock.runFor(500);
   await captura('vuelo');
 
-  // Los enemigos que pasan dañan la retaguardia
   for (let i = 0; i < 60 && (await lienzo(page).getAttribute('data-danados')) === '0'; i++) await correr(page, 1);
   await page.clock.runFor(900);
   await captura('danado');
 
-  // En pausa, el humo, el aserrín y los recursos en vuelo quedan quietos
   await alternarPausa(page);
   await page.clock.runFor(500);
   const quieta = await page.screenshot();
@@ -117,7 +112,6 @@ test('un pabellón se mejora hasta el nivel 3 y se vende; la artillería no se e
   const errores = await empezar(page, '/?semilla=1806');
   const [x, y] = [474, 500];
 
-  // La artillería queda abajo del menú
   await tocar(page, x, y);
   await tocar(page, x, 464 + 104);
   await captura('artilleria');
@@ -165,16 +159,13 @@ test('un edificio de producción se mejora y se vende, y lo que no alcanza queda
   await captura('menu-edificio');
   await tocar(page, ...opcionArriba(1200, 460, -1));
   await tocar(page, ...opcionArriba(1200, 460, -1));
-  // Quedan 180 caudales y 160 madera; con dos pabellones, 40 y 80
   await construir(page, 286, 394, 'infanteria');
   await construir(page, 286, 504, 'infanteria');
   await expect(lienzo(page)).toHaveAttribute('data-pabellones', '2');
 
-  // Solo alcanza para la estancia: el aserradero no responde
   await producir(164, 1);
   await captura('menu-sin-recursos');
   await expect(lienzo(page)).toHaveAttribute('data-productores', '1');
-  // Tocar afuera cierra el panel
   await tocar(page, 60, 300);
   await tocar(page, 1200, 460);
   await tocar(page, ...opcionArriba(1200, 460, 1));

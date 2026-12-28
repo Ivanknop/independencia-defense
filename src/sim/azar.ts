@@ -1,6 +1,5 @@
 export type Azar = () => number;
 
-/** Generador con semilla (mulberry32): misma semilla, misma secuencia en [0, 1). */
 export function crearAzar(semilla: number): Azar {
   let estado = semilla >>> 0;
   return () => {

@@ -5,7 +5,6 @@ const POLVO = 'polvo';
 const NUBES = 30;
 const SOMBRA = { corrimiento: 6, difusion: 5, opacidad: 0.3 } as const;
 
-/** El polvo se dibuja una sola vez, en una textura. */
 export function prepararEfectos(escena: Phaser.Scene): void {
   if (escena.textures.exists(POLVO)) return;
   const lado = 32;
@@ -21,7 +20,6 @@ export function prepararEfectos(escena: Phaser.Scene): void {
   textura.refresh();
 }
 
-/** Rectángulo marrón de bordes difusos, corrido a la derecha. */
 export function crearSombraEdificio(
   escena: Phaser.Scene,
   x: number,
@@ -37,7 +35,6 @@ export function crearSombraEdificio(
     const textura = escena.textures.createCanvas(clave, ancho + margen * 2, alto + margen * 2);
     if (textura) {
       const pincel = textura.context;
-      // Solo se ve la sombra: el rectángulo que la proyecta queda fuera de la textura.
       // `filter: blur` no anda en todos los celulares
       const lejos = textura.width * 2;
       pincel.shadowColor = `rgba(58, 38, 22, ${opacidad})`;
@@ -53,7 +50,6 @@ export function crearSombraEdificio(
     .setDepth(PROFUNDIDAD.suelo);
 }
 
-/** Nubes chicas que salen de la base mientras dura la obra. */
 export function levantarPolvo(escena: Phaser.Scene, x: number, base: number, ancho: number, duracion: number): void {
   for (let i = 0; i < NUBES; i++) {
     const lado = Phaser.Math.FloatBetween(-0.5, 0.5);

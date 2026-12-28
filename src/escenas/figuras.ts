@@ -1,12 +1,10 @@
 import type * as Phaser from 'phaser';
 import { COLOR } from '../ui/estilo';
 
-/** Alto de una figura: 40 px reales a 844 x 390. */
 export const ALTO_FIGURA = 74;
 
 type Lapiz = Phaser.GameObjects.Graphics;
 
-/** Figura provisoria de los cazadores, hasta que tengan su sprite. */
 export function dibujarCazador(g: Lapiz): void {
   const { tinta } = COLOR;
   g.fillStyle(tinta).fillRect(-8, -20, 6, 20).fillRect(2, -20, 6, 20);
@@ -16,7 +14,6 @@ export function dibujarCazador(g: Lapiz): void {
   g.fillRect(-16, -40, 32, 5);
 }
 
-/** Sombra ovalada centrada en los pies. */
 export function dibujarSombra(g: Lapiz, x: number, pies: number, alfa = 1): void {
   g.fillStyle(COLOR.tinta, 0.28 * alfa).fillEllipse(x, pies, 28, 9);
 }

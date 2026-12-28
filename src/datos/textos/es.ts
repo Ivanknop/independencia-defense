@@ -44,7 +44,6 @@ export const textos = {
     tienda: 'Tienda',
   } satisfies Record<TipoProduccion, string>,
   datos: { filtrados: 'Enemigos que pasaron', ...recursos, oleada: 'Oleada' },
-  // El mensaje tiene lugar para unas 40 letras
   ayudaInicial: (segundos: number) => `Tocá un lote. Llegan en ${segundos} s.`,
   elegirPabellon: 'Infantería frena. Cazadores tiran.',
   elegirEdificio: 'Elegí un edificio',

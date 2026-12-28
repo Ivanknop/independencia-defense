@@ -29,43 +29,35 @@ import { crearDepuracion } from './depuracion';
 import { dibujarSombra, dibujarVida } from './figuras';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
-import { cargarSprites, prepararSprites, vistaHacia } from './sprites';
+import { cargarSprites, usarFiltroPixelArt, vistaHacia } from './sprites';
 
 type Dibujo = Caminante['dibujo'];
 
 const hacia = (desde: Punto, hasta: Punto): Punto => ({ x: hasta.x - desde.x, y: hasta.y - desde.y });
 
-/** Una opción del menú circular. Sin orden, solo informa. */
 interface Accion {
   readonly dibujar: OpcionMenu<unknown>['dibujar'];
   readonly etiqueta: () => string;
-  /** Lo que dice el mensaje al tocarla. */
-  readonly texto: () => string;
+  readonly mensajeAlTocar: () => string;
   readonly disponible: () => boolean;
   readonly orden?: Orden;
   readonly alCumplir?: () => void;
 }
 
 const MS_POR_PASO = 1000 / PASOS_POR_SEGUNDO;
-/** Tras una demora larga (por ejemplo, otra pestaña) la misión no se adelanta de golpe. */
-const DEMORA_MAXIMA = 250;
+const DELTA_MAXIMO = 250;
 const DURACION_DESVANECIDO = 600;
 const DURACION_DISPARO = 120;
-/** Fundido de la tropa al aparecer en la puerta. */
-const FUNDIDO_PUERTA = 300;
+const DURACION_FUNDIDO_PUERTA = 300;
 const DURACION_AVISO = 4000;
-/** Franja libre para el menú circular, entre los botones de arriba y el mensaje. */
-const BAJO_BARRA = 97;
-const SOBRE_MENSAJE = 652;
-/** Cuánto sube el aviso de producción antes de desvanecerse. */
-const SUBIDA = 40;
-/** Segundos entre entregas de cada edificio. */
-const ENTREGA = catalogo.reglas.segundosEntreEntregas;
+const TECHO_MENU = 97;
+const PISO_MENU = 652;
+const SUBIDA_AVISO_PRODUCCION = 40;
+const SEGUNDOS_ENTRE_ENTREGAS = catalogo.reglas.segundosEntreEntregas;
 const RECURSOS: readonly Recurso[] = ['caudales', 'madera', 'armas', 'vestuario'];
 const TROPAS: readonly TipoTropa[] = ['infanteria', 'cazadores'];
 const PRODUCCION: readonly TipoProduccion[] = ['estancia', 'aserradero', 'armeria', 'tienda'];
 
-/** Lee la simulación y la dibuja. Los cambios se piden con órdenes. */
 export class EscenaMision extends Phaser.Scene {
   private mision!: Mision;
   private acumulado = 0;
@@ -75,7 +67,6 @@ export class EscenaMision extends Phaser.Scene {
   private desvanecidos: { dibujo: Dibujo; resta: number }[] = [];
   private disparos: { desde: Punto; hasta: Punto; resta: number }[] = [];
   private sombras!: Phaser.GameObjects.Graphics;
-  /** Barras de vida y disparos: van sobre los edificios y se rehacen en cada cuadro. */
   private marcas!: Phaser.GameObjects.Graphics;
   private puestos: Lote[] = [];
   private retaguardia: Lote[] = [];
@@ -87,7 +78,6 @@ export class EscenaMision extends Phaser.Scene {
     vista: { actualizar(): void; destruir(): void };
     texto: () => string;
   } | null = null;
-  /** Recursos en camino a la barra. */
   private vuelos = new Set<Phaser.Tweens.TweenChain>();
   private botonVelocidad!: BotonColonial;
   private botonPausa!: BotonColonial;
@@ -114,8 +104,8 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   preload(): void {
-    // Al reiniciar, las imágenes ya están en memoria
-    if (!this.textures.exists('incursion-fondo')) cargarDecorado(this);
+    const decoradoEnMemoria = this.textures.exists('incursion-fondo');
+    if (!decoradoEnMemoria) cargarDecorado(this);
     cargarSprites(this);
     cargarBotonesColoniales(this);
     cargarBarraRecursos(this);
@@ -124,7 +114,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   create(): void {
-    prepararSprites(this);
+    usarFiltroPixelArt(this);
     dibujarDecorado(this);
     this.sombras = this.add.graphics().setDepth(PROFUNDIDAD.suelo);
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
@@ -139,7 +129,7 @@ export class EscenaMision extends Phaser.Scene {
   override update(ahora: number, delta: number): void {
     const enMarcha = !this.pausada && this.mision.estado === 'en-curso';
     if (enMarcha) {
-      this.acumulado += Math.min(delta, DEMORA_MAXIMA) * this.velocidad;
+      this.acumulado += Math.min(delta, DELTA_MAXIMO) * this.velocidad;
       while (this.acumulado >= MS_POR_PASO) {
         this.acumulado -= MS_POR_PASO;
         this.mision.avanzar().forEach((e) => this.atender(e));
@@ -186,7 +176,6 @@ export class EscenaMision extends Phaser.Scene {
     this.barra = new BarraRecursos(this, (nombre) => this.avisar(nombre));
     this.mensaje = new Mensaje(this);
     const profundidad = PROFUNDIDAD.barra;
-    // Centros de las imágenes, que van en 1050,5; 1154,5 y 10,628
     this.botonVelocidad = crearBotonColonial(this, {
       tipo: 'chico',
       x: 1098,
@@ -217,7 +206,6 @@ export class EscenaMision extends Phaser.Scene {
     this.botonSalir.mostrar(false);
   }
 
-  /** En pausa se puede construir: los lotes siguen respondiendo. */
   private alternarPausa(): void {
     if (this.mision.estado !== 'en-curso') return;
     this.pausada = !this.pausada;
@@ -252,13 +240,12 @@ export class EscenaMision extends Phaser.Scene {
       {
         dibujar: (c) => [this.dibujarCanon(c)],
         etiqueta: () => textos.proximamente,
-        texto: () => textos.artilleriaPronto,
+        mensajeAlTocar: () => textos.artilleriaPronto,
         disponible: () => false,
       },
     ]);
   }
 
-  /** Tropa actual, mejorar y vender. */
   private abrirMenuPabellon(lote: Lote, pabellon: Pabellon): void {
     const { mision } = this;
     const { puesto, tipo } = pabellon;
@@ -275,25 +262,26 @@ export class EscenaMision extends Phaser.Scene {
       {
         dibujar: (c) => [new Caminante(this, tipo, 'sur').dibujo.setPosition(c.x, c.y + 36)],
         etiqueta: () => textos.tropa(this.presentes(puesto), mision.dotacion(pabellon)),
-        texto: estado,
+        mensajeAlTocar: estado,
         disponible: () => true,
       },
     ]);
   }
 
-  /** Nivel, producción, mejorar y vender. */
   private abrirMenuProductor(lote: Lote, productor: Productor): void {
     const { mision } = this;
     const { tipo, lote: numero } = productor;
     const estado = () =>
-      productor.danado ? textos.danado : textos.rinde(textos.produccion[tipo], mision.rinde(productor), ENTREGA);
+      productor.danado
+        ? textos.danado
+        : textos.rinde(textos.produccion[tipo], mision.cantidadPorEntrega(productor), SEGUNDOS_ENTRE_ENTREGAS);
     this.abrirMenu(lote, estado, [
       this.accionMejorar(productor, { tipo: 'mejorar-lote', lote: numero }),
       this.accionVender(productor, { tipo: 'vender-lote', lote: numero }, () => lote.vaciar()),
       {
-        dibujar: (c) => this.dibujarRinde(c, catalogo.produccion[tipo].recurso, mision.rinde(productor)),
+        dibujar: (c) => this.dibujarRinde(c, catalogo.produccion[tipo].recurso, mision.cantidadPorEntrega(productor)),
         etiqueta: () => textos.nivel(productor.nivel),
-        texto: estado,
+        mensajeAlTocar: estado,
         disponible: () => !productor.danado,
       },
     ]);
@@ -306,7 +294,7 @@ export class EscenaMision extends Phaser.Scene {
     return {
       dibujar: ({ x, y }) => [this.add.image(x, y, 'banderin', IMAGEN_ENTERA)],
       etiqueta: () => (costo ? textos.mejorar : textos.nivelMaximo),
-      texto: () => {
+      mensajeAlTocar: () => {
         if (!costo) return textos.nivelMaximo;
         return alcanzaPara() ? textos.mejora(edificio.nivel + 1, costo) : textos.noAlcanza(costo);
       },
@@ -321,7 +309,7 @@ export class EscenaMision extends Phaser.Scene {
     return {
       dibujar: (c) => this.dibujarRinde(c, 'caudales', vuelve().caudales ?? 0),
       etiqueta: () => textos.vender,
-      texto: () => textos.devuelve(vuelve()),
+      mensajeAlTocar: () => textos.devuelve(vuelve()),
       disponible: () => true,
       orden,
       alCumplir,
@@ -343,14 +331,14 @@ export class EscenaMision extends Phaser.Scene {
       textoConfirmar: textos.confirmar,
       recursos: () => this.mision.recursos,
       fichas: PRODUCCION.map((tipo) => {
-        const { costo, recurso, cantidad } = catalogo.produccion[tipo];
+        const { costo, recurso, cantidadPorNivel } = catalogo.produccion[tipo];
         return {
           valor: tipo,
           nombre: textos.produccion[tipo],
           imagen: claveEdificio(tipo),
           costo,
           recurso,
-          rinde: textos.cadaCuanto(cantidad[0] ?? 0, ENTREGA),
+          rinde: textos.cadaCuanto(cantidadPorNivel[0] ?? 0, SEGUNDOS_ENTRE_ENTREGAS),
         };
       }),
       alConfirmar: (tipo) =>
@@ -360,7 +348,6 @@ export class EscenaMision extends Phaser.Scene {
     this.menu = { vista: panel, texto: () => '' };
   }
 
-  /** Manda la orden, muestra el resultado y cierra el menú. */
   private cumplir(orden: Orden, alCumplir?: () => void): void {
     const respuesta = this.mision.ordenar(orden);
     if (respuesta.ok) alCumplir?.();
@@ -378,12 +365,11 @@ export class EscenaMision extends Phaser.Scene {
     return {
       ...resto,
       etiqueta: () => nombre,
-      texto: () => (disponible() ? textos.cuesta(nombre, costo) : textos.noAlcanza(costo)),
+      mensajeAlTocar: () => (disponible() ? textos.cuesta(nombre, costo) : textos.noAlcanza(costo)),
       disponible,
     };
   }
 
-  /** El cañón, recortado de la imagen del pabellón y sin achicar. */
   private dibujarCanon({ x, y }: Punto): Phaser.GameObjects.Image {
     const clave = claveEdificio('artilleria');
     const { x: desdeX, y: desdeY, ancho, alto } = RECORTE_CANON;
@@ -403,8 +389,8 @@ export class EscenaMision extends Phaser.Scene {
     if (this.mision.estado !== 'en-curso') return;
     const circular = new MenuCircular<Accion>(this, {
       centro: lote.centro,
-      techo: BAJO_BARRA,
-      piso: SOBRE_MENSAJE,
+      techo: TECHO_MENU,
+      piso: PISO_MENU,
       textoCerrar: textos.cerrar,
       textoConfirmar: textos.confirmar,
       opciones: acciones.map((a) => ({
@@ -415,7 +401,7 @@ export class EscenaMision extends Phaser.Scene {
         soloInforma: !a.orden,
       })),
       alElegir: (a) => {
-        if (this.menu) this.menu.texto = a.texto;
+        if (this.menu) this.menu.texto = a.mensajeAlTocar;
       },
       alConfirmar: (a) => {
         if (!a.orden) return;
@@ -426,7 +412,6 @@ export class EscenaMision extends Phaser.Scene {
     this.menu = { vista: circular, texto: ayuda };
   }
 
-  /** Al vender, la tropa de ese pabellón se desvanece. */
   private retirarSoldados(): void {
     const presentes = new Set([...this.mision.tropas, ...this.mision.enemigos].map((u) => u.id));
     for (const id of [...this.soldados.keys()]) if (!presentes.has(id)) this.despedir(id);
@@ -445,7 +430,6 @@ export class EscenaMision extends Phaser.Scene {
     this.menu = null;
   }
 
-  /** El icono sube con su cantidad y vuela hasta el contador de la barra, que late una vez. */
   private anunciarProduccion(lote: number, recurso: Recurso, cantidad: number): void {
     const terreno = this.retaguardia[lote];
     if (!terreno) return;
@@ -458,14 +442,13 @@ export class EscenaMision extends Phaser.Scene {
         strokeThickness: 6,
       })
       .setOrigin(0, 0.5);
-    const y = Math.max(terreno.techo + 30, BAJO_BARRA + 20 + SUBIDA);
+    const y = Math.max(terreno.techo + 30, TECHO_MENU + 20 + SUBIDA_AVISO_PRODUCCION);
     const cartel = this.add.container(terreno.centro.x, y, [icono, texto]).setDepth(PROFUNDIDAD.barra + 1);
-    const contador = this.barra.lugarDe(recurso);
+    const contador = this.barra.centroIcono(recurso);
     const vuelo = this.tweens.chain({
       targets: cartel,
       tweens: [
-        { y: y - SUBIDA, duration: 600, ease: 'Quad.easeOut' },
-        // El icono va corrido 24 a la izquierda del cartel
+        { y: y - SUBIDA_AVISO_PRODUCCION, duration: 600, ease: 'Quad.easeOut' },
         {
           x: contador.x + 24,
           y: contador.y,
@@ -486,12 +469,11 @@ export class EscenaMision extends Phaser.Scene {
     const { tropas, enemigos } = this.mision;
     for (const t of tropas) {
       const rival = enemigos.find((e) => e.id === t.frenaA);
-      // Quieta y sin rival, mira hacia donde viene el enemigo
       this.dibujarSoldado(t, t.tipo, rival ? hacia(t, rival) : this.mision.frente(t.puesto), ahora);
     }
     for (const e of enemigos) {
       const rival = tropas.find((t) => t.id === e.frenadoPor);
-      this.dibujarSoldado(e, e.unidad, rival ? hacia(e, rival) : e.tramo.sentido, ahora);
+      this.dibujarSoldado(e, e.unidad, rival ? hacia(e, rival) : e.tramo.direccion, ahora);
     }
   }
 
@@ -507,12 +489,15 @@ export class EscenaMision extends Phaser.Scene {
       const inicial = avance ?? mira;
       soldado = new Caminante(this, unidad, vistaHacia(inicial.x, inicial.y) ?? 'sur', u.id);
       this.soldados.set(u.id, soldado);
-      if (enPuerta) this.tweens.add({ targets: soldado.dibujo, alpha: { from: 0, to: 1 }, duration: FUNDIDO_PUERTA });
+      if (enPuerta) this.aparecer(soldado.dibujo);
     }
-    // La profundidad son los pies: pasa por detrás o por delante de cada edificio según dónde pisa
-    soldado.mover({ x, pies, avance, mira, ahora });
+    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora });
     dibujarSombra(this.sombras, x, pies, soldado.dibujo.alpha);
     if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima);
+  }
+
+  private aparecer(targets: Dibujo): void {
+    this.tweens.add({ targets, alpha: { from: 0, to: 1 }, duration: DURACION_FUNDIDO_PUERTA });
   }
 
   private desvanecer(delta: number): void {
@@ -542,12 +527,11 @@ export class EscenaMision extends Phaser.Scene {
     for (const r of RECURSOS) barra.mostrar(r, String(mision.recursos[r]));
     barra.mostrar('oleada', textos.mision.oleada(mision.oleada, mision.definicion.oleadas.length));
 
-    // El número de tropa se ve solo si falta gente
     for (const pabellon of mision.pabellones) {
       const { puesto } = pabellon;
       const dotacion = mision.dotacion(pabellon);
       const presentes = this.presentes(puesto);
-      this.puestos[puesto]?.rotular(presentes < dotacion ? `${presentes}/${dotacion}` : '');
+      this.puestos[puesto]?.mostrarCartel(presentes < dotacion ? `${presentes}/${dotacion}` : '');
     }
 
     this.menu?.vista.actualizar();
@@ -587,7 +571,6 @@ export class EscenaMision extends Phaser.Scene {
     });
   }
 
-  /** Deja el estado a la vista de las pruebas de humo, que no pueden leer el lienzo. */
   private publicarEstado(): void {
     const { dataset } = this.game.canvas;
     dataset.estado = this.pausada ? 'pausa' : this.mision.estado;

@@ -1,14 +1,12 @@
 import type * as Phaser from 'phaser';
 import { letra, PAPEL, PROFUNDIDAD, TAMANO } from './estilo';
 
-/** Lugar libre entre los rombos de la imagen. */
-const ANCHO_TEXTO = 390;
+const ANCHO_LIBRE_TEXTO = 390;
 
 export function cargarMensaje(escena: Phaser.Scene): void {
   if (!escena.textures.exists('mensaje')) escena.load.image('mensaje', 'assets/ui/mensaje.png');
 }
 
-/** Cartel de abajo. Sin texto, no se ve. */
 export class Mensaje {
   private readonly fondo: Phaser.GameObjects.Image;
   private readonly etiqueta: Phaser.GameObjects.Text;
@@ -30,6 +28,6 @@ export class Mensaje {
     this.fondo.setVisible(texto !== '');
     let tamano: number = TAMANO.ayuda;
     this.etiqueta.setVisible(texto !== '').setText(texto).setFontSize(tamano);
-    while (this.etiqueta.width > ANCHO_TEXTO && tamano > TAMANO.minimo) this.etiqueta.setFontSize(--tamano);
+    while (this.etiqueta.width > ANCHO_LIBRE_TEXTO && tamano > TAMANO.minimo) this.etiqueta.setFontSize(--tamano);
   }
 }

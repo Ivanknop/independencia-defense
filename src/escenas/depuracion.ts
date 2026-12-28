@@ -3,7 +3,6 @@ import type { Mision } from '../datos/batallas/incursion';
 import { textos } from '../datos/textos/es';
 import { letra, PAPEL, PROFUNDIDAD, TAMANO, TINTA } from '../ui/estilo';
 
-/** Marca caminos, puestos, muros y azoteas. Cada tipo tiene su color y también su forma. */
 export function crearDepuracion(escena: Phaser.Scene, mision: Mision): Phaser.GameObjects.Container {
   const g = escena.add.graphics();
   const piezas: Phaser.GameObjects.GameObject[] = [g];

@@ -1,8 +1,6 @@
 /**
- * Mision generica: una incursion enemiga en una ciudad colonial.
- * Las coordenadas son del lienzo logico de 1280 x 720 y coinciden con
- * public/assets/mapas/incursion-fondo.png. Si se mueve algo aca, hay que
- * rehacer el fondo. Oleadas y pesos son hipotesis de balance.
+ * Las coordenadas coinciden con public/assets/mapas/incursion-fondo.png:
+ * si se mueve algo aca, hay que rehacer el fondo.
  */
 export interface Punto {
   readonly x: number;
@@ -12,7 +10,6 @@ export interface Punto {
 export interface Tramo {
   readonly desde: string;
   readonly hasta: string;
-  /** Probabilidad relativa de tomar este tramo cuando el camino se bifurca. */
   readonly peso: number;
 }
 
@@ -27,16 +24,13 @@ export interface Mision {
   readonly fondo: string;
   readonly ingreso: string;
   readonly llegada: string;
-  /** Se pierde cuando pasan MAS de esta cantidad: con 20, al pasar el 21. */
   readonly limiteFiltrados: number;
   readonly nodos: Readonly<Record<string, Punto>>;
   readonly tramos: readonly Tramo[];
   readonly puestos: readonly Punto[];
   readonly muros: readonly Punto[];
   readonly azoteas: readonly Punto[];
-  /** Dónde forma en la calle la tropa de cada puesto, en el mismo orden. */
   readonly reuniones: readonly Punto[];
-  /** Lotes de producción. */
   readonly retaguardia: readonly Punto[];
   readonly oleadas: readonly Oleada[];
 }

@@ -6,8 +6,7 @@ import { letra, PAPEL, PROFUNDIDAD, TACTIL, TAMANO } from './estilo';
 export type Dato = 'filtrados' | Recurso | 'oleada';
 
 const ICONO = 32;
-/** Borde izquierdo de cada icono. */
-const COLUMNAS: readonly (readonly [Dato, number])[] = [
+const BORDE_IZQUIERDO_ICONOS: readonly (readonly [Dato, number])[] = [
   ['filtrados', 30],
   ['caudales', 196],
   ['madera', 336],
@@ -15,18 +14,17 @@ const COLUMNAS: readonly (readonly [Dato, number])[] = [
   ['vestuario', 616],
   ['oleada', 772],
 ];
-const FIN = 1024;
+const FIN_BARRA = 1024;
 const MARGEN = 14;
 
 export const claveIcono = (dato: Dato) => `icono-${dato}`;
 
 export function cargarBarraRecursos(escena: Phaser.Scene): void {
-  for (const nombre of ['barra-recursos', ...COLUMNAS.map(([dato]) => claveIcono(dato))]) {
+  for (const nombre of ['barra-recursos', ...BORDE_IZQUIERDO_ICONOS.map(([dato]) => claveIcono(dato))]) {
     if (!escena.textures.exists(nombre)) escena.load.image(nombre, `assets/ui/${nombre}.png`);
   }
 }
 
-/** Barra superior: icono y número de cada dato. Al tocar uno, avisa cuál es. */
 export class BarraRecursos {
   private readonly numeros = new Map<Dato, Phaser.GameObjects.Text>();
   private readonly iconos = new Map<Dato, Phaser.GameObjects.Image>();
@@ -37,8 +35,7 @@ export class BarraRecursos {
   ) {
     const profundidad = PROFUNDIDAD.barra;
     escena.add.image(6, 5, 'barra-recursos').setOrigin(0).setDepth(profundidad);
-    COLUMNAS.forEach(([dato, x], i) => {
-      // Desde el centro, para que lata sin correrse
+    BORDE_IZQUIERDO_ICONOS.forEach(([dato, x], i) => {
       const centro = { x: x + ICONO / 2, y: 20 + ICONO / 2 };
       this.iconos.set(dato, escena.add.image(centro.x, centro.y, claveIcono(dato)).setDepth(profundidad));
       const numero = escena.add
@@ -47,8 +44,7 @@ export class BarraRecursos {
         .setDepth(profundidad);
       this.numeros.set(dato, numero);
 
-      // El icono mide 17 px reales: la zona táctil llega hasta el dato siguiente
-      const fin = (COLUMNAS[i + 1]?.[1] ?? FIN) - MARGEN;
+      const fin = (BORDE_IZQUIERDO_ICONOS[i + 1]?.[1] ?? FIN_BARRA) - MARGEN;
       escena.add
         .zone(x - MARGEN, 0, fin - x + MARGEN, TACTIL)
         .setOrigin(0)
@@ -58,13 +54,11 @@ export class BarraRecursos {
     });
   }
 
-  /** Centro del icono: ahí llegan los recursos que vuelan. */
-  lugarDe(dato: Dato): Punto {
+  centroIcono(dato: Dato): Punto {
     const { x, y } = this.iconos.get(dato)!;
     return { x, y };
   }
 
-  /** Un solo latido. */
   latir(dato: Dato): void {
     const piezas = [this.iconos.get(dato)!, this.numeros.get(dato)!];
     this.escena.tweens.killTweensOf(piezas);
@@ -79,7 +73,6 @@ export class BarraRecursos {
   }
 
   mostrar(dato: Dato, valor: string): void {
-    // setText no rehace la textura si el contenido no cambió
     this.numeros.get(dato)?.setText(valor);
   }
 }

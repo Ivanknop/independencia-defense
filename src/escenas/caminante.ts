@@ -8,15 +8,11 @@ import { crearSprite, orientar, vistaHacia, type Vista } from './sprites';
 export interface Movimiento {
   x: number;
   pies: number;
-  /** Lo que avanzó en el último paso, o null si está quieto. */
   avance: Punto | null;
-  /** Hacia dónde mira quieto. */
-  mira: Punto;
-  /** Reloj en milisegundos. */
-  ahora: number;
+  miraQuieto: Punto;
+  ahoraMs: number;
 }
 
-/** Figura de cualquier unidad, de los dos bandos: camina mientras avanza y queda con la imagen fija al parar. */
 export class Caminante {
   readonly dibujo: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
   private readonly sprite: IdSprite | null;
@@ -29,7 +25,6 @@ export class Caminante {
     escena: Phaser.Scene,
     unidad: string,
     vista: Vista,
-    /** Para que los que salen seguidos no marchen calcados. */
     private readonly id = 0,
   ) {
     if (!esUnidad(unidad)) throw new Error(`Falta ${unidad} en src/datos/sprites.ts.`);
@@ -42,14 +37,13 @@ export class Caminante {
     }
   }
 
-  mover({ x, pies, avance, mira, ahora }: Movimiento): void {
-    // Los pasos salen de la distancia dibujada, no del reloj: en pausa no se mueve
+  mover({ x, pies, avance, miraQuieto, ahoraMs }: Movimiento): void {
     if (this.anterior) this.recorrido += Math.hypot(x - this.anterior.x, pies - this.anterior.y);
     this.anterior = { x, y: pies };
     this.dibujo.setPosition(x, pies).setDepth(pies);
 
-    const hacia = avance ?? mira;
-    const vista = this.rumbo.girar(vistaHacia(hacia.x, hacia.y), ahora);
+    const hacia = avance ?? miraQuieto;
+    const vista = this.rumbo.girar(vistaHacia(hacia.x, hacia.y), ahoraMs);
     if (!this.sprite || !(this.dibujo instanceof Phaser.GameObjects.Image)) return;
     const cuadro = avance ? cuadroDeMarcha(this.recorrido, this.id, this.sprite) : null;
     const clave = `${vista} ${cuadro}`;

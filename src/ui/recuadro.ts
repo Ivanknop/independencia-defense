@@ -18,9 +18,7 @@ export interface BotonRecuadro {
 export interface OpcionesRecuadro {
   titulo: string;
   detalle?: string;
-  /** Hasta dos botones por fila. */
   filas: readonly (readonly BotonRecuadro[])[];
-  /** Qué hace la tecla Escape. */
   alCerrar?: () => void;
 }
 
@@ -29,7 +27,6 @@ const ALTO_UNA_FILA = 360;
 const ENTRE_BOTONES = 32;
 const ENTRE_FILAS = 16;
 
-/** Recuadro central que tapa los toques al resto de la pantalla. Usa los botones coloniales. */
 export function abrirRecuadro(escena: Phaser.Scene, o: OpcionesRecuadro): () => void {
   const { width, height } = escena.scale;
   const x = width / 2;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CUADROS_MARCHA, PX_POR_CICLO } from '../src/datos/sprites';
+import { CUADROS_MARCHA, PX_POR_CICLO_DE_MARCHA } from '../src/datos/sprites';
 import { cuadroDeMarcha, Rumbo } from '../src/escenas/marcha';
 
 describe('cuadro de marcha', () => {
   it('completa un ciclo, en orden, cada PX_POR_CICLO recorridos', () => {
-    const paso = PX_POR_CICLO.patricio / CUADROS_MARCHA;
+    const paso = PX_POR_CICLO_DE_MARCHA.patricio / CUADROS_MARCHA;
     const cuadros = Array.from({ length: 9 }, (_, i) => cuadroDeMarcha((i + 0.5) * paso, 0, 'patricio'));
     expect(cuadros).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 0]);
   });

@@ -1,8 +1,3 @@
-/**
- * Edificios y arboles de la mision incursion, en el lienzo de 1280 x 720.
- * x: borde izquierdo. base: linea de apoyo en el suelo.
- * profundidad: orden de dibujo. Un soldado usa la y de sus pies.
- */
 export interface Decorado {
   readonly imagen: string;
   readonly x: number;

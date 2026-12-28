@@ -22,7 +22,6 @@ new Phaser.Game({
   width: 1280,
   height: 720,
   backgroundColor: '#d9c69c',
-  // El fondo es pintado. El filtro para pixel art se aplica solo a los soldados
   pixelArt: false,
   scale: {
     mode: Phaser.Scale.FIT,

@@ -15,7 +15,6 @@ const oleada = (cantidad: number, segundosEntreUnidades = 0.5) => ({
 const crear = (cambios: Partial<DefMision> = {}, semilla = 1806, otros: Partial<Ajustes> = {}) =>
   new Mision({ ...incursion, ...cambios }, catalogo, { ...ajustes, ...otros }, semilla);
 
-/** Defensa como "1I 10C": número de puesto en el mapa, desde 1, y tipo de pabellón. */
 function defender(m: Mision, defensa: string): Mision {
   for (const parte of defensa.split(' ').filter(Boolean)) {
     const pabellon: TipoTropa = parte.endsWith('I') ? 'infanteria' : 'cazadores';
@@ -50,9 +49,9 @@ describe('recorrido', () => {
     });
     const azar = crearAzar(1806);
     let porB = 0;
-    for (let i = 0; i < 4000; i++) if (r.elegir('a', azar)?.hasta === 'b') porB++;
+    for (let i = 0; i < 4000; i++) if (r.sortearTramo('a', azar)?.hasta === 'b') porB++;
     expect(porB / 4000).toBeCloseTo(0.75, 1);
-    expect(r.elegir('b', azar)).toBeNull();
+    expect(r.sortearTramo('b', azar)).toBeNull();
   });
 
   it('rechaza un tramo hacia un nodo que no existe', () => {
@@ -60,7 +59,7 @@ describe('recorrido', () => {
   });
 
   it('ubica un punto en el tramo más cercano', () => {
-    const { tramo, avance } = new Recorrido(incursion).ubicar({ x: 1018, y: 270 });
+    const { tramo, avance } = new Recorrido(incursion).ubicarMasCercano({ x: 1018, y: 270 });
     expect([tramo.hasta, avance]).toEqual(['porton', 98]);
   });
 });
@@ -69,7 +68,7 @@ describe('marcha', () => {
   it('sale el primero tras la espera inicial y avanza a paso fijo', () => {
     const m = crear();
     while (m.enemigos.length === 0) m.avanzar();
-    expect(m.paso).toBe(ajustes.esperaInicial * 20);
+    expect(m.paso).toBe(ajustes.segundosHastaPrimeraOleada * 20);
     const e = m.enemigos[0]!;
     const { x, y } = e;
     for (let i = 0; i < 20; i++) m.avanzar();
@@ -86,8 +85,8 @@ describe('marcha', () => {
       const ultimo = Math.max(0, ...m.enemigos.map((e) => e.id));
       for (; vistos < ultimo; vistos++) salidas.push(m.paso);
     }
-    const inicio = ajustes.esperaInicial * 20;
-    expect(salidas).toEqual([inicio, inicio + 10, inicio + 10 + ajustes.esperaEntreOleadas * 20]);
+    const inicio = ajustes.segundosHastaPrimeraOleada * 20;
+    expect(salidas).toEqual([inicio, inicio + 10, inicio + 10 + ajustes.segundosEntreOleadas * 20]);
     expect(m.oleada).toBe(2);
   });
 
@@ -148,7 +147,7 @@ describe('construcción', () => {
   it('las formaciones de puestos vecinos no se enciman', () => {
     for (const tipos of ['I', 'C', 'IC', 'CI']) {
       const defensa = incursion.puestos.map((_, i) => `${i + 1}${tipos[i % tipos.length]}`).join(' ');
-      const m = defender(crear({}, 1, { recursos: muchos, esperaInicial: 60 }), defensa);
+      const m = defender(crear({}, 1, { recursos: muchos, segundosHastaPrimeraOleada: 60 }), defensa);
       correr(m, 40);
       for (const a of m.tropas) {
         for (const b of m.tropas) if (a.id < b.id) expect(distancia(a, b)).toBeGreaterThan(17.9);
@@ -159,10 +158,10 @@ describe('construcción', () => {
 
 describe('salida del pabellón', () => {
   it('sale por la puerta y pelea recién al llegar a su punto de reunión', () => {
-    const m = defender(crear({}, 1, { esperaInicial: 0 }), '1I');
+    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 0 }), '1I');
     while (m.tropas.length === 0) m.avanzar();
     const t = m.tropas[0]!;
-    const { puerta } = catalogo.reglas;
+    const { puertaDesdePuesto: puerta } = catalogo.reglas;
     expect(distancia(t, { x: 286 + puerta.x, y: 394 + puerta.y })).toBeLessThan(5);
     while (!t.formado) {
       expect(t.frenaA).toBeNull();
@@ -172,7 +171,7 @@ describe('salida del pabellón', () => {
   });
 
   it('el reemplazo también sale por la puerta', () => {
-    const m = defender(crear({}, 1, { esperaInicial: 60 }), '6C');
+    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 60 }), '6C');
     correr(m, 20);
     m.tropas[0]!.vida = 0;
     m.avanzar();
@@ -184,14 +183,13 @@ describe('salida del pabellón', () => {
 
   it('la tropa mira hacia donde viene el enemigo', () => {
     const m = crear();
-    // Calles hacia el este, el sur y el norte
     expect(m.frente(8)).toMatchObject({ x: -1 });
     expect(m.frente(1)).toMatchObject({ y: -1 });
     expect(m.frente(6)).toMatchObject({ y: 1 });
   });
 
   it('los puestos 9 y 10 forman separados 24 px', () => {
-    const m = defender(crear({}, 1, { esperaInicial: 60 }), '9I 10I');
+    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 60 }), '9I 10I');
     correr(m, 30);
     const centro = (puesto: number) => {
       const xs = m.tropas.filter((t) => t.puesto === puesto).map((t) => t.x);
@@ -226,12 +224,11 @@ describe('mejorar y vender', () => {
     ['infanteria', '1I', 4],
     ['cazadores', '1C', 3],
   ] as const)('cada nivel suma vida y un soldado: %s', (tipo, defensa, base) => {
-    const m = defender(crear({}, 1, { esperaInicial: 200, recursos: muchos }), defensa);
+    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 200, recursos: muchos }), defensa);
     correr(m, 30);
-    const porNivel = (n: number) => catalogo.tropas[tipo].vida * (1 + (n - 1) * catalogo.reglas.mejora.vida);
+    const porNivel = (n: number) => catalogo.tropas[tipo].vida * (1 + (n - 1) * catalogo.reglas.mejora.aumentoVida);
     m.tropas[0]!.vida -= 10;
     mejorar(m, 0);
-    // La herida se conserva
     expect(m.tropas[0]).toMatchObject({
       vida: porNivel(2) - 10,
       vidaMaxima: porNivel(2),
@@ -255,11 +252,11 @@ describe('mejorar y vender', () => {
         if (e && e.vida < e.vidaMaxima) return e.vidaMaxima - e.vida;
       }
     };
-    expect(golpe(3) / golpe(1)).toBeCloseTo(1 + 2 * catalogo.reglas.mejora.dano);
+    expect(golpe(3) / golpe(1)).toBeCloseTo(1 + 2 * catalogo.reglas.mejora.aumentoDano);
   });
 
   it('vender devuelve la mitad de lo gastado, retira la tropa y libera el puesto', () => {
-    const m = defender(crear({}, 1, { esperaInicial: 200 }), '1I');
+    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 200 }), '1I');
     mejorar(m, 0);
     correr(m, 20);
     const { armas } = m.recursos;
@@ -302,7 +299,7 @@ describe('producción', () => {
     ['armeria', 'armas', [3, 5, 7]],
     ['tienda', 'vestuario', [3, 5, 7]],
   ] as const)('%s entrega %s cada 10 segundos, según su nivel', (edificio, recurso, porNivel) => {
-    const m = crear({}, 1, { esperaInicial: 200, recursos: muchos });
+    const m = crear({}, 1, { segundosHastaPrimeraOleada: 200, recursos: muchos });
     producir(m, 0, edificio);
     porNivel.forEach((cantidad, i) => {
       if (i > 0)
@@ -343,10 +340,9 @@ describe('producción', () => {
   });
 
   it('un enemigo que pasa daña un edificio: no produce hasta la oleada siguiente', () => {
-    // Pasa el único de la primera mucho antes de que salga la segunda
     const m = crear({ oleadas: [oleada(1), oleada(1)] }, 1, {
-      esperaInicial: 0,
-      esperaEntreOleadas: 120,
+      segundosHastaPrimeraOleada: 0,
+      segundosEntreOleadas: 120,
     });
     producir(m, 0, 'estancia');
     producir(m, 1, 'aserradero');
@@ -379,13 +375,12 @@ describe('combate', () => {
       for (const t of frenan) {
         const enemigo = m.enemigos.find((e) => e.id === t.frenaA)!;
         expect(enemigo.frenadoPor).toBe(t.id);
-        const calle = new Recorrido(incursion).ubicar(incursion.reuniones[t.puesto]!).tramo;
+        const calle = new Recorrido(incursion).ubicarMasCercano(incursion.reuniones[t.puesto]!).tramo;
         expect([enemigo.tramo.inicio, enemigo.tramo.fin]).toEqual([calle.inicio, calle.fin]);
         frenados++;
       }
     }
     expect(frenados).toBeGreaterThan(0);
-    // Los que sobran siguen de largo
     expect(m.filtrados).toBeGreaterThan(0);
   });
 
@@ -408,7 +403,6 @@ describe('combate', () => {
   });
 
   it('nadie pisa los muros: enemigos y tropa formada quedan enteros en la calle', () => {
-    // Las calles miden 40 desde el centro, salvo hacia abajo: 39
     const calles = incursion.tramos.map(({ desde, hasta }) => {
       const [a, b] = [incursion.nodos[desde]!, incursion.nodos[hasta]!];
       return {
@@ -423,7 +417,6 @@ describe('combate', () => {
     for (const tipos of ['IIIIIIIIII', 'CCCCCCCCCC', 'ICICICICIC', 'CICICICICI']) {
       const defensa = [...tipos].map((t, i) => `${i + 1}${t}`).join(' ');
       const m = defender(crear({ limiteFiltrados: 1000 }, 7, { recursos: muchos }), defensa);
-      // Con la formación más grande
       for (const { puesto } of m.pabellones) for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
       const afuera = new Set<string>();
       while (m.estado === 'en-curso') {
@@ -482,7 +475,6 @@ describe('balance de la incursión', () => {
   });
 
   it('con producción también se gana', () => {
-    // Construye en orden, cada cosa apenas alcanza
     const plan = ['estancia', '1I', '9I', '10C', 'aserradero', '2C'];
     const gano = [1, 2, 3, 4, 5].filter((s) => {
       const m = crear({}, s * 7919);

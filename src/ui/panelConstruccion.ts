@@ -12,7 +12,6 @@ const ICONO = 32;
 export interface FichaEdificio<T> {
   valor: T;
   nombre: string;
-  /** Clave de la imagen. Se dibuja sin estirar. */
   imagen: string;
   costo: Partial<Recursos>;
   recurso: Recurso;
@@ -23,10 +22,8 @@ export interface OpcionesPanel<T> {
   titulo: string;
   textoCerrar: string;
   textoConstruir: string;
-  /** Rótulo del botón tras el primer toque. */
   textoConfirmar: string;
   fichas: readonly FichaEdificio<T>[];
-  /** Lo que hay ahora: cambia con el panel abierto. */
   recursos: () => Recursos;
   alConfirmar: (valor: T) => void;
   alCerrar: () => void;
@@ -43,7 +40,6 @@ interface Dibujada<T> {
   }[];
 }
 
-/** Una ficha por edificio: imagen, costo, qué produce y botón. El segundo toque confirma. */
 export class PanelConstruccion<T> {
   private readonly piezas: Phaser.GameObjects.GameObject[] = [];
   private readonly dibujadas: Dibujada<T>[] = [];
@@ -58,12 +54,10 @@ export class PanelConstruccion<T> {
     const ancho = n * FICHA.ancho + (n - 1) * FICHA.separacion + MARGEN * 2;
     const alto = CABECERA + FICHA.alto + MARGEN;
     const izq = (width - ancho) / 2;
-    // Entre la barra y el mensaje
     const techo = 134;
 
     const velo = this.sumar(escena.add.rectangle(width / 2, height / 2, width, height, COLOR.tinta, 0.35));
     velo.setInteractive().on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, o.alCerrar);
-    // El panel también es interactivo: tocarlo entre fichas no lo cierra
     this.sumar(escena.add.rectangle(width / 2, techo + alto / 2, ancho, alto, COLOR.papel))
       .setStrokeStyle(4, COLOR.tinta)
       .setInteractive();
@@ -83,7 +77,6 @@ export class PanelConstruccion<T> {
     this.actualizar();
   }
 
-  /** Los recursos cambian con el panel abierto. */
   actualizar(): void {
     const hay = this.o.recursos();
     for (const { ficha, fondo, boton, costos } of this.dibujadas) {
@@ -139,7 +132,6 @@ export class PanelConstruccion<T> {
     return { ficha, fondo, boton, costos };
   }
 
-  /** Iconos con su número, centrados en x. */
   private fila(x: number, y: number, datos: readonly { recurso: Recurso; texto: string }[]) {
     const entre = 16;
     const celdas = datos.map(({ recurso, texto }) => ({

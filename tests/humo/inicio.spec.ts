@@ -51,7 +51,6 @@ test('la portada entra sola, con su letra, y abre Opciones', async ({ page }, in
 test('un toque saltea la entrada sin activar Jugar', async ({ page }) => {
   await page.clock.install();
   await abrir(page);
-  // Con el reloj detenido la entrada no puede terminar sola
   await expect
     .poll(async () => {
       await page.clock.runFor(20);
@@ -78,7 +77,6 @@ test('si el dedo sale del botón antes de soltar, no pasa nada', async ({ page }
   await page.mouse.up();
   await page.waitForTimeout(300);
   await estado(page, 'inicio');
-  // La esquina transparente también es zona táctil
   await tocar(page, 420, 608);
   await estado(page, 'en-curso');
 });

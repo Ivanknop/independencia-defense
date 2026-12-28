@@ -1,9 +1,5 @@
 import * as Phaser from 'phaser';
 
-/**
- * Ejecuta la acción solo si el toque empieza y termina dentro de la zona. Si el dedo sale antes de
- * soltar, el botón vuelve a su estado y no pasa nada.
- */
 export function escucharPulsacion(
   zona: Phaser.GameObjects.GameObject,
   mostrar: (presionado: boolean) => void,

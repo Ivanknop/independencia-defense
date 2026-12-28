@@ -11,10 +11,8 @@ const AVANZAR = ['ArrowRight', 'ArrowDown'];
 const RETROCEDER = ['ArrowLeft', 'ArrowUp'];
 const ACTIVAR = ['Enter', ' '];
 
-/** Grupos de botones de cada escena. Solo responde el último: un recuadro tapa a los de abajo. */
 const pilas = new WeakMap<Phaser.Scene, Grupo[]>();
 
-/** Tab o flechas para moverse, Enter o Espacio para activar, Escape para cerrar. Devuelve cómo quitarlo. */
 export function usarTeclado(
   escena: Phaser.Scene,
   botones: readonly BotonColonial[],
@@ -53,7 +51,6 @@ function atender(grupo: Grupo, tecla: KeyboardEvent): void {
   } else if (ACTIVAR.includes(key) && !tecla.repeat) {
     tecla.preventDefault();
     const boton = grupo.botones[grupo.elegido];
-    // Sin nada elegido, primero muestra dónde está parado
     if (boton) boton.activar();
     else elegir(grupo, 1);
   }

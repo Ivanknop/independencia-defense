@@ -6,7 +6,6 @@ import { abrirRecuadro } from '../ui/recuadro';
 import { usarTeclado } from '../ui/teclado';
 
 const CENTRO = 710;
-/** Entrada, en milisegundos: imagen, título y botones. En total, 1200. */
 const ENTRADA = {
   imagen: { delay: 0, duration: 450 },
   titulo: { delay: 350, duration: 450 },
@@ -16,7 +15,6 @@ const ENTRADA = {
 type Visible = Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle | Phaser.GameObjects.Graphics;
 
 export class EscenaInicio extends Phaser.Scene {
-  /** Todavía sin efecto ni guardado: no hay sonido. */
   private readonly sonido = { musica: true, efectos: true };
 
   constructor() {
@@ -71,7 +69,6 @@ export class EscenaInicio extends Phaser.Scene {
     ];
   }
 
-  /** Imagen, título y botones, en ese orden. Un toque o una tecla la saltea, sin activar nada más. */
   private entrar(imagen: Visible, titulo: Visible[], botones: BotonColonial[]): void {
     const grupos: [Visible[], { delay: number; duration: number }][] = [
       [[imagen], ENTRADA.imagen],

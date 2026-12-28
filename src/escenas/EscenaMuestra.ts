@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { sprites } from '../datos/sprites';
 import { textos } from '../datos/textos/es';
 import { letra, TAMANO, TINTA } from '../ui/estilo';
-import { cargarSprites, crearSprite, ESCALA_BATALLA, prepararSprites, VISTAS } from './sprites';
+import { cargarSprites, crearSprite, ESCALA_BATALLA, usarFiltroPixelArt, VISTAS } from './sprites';
 
 const AMPLIACION = 5;
 const PIES_AMPLIADO = 420;
@@ -10,7 +10,6 @@ const PIES_BATALLA = 610;
 const SEPARACION_AMPLIADO = 72;
 const SEPARACION_BATALLA = 28;
 
-/** Prueba de arte: se abre con `?muestra=tropas`. No forma parte del juego. */
 export class EscenaMuestra extends Phaser.Scene {
   constructor() {
     super('muestra');
@@ -21,7 +20,7 @@ export class EscenaMuestra extends Phaser.Scene {
   }
 
   create(): void {
-    prepararSprites(this);
+    usarFiltroPixelArt(this);
     const columna = this.scale.width / VISTAS.length;
     const estilo = letra(TAMANO.muestra, TINTA);
 

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
-/** Lee un PNG RGBA de 8 bits, como los sprites, y devuelve la opacidad de cada píxel. */
 export function leerOpacidad(archivo: string): { ancho: number; alto: number; opaco: (x: number, y: number) => boolean } {
   const datos = readFileSync(archivo);
   const ancho = datos.readUInt32BE(16);
