@@ -16,13 +16,13 @@ export class EscenaPabellones extends Phaser.Scene {
   }
 
   preload(): void {
-    cargarDecorado(this);
+    cargarDecorado(this, incursion);
     cargarLotes(this);
     cargarMensaje(this);
   }
 
   create(): void {
-    dibujarDecorado(this);
+    dibujarDecorado(this, incursion);
     this.lotes = incursion.puestos.map((centro, i) => {
       const lote = new Lote(this, centro, 'lote-tropa', () => {});
       const tipo = TIPOS[i % TIPOS.length]!;

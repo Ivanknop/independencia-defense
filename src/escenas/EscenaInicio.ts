@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { textos } from '../datos/textos/es';
+import { opciones } from './opciones';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR_PORTADA, letra, PESO, TAMANO } from '../ui/estilo';
 import { abrirRecuadro } from '../ui/recuadro';
@@ -56,7 +57,7 @@ export class EscenaInicio extends Phaser.Scene {
         y: 654,
         texto: textos.jugar,
         profundidad: 1,
-        alTocar: () => this.scene.start('mision'),
+        alTocar: () => this.scene.start('mision', { nivel: opciones.nivel }),
       }),
       crearBotonColonial(this, {
         tipo: 'secundario',

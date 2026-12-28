@@ -15,6 +15,7 @@ const BORDE_IZQUIERDO_ICONOS: readonly (readonly [Dato, number])[] = [
   ['oleada', 772],
 ];
 const FIN_BARRA = 1024;
+const CORTA = { oleada: 196, fin: 350, punta: 60 } as const;
 const MARGEN = 14;
 
 export const claveIcono = (dato: Dato) => `icono-${dato}`;
@@ -32,10 +33,25 @@ export class BarraRecursos {
   constructor(
     private readonly escena: Phaser.Scene,
     alTocar: (nombre: string) => void,
+    conRecursos = true,
   ) {
     const profundidad = PROFUNDIDAD.barra;
-    escena.add.image(6, 5, 'barra-recursos').setOrigin(0).setDepth(profundidad);
-    BORDE_IZQUIERDO_ICONOS.forEach(([dato, x], i) => {
+    const fondo = escena.add.image(6, 5, 'barra-recursos').setOrigin(0).setDepth(profundidad);
+    if (!conRecursos) {
+      const { width, height } = fondo;
+      const cuerpo = CORTA.fin - CORTA.punta;
+      fondo.setCrop(0, 0, cuerpo, height);
+      escena.add
+        .image(6 + CORTA.fin - width, 5, 'barra-recursos')
+        .setOrigin(0)
+        .setDepth(profundidad)
+        .setCrop(width - CORTA.punta, 0, CORTA.punta, height);
+    }
+    const datos = conRecursos
+      ? BORDE_IZQUIERDO_ICONOS
+      : ([BORDE_IZQUIERDO_ICONOS[0]!, ['oleada', CORTA.oleada]] as const);
+    const finBarra = conRecursos ? FIN_BARRA : CORTA.fin;
+    datos.forEach(([dato, x], i) => {
       const centro = { x: x + ICONO / 2, y: 20 + ICONO / 2 };
       this.iconos.set(dato, escena.add.image(centro.x, centro.y, claveIcono(dato)).setDepth(profundidad));
       const numero = escena.add
@@ -44,7 +60,7 @@ export class BarraRecursos {
         .setDepth(profundidad);
       this.numeros.set(dato, numero);
 
-      const fin = (BORDE_IZQUIERDO_ICONOS[i + 1]?.[1] ?? FIN_BARRA) - MARGEN;
+      const fin = (datos[i + 1]?.[1] ?? finBarra) - MARGEN;
       escena.add
         .zone(x - MARGEN, 0, fin - x + MARGEN, TACTIL)
         .setOrigin(0)

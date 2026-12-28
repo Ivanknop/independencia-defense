@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { incursion } from '../datos/batallas/incursion';
 import { vistasConMarcha, spritePorUnidad, type Unidad, type VistaPropia } from '../datos/sprites';
 import { textos } from '../datos/textos/es';
 import type { Punto } from '../sim/tipos';
@@ -28,18 +29,19 @@ export class EscenaMarcha extends Phaser.Scene {
   }
 
   preload(): void {
-    cargarDecorado(this);
+    cargarDecorado(this, incursion);
     cargarSprites(this);
   }
 
   create(): void {
     usarFiltroPixelArt(this);
-    dibujarDecorado(this);
+    dibujarDecorado(this, incursion);
     this.sombras = this.add.graphics().setDepth(0.5);
     this.add.rectangle(330, 384, 420, 330, 0xc9b080).setStrokeStyle(4, 0x2b2118).setDepth(1000);
-    const animadas = (Object.keys(spritePorUnidad) as Unidad[]).filter((u) => {
+    const animadas = (Object.keys(spritePorUnidad) as Unidad[]).filter((u, i, unidades) => {
       const sprite = spritePorUnidad[u];
-      return sprite !== null && (vistasConMarcha[sprite]?.length ?? 0) > 0;
+      const repetido = unidades.findIndex((otra) => spritePorUnidad[otra] === sprite) < i;
+      return sprite !== null && !repetido && (vistasConMarcha[sprite]?.length ?? 0) > 0;
     });
     animadas.forEach((unidad, i) => {
       const sprite = spritePorUnidad[unidad]!;

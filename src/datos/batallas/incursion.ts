@@ -1,4 +1,5 @@
 import { ajustes } from '../ajustes';
+import { decorado } from './incursion-decorado';
 import type { Nivel } from './nivel';
 
 /**
@@ -8,6 +9,7 @@ import type { Nivel } from './nivel';
 export const incursion: Nivel = {
   id: 'incursion',
   fondo: 'assets/mapas/incursion-fondo.png',
+  decorado,
   ingreso: 'ingreso',
   llegada: 'porton',
   limiteFiltrados: 20,

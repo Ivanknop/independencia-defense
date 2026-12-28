@@ -44,7 +44,7 @@ test('la portada entra sola, con su letra, y abre Opciones', async ({ page }, in
   await tocar(page, 640, 506);
   await estado(page, 'inicio');
   await tocar(page, 560, 654);
-  await estado(page, 'en-curso');
+  await estado(page, 'preparacion');
   expect(errores).toEqual([]);
 });
 
@@ -78,7 +78,7 @@ test('si el dedo sale del botón antes de soltar, no pasa nada', async ({ page }
   await page.waitForTimeout(300);
   await estado(page, 'inicio');
   await tocar(page, 420, 608);
-  await estado(page, 'en-curso');
+  await estado(page, 'preparacion');
 });
 
 test('la portada se usa con teclado', async ({ page }, info) => {
@@ -94,7 +94,7 @@ test('la portada se usa con teclado', async ({ page }, info) => {
   await estado(page, 'inicio');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Space');
-  await estado(page, 'en-curso');
+  await estado(page, 'preparacion');
 });
 
 test('en vertical pide girar el teléfono', async ({ page }, info) => {

@@ -1,9 +1,17 @@
 import type { Ajustes, DefMision } from '../../sim/mision';
 import type { Punto } from '../../sim/tipos';
 
+export interface Decorado {
+  readonly imagen: string;
+  readonly x: number;
+  readonly base: number;
+  readonly profundidad: number;
+}
+
 export interface Nivel extends DefMision {
   readonly id: string;
   readonly fondo: string;
+  readonly decorado: readonly Decorado[];
   readonly muros: readonly Punto[];
   readonly azoteas: readonly Punto[];
   readonly ajustes: Ajustes;

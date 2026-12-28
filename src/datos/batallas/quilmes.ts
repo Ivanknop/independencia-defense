@@ -3,6 +3,7 @@ import type { Nivel } from './nivel';
 export const quilmes: Nivel = {
   id: 'quilmes',
   fondo: 'assets/mapas/quilmes-fondo.png',
+  decorado: [],
   ingreso: 'desembarco',
   llegada: 'salida',
   limiteFiltrados: 6,

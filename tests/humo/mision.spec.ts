@@ -56,7 +56,7 @@ const alternarPausa = (page: Page) => tocar(page, 1214, 51);
 
 test('sin construir se pierde al pasar el 21 y se puede reiniciar', async ({ page }, info) => {
   test.setTimeout(90_000);
-  const errores = await empezar(page, '/?semilla=1806');
+  const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   await acelerar(page);
   await correr(page, 65);
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'derrota');
@@ -71,7 +71,7 @@ test('sin construir se pierde al pasar el 21 y se puede reiniciar', async ({ pag
 test('los lotes de producción dan recursos y los iconos dicen su nombre', async ({ page }, info) => {
   test.setTimeout(90_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
-  const errores = await empezar(page, '/?semilla=1806&oleadas=corta');
+  const errores = await empezar(page, '/?nivel=incursion&semilla=1806&oleadas=corta');
   await captura('sin-edificios');
   await tocar(page, 350, 36);
   await captura('nombre-recurso');
@@ -109,7 +109,7 @@ test('los lotes de producción dan recursos y los iconos dicen su nombre', async
 
 test('un pabellón se mejora hasta el nivel 3 y se vende; la artillería no se elige', async ({ page }, info) => {
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
-  const errores = await empezar(page, '/?semilla=1806');
+  const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   const [x, y] = [474, 500];
 
   await tocar(page, x, y);
@@ -146,7 +146,7 @@ test('un pabellón se mejora hasta el nivel 3 y se vende; la artillería no se e
 
 test('un edificio de producción se mejora y se vende, y lo que no alcanza queda apagado', async ({ page }, info) => {
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
-  const errores = await empezar(page, '/?semilla=1806');
+  const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   await alternarPausa(page);
   const producir = async (y: number, i: number) => {
     await tocar(page, 1200, y);
@@ -177,7 +177,7 @@ test('un edificio de producción se mejora y se vende, y lo que no alcanza queda
 test('se construye en pausa y se gana con una defensa mixta', async ({ page }, info) => {
   test.setTimeout(90_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
-  const errores = await empezar(page, '/?semilla=1806');
+  const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
 
   await alternarPausa(page);
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'pausa');
