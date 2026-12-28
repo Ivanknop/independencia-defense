@@ -1,0 +1,30 @@
+{
+  "name": "Independencia",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "remoteUser": "node",
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "mounts": [
+  // Conserva el login y la configuración de Claude Code al reconstruir
+  "source=independencia-claude-${devcontainerId},target=/home/node/.claude,type=volume"
+  ],
+  "containerEnv": {
+  "CLAUDE_CONFIG_DIR": "/home/node/.claude"
+  },
+  // Carga las claves del .env al crear el contenedor. Si el archivo no existe, no arranca
+  "runArgs": ["--env-file", "${localWorkspaceFolder}/.env"],
+  "appPort": ["5173:5173"],
+  "postCreateCommand": "bash .devcontainer/preparar.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "dbaeumer.vscode-eslint",
+        "vitest.explorer",
+        "ms-playwright.playwright"
+      ]
+    }
+  }
+}

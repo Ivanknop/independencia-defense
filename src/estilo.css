@@ -1,0 +1,32 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #2b2118;
+  overscroll-behavior: none;
+}
+
+#juego {
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+}
+
+#girar {
+  display: none;
+  position: fixed;
+  inset: 0;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font: 600 26px 'Ibarra Real Nova', serif;
+  color: #f0e2c0;
+  background: #2b2118;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #girar {
+    display: grid;
+  }
+}

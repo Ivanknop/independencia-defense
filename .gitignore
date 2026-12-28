@@ -1,0 +1,29 @@
+# Dependencias y lo que se genera solo
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+capturas/
+*.tsbuildinfo
+*.log
+*.local
+
+# Claves
+.env
+.env.*
+!.env.example
+
+# Material de trabajo: queda solo en esta máquina
+arte/
+docs/
+CLAUDE.md
+crear-base.sh
+
+# Herramientas y sistema
+.claude/
+.mcp.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

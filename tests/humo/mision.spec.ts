@@ -1,0 +1,220 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const lienzo = (page: Page) => page.locator('#juego canvas');
+
+async function tocar(page: Page, x: number, y: number): Promise<void> {
+  const caja = await lienzo(page).boundingBox();
+  if (!caja) throw new Error('No se ve el lienzo.');
+  await page.mouse.click(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+  await page.clock.runFor(100);
+}
+
+async function correr(page: Page, segundos: number): Promise<void> {
+  for (let i = 0; i < segundos * 10; i++) await page.clock.fastForward(100);
+  await page.clock.runFor(100);
+}
+
+/** La carga de imágenes usa el reloj real y la escena, el simulado: hay que avanzar de a poco. */
+async function esperarEstado(page: Page, estado: string): Promise<void> {
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(50);
+      return lienzo(page).getAttribute('data-estado');
+    })
+    .toBe(estado);
+}
+
+async function empezar(page: Page, direccion: string): Promise<string[]> {
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+  await page.clock.install();
+  await page.goto(direccion);
+  await expect(lienzo(page)).toBeVisible();
+  await esperarEstado(page, 'inicio');
+  await tocar(page, 560, 654);
+  await esperarEstado(page, 'en-curso');
+  return errores;
+}
+
+type Pabellon = 'infanteria' | 'cazadores';
+
+/** Con tres opciones, dos quedan arriba. Cerca de un borde, el menú se corre hacia adentro. */
+function opcionArriba(x: number, y: number, lado: -1 | 1) {
+  const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+  return [entre(x, 148, 1132) + lado * 90, entre(y, 285, 464) - 52] as const;
+}
+
+/** Abre el menú de un puesto y toca dos veces la opción, que queda arriba a la izquierda o a la derecha. */
+async function construir(page: Page, x: number, y: number, tipo: Pabellon): Promise<void> {
+  await tocar(page, x, y);
+  const opcion = opcionArriba(x, y, tipo === 'infanteria' ? -1 : 1);
+  await tocar(page, ...opcion);
+  await tocar(page, ...opcion);
+}
+
+const acelerar = (page: Page) => tocar(page, 1098, 51);
+const alternarPausa = (page: Page) => tocar(page, 1214, 51);
+
+test('sin construir se pierde al pasar el 21 y se puede reiniciar', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  const errores = await empezar(page, '/?semilla=1806');
+  await acelerar(page);
+  await correr(page, 65);
+  await expect(lienzo(page)).toHaveAttribute('data-estado', 'derrota');
+  await expect(lienzo(page)).toHaveAttribute('data-filtrados', '21');
+  await page.screenshot({ path: `capturas/mision-derrota-${info.project.name}.png` });
+  await tocar(page, 480, 450);
+  await expect(lienzo(page)).toHaveAttribute('data-estado', 'en-curso');
+  await expect(lienzo(page)).toHaveAttribute('data-filtrados', '0');
+  expect(errores).toEqual([]);
+});
+
+test('los lotes de producción dan recursos y los iconos dicen su nombre', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
+  const errores = await empezar(page, '/?semilla=1806&oleadas=corta');
+  await captura('sin-edificios');
+  await tocar(page, 350, 36);
+  await captura('nombre-recurso');
+
+  await alternarPausa(page);
+  const LOTES = [164, 266, 460, 562] as const;
+  // El botón de cada ficha del panel
+  const ficha = (i: number) => [304 + i * 224, 542] as const;
+  for (const [i, y] of LOTES.entries()) {
+    await tocar(page, 1200, y);
+    await tocar(page, ...ficha(i));
+    if (i === 1) await captura('menu-produccion');
+    await tocar(page, ...ficha(i));
+    await expect(lienzo(page)).toHaveAttribute('data-productores', String(i + 1));
+  }
+  await page.clock.runFor(1200);
+  await alternarPausa(page);
+  await acelerar(page);
+  for (let i = 0; i < 60 && !(await lienzo(page).getAttribute('data-produjo')); i++) await correr(page, 0.3);
+  await captura('produccion');
+  await expect(lienzo(page)).toHaveAttribute('data-produjo', '4');
+  await page.clock.runFor(500);
+  await captura('vuelo');
+
+  // Los enemigos que pasan dañan la retaguardia
+  for (let i = 0; i < 60 && (await lienzo(page).getAttribute('data-danados')) === '0'; i++) await correr(page, 1);
+  await page.clock.runFor(900);
+  await captura('danado');
+
+  // En pausa, el humo, el aserrín y los recursos en vuelo quedan quietos
+  await alternarPausa(page);
+  await page.clock.runFor(500);
+  const quieta = await page.screenshot();
+  await page.clock.runFor(1500);
+  expect((await page.screenshot()).equals(quieta)).toBe(true);
+  expect(errores).toEqual([]);
+});
+
+test('un pabellón se mejora hasta el nivel 3 y se vende; la artillería no se elige', async ({ page }, info) => {
+  const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
+  const errores = await empezar(page, '/?semilla=1806');
+  const [x, y] = [474, 500];
+
+  // La artillería queda abajo del menú
+  await tocar(page, x, y);
+  await tocar(page, x, 464 + 104);
+  await captura('artilleria');
+  await tocar(page, x, 464 + 104);
+  await expect(lienzo(page)).toHaveAttribute('data-pabellones', '0');
+  await tocar(page, x, 464);
+
+  await construir(page, x, y, 'infanteria');
+  await page.clock.runFor(350);
+  await captura('obra');
+  await page.clock.runFor(1200);
+  const elegir = async (lado: -1 | 1) => {
+    await tocar(page, x, y);
+    await tocar(page, ...opcionArriba(x, y, lado));
+    if (lado === 1) await captura('vender');
+    await tocar(page, ...opcionArriba(x, y, lado));
+  };
+  await elegir(-1);
+  await expect(lienzo(page)).toHaveAttribute('data-niveles', '2');
+  await elegir(-1);
+  await expect(lienzo(page)).toHaveAttribute('data-niveles', '3');
+  await correr(page, 6);
+  await tocar(page, x, y);
+  await captura('menu-pabellon');
+  await tocar(page, x, 464);
+  await elegir(1);
+  await expect(lienzo(page)).toHaveAttribute('data-pabellones', '0');
+  await page.clock.runFor(700);
+  await captura('vendido');
+  expect(errores).toEqual([]);
+});
+
+test('un edificio de producción se mejora y se vende, y lo que no alcanza queda apagado', async ({ page }, info) => {
+  const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
+  const errores = await empezar(page, '/?semilla=1806');
+  await alternarPausa(page);
+  const producir = async (y: number, i: number) => {
+    await tocar(page, 1200, y);
+    await tocar(page, 304 + i * 224, 542);
+    await tocar(page, 304 + i * 224, 542);
+  };
+  await producir(460, 1);
+  await page.clock.runFor(1200);
+  await tocar(page, 1200, 460);
+  await captura('menu-edificio');
+  await tocar(page, ...opcionArriba(1200, 460, -1));
+  await tocar(page, ...opcionArriba(1200, 460, -1));
+  // Quedan 180 caudales y 160 madera; con dos pabellones, 40 y 80
+  await construir(page, 286, 394, 'infanteria');
+  await construir(page, 286, 504, 'infanteria');
+  await expect(lienzo(page)).toHaveAttribute('data-pabellones', '2');
+
+  // Solo alcanza para la estancia: el aserradero no responde
+  await producir(164, 1);
+  await captura('menu-sin-recursos');
+  await expect(lienzo(page)).toHaveAttribute('data-productores', '1');
+  // Tocar afuera cierra el panel
+  await tocar(page, 60, 300);
+  await tocar(page, 1200, 460);
+  await tocar(page, ...opcionArriba(1200, 460, 1));
+  await tocar(page, ...opcionArriba(1200, 460, 1));
+  await expect(lienzo(page)).toHaveAttribute('data-productores', '0');
+  expect(errores).toEqual([]);
+});
+
+test('se construye en pausa y se gana con una defensa mixta', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
+  const errores = await empezar(page, '/?semilla=1806');
+
+  await alternarPausa(page);
+  await expect(lienzo(page)).toHaveAttribute('data-estado', 'pausa');
+  await construir(page, 286, 394, 'infanteria');
+  await expect(lienzo(page)).toHaveAttribute('data-pabellones', '1');
+  await tocar(page, 286, 504);
+  await tocar(page, 376, 412);
+  await captura('menu');
+  await tocar(page, 376, 412);
+  await construir(page, 1018, 270, 'infanteria');
+  await construir(page, 1018, 450, 'cazadores');
+  await expect(lienzo(page)).toHaveAttribute('data-pabellones', '4');
+  await captura('pausa');
+  await alternarPausa(page);
+
+  await acelerar(page);
+  await correr(page, 38);
+  await captura('combate');
+  await page.keyboard.press('d');
+  await page.clock.runFor(50);
+  await captura('depuracion');
+  await page.keyboard.press('d');
+
+  await correr(page, 70);
+  await expect(lienzo(page)).toHaveAttribute('data-estado', 'victoria');
+  await captura('victoria');
+
+  await tocar(page, 800, 450);
+  await esperarEstado(page, 'inicio');
+  expect(errores).toEqual([]);
+});

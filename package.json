@@ -1,0 +1,31 @@
+{
+  "name": "independencia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run tipos && vite build",
+    "preview": "vite preview",
+    "tipos": "tsc --noEmit",
+    "lint": "eslint . && npm run tipos",
+    "test": "vitest run",
+    "humo": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/ibarra-real-nova": "6.0.0",
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
