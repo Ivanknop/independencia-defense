@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { correr, dato, enRonda, esperar, intentar, lienzo, opcion, tocar } from './jugador';
 
 const JUGAR = [514, 654] as const;
 const SEGUIR = [1214, 51] as const;
@@ -10,36 +11,6 @@ const VELOCIDAD = [1098, 51] as const;
 const FUERA = [640, 640] as const;
 const ENTENDIDO_CANON = [546, 578] as const;
 const ENTENDIDO_RETIRADA = [836, 398] as const;
-
-const lienzo = (page: Page) => page.locator('#juego canvas');
-const dato = (page: Page, nombre: string) => lienzo(page).getAttribute(`data-${nombre}`);
-
-async function tocar(page: Page, [x, y]: readonly [number, number]): Promise<void> {
-  const caja = await lienzo(page).boundingBox();
-  if (!caja) throw new Error('No se ve el lienzo.');
-  await page.mouse.click(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
-  await page.clock.runFor(100);
-}
-
-async function esperar(page: Page, nombre: string, valor: string): Promise<void> {
-  await expect
-    .poll(async () => {
-      await page.clock.runFor(50);
-      return dato(page, nombre);
-    })
-    .toBe(valor);
-}
-
-async function correr(page: Page, segundos: number): Promise<void> {
-  for (let i = 0; i < segundos * 10; i++) await page.clock.fastForward(100);
-  await page.clock.runFor(100);
-}
-
-/** Menú de dos opciones: la primera arriba a la izquierda y la segunda arriba a la derecha. */
-function opcion([x, y]: readonly [number, number], lado: -1 | 1): [number, number] {
-  const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-  return [entre(x, 148, 1132) + lado * 84, entre(y, 285, 608) - 61];
-}
 
 async function construir(page: Page, puesto: readonly [number, number], lado: -1 | 1, captura?: string): Promise<void> {
   await tocar(page, puesto);
@@ -122,13 +93,6 @@ test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa
   expect(errores).toEqual([]);
 });
 
-/** Las opciones de un menú de tres o más, en ronda desde arriba. */
-function enRonda([x, y]: readonly [number, number], i: number, cuantas: number): [number, number] {
-  const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-  const angulo = -Math.PI / 2 + ((i - 0.5) * 2 * Math.PI) / cuantas;
-  return [entre(x, 148, 1132) + Math.cos(angulo) * 104, entre(y, 285, 464) + Math.sin(angulo) * 104];
-}
-
 test('Suipacha se gana jugando de punta a punta', async ({ page }, info) => {
   test.setTimeout(240_000);
   const errores: string[] = [];
@@ -181,12 +145,7 @@ test('Suipacha se gana jugando de punta a punta', async ({ page }, info) => {
     const roto = (await dato(page, 'rotos')) === '1';
     const accion = roto ? reparar : plan[hechas];
     if (accion && i % 2 === 0) {
-      const antes = await dato(page, accion.dato);
-      await tocar(page, accion.en);
-      await tocar(page, accion.elegir);
-      await tocar(page, accion.elegir);
-      if ((await dato(page, accion.dato)) !== antes) hechas += roto ? 0 : 1;
-      else await tocar(page, FUERA);
+      if ((await intentar(page, accion, FUERA)) && !roto) hechas++;
     } else if ((await dato(page, 'estado')) === 'entre-oleadas') {
       if (i % 9 === 1) await tocar(page, SEGUIR);
     }

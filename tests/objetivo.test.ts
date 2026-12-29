@@ -17,6 +17,7 @@ describe('no dejar pasar', () => {
       filtrados: 0,
       limiteFiltrados: 5,
       quedanEnemigos: false,
+      vencioElTiempo: false,
       quedanOleadas: false,
       ...cambios,
     });
@@ -43,5 +44,21 @@ describe('no dejar pasar', () => {
     m.ordenar({ tipo: 'seguir' });
     while (m.estado === 'en-curso') m.avanzar();
     expect([m.estado, m.filtrados]).toEqual(['derrota', 1]);
+  });
+});
+
+describe('resistir', () => {
+  const avance = (cambios: Partial<Situacion>) =>
+    evaluar(
+      { tipo: 'resistir', segundosPorOleada: 45 },
+      { filtrados: 0, limiteFiltrados: 5, quedanEnemigos: true, quedanOleadas: true, vencioElTiempo: false, ...cambios },
+    );
+
+  it('manda el tiempo, no los enemigos que queden', () => {
+    expect(avance({})).toBe('sigue');
+    expect(avance({ quedanEnemigos: false })).toBe('sigue');
+    expect(avance({ vencioElTiempo: true })).toBe('oleada-superada');
+    expect(avance({ vencioElTiempo: true, quedanOleadas: false })).toBe('victoria');
+    expect(avance({ filtrados: 6, vencioElTiempo: true, quedanOleadas: false })).toBe('derrota');
   });
 });
