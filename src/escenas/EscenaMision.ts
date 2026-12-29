@@ -1101,6 +1101,8 @@ export class EscenaMision extends Phaser.Scene {
       .map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`)
       .join(' ');
     dataset.canones = String(this.mision.canones.length);
+    dataset.nivelesCanon = this.mision.canones.map((c) => c.nivel).join(',');
+    dataset.rotos = String(this.mision.canones.filter((c) => c.vida <= 0).length);
     dataset.retirada = this.mision.retiradaUsada ? 'usada' : '';
     dataset.productores = String(this.mision.productores.length);
     dataset.danados = String(this.mision.productores.filter((p) => p.danado).length);

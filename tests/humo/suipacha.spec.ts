@@ -5,6 +5,9 @@ const SEGUIR = [1214, 51] as const;
 const PUESTO_TROPA = [1020, 240] as const;
 const PUESTO_CANON = [1020, 460] as const;
 const RETIRADA = [921, 302] as const;
+const SALTEAR = [1180, 44] as const;
+const VELOCIDAD = [1098, 51] as const;
+const FUERA = [640, 640] as const;
 const ENTENDIDO_CANON = [546, 578] as const;
 const ENTENDIDO_RETIRADA = [836, 398] as const;
 
@@ -114,6 +117,81 @@ test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await esperar(page, 'estado', 'inicio');
+  expect(errores).toEqual([]);
+});
+
+/** Las opciones de un menú de tres o más, en ronda desde arriba. */
+function enRonda([x, y]: readonly [number, number], i: number, cuantas: number): [number, number] {
+  const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+  const angulo = -Math.PI / 2 + ((i - 0.5) * 2 * Math.PI) / cuantas;
+  return [entre(x, 148, 1132) + Math.cos(angulo) * 104, entre(y, 285, 464) + Math.sin(angulo) * 104];
+}
+
+test('Suipacha se gana jugando de punta a punta', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+  await page.clock.install();
+  await page.goto('/?nivel=suipacha&semilla=1810');
+  await esperar(page, 'estado', 'inicio');
+  await page.clock.pauseAt(Date.now() + 3_600_000);
+  await tocar(page, JUGAR);
+  await esperar(page, 'placa', 'placa-previa');
+  await page.keyboard.press('Escape');
+  await esperar(page, 'carta', 'canon');
+
+  const [MILICIANOS, CONVERTIR] = [-1, 3] as const;
+  const LOTES = [[1230, 200], [1235, 470], [1235, 590]] as const;
+  const mil = (p: readonly [number, number]) => ({ en: p, elegir: opcion(p, MILICIANOS), dato: 'pabellones' });
+  const conv = (p: readonly [number, number]) => ({ en: p, elegir: enRonda(p, CONVERTIR, 5), dato: 'tropas' });
+  const mejorar = (p: readonly [number, number]) => ({ en: p, elegir: enRonda(p, 0, 4), dato: 'niveles' });
+  const producir = (lote: 0 | 1 | 2, x: number) => ({ en: LOTES[lote], elegir: [x, 566] as const, dato: 'productores' });
+  const [ASERRADERO, ARMERIA] = [518, 762];
+  const [CENTRO, CAMINO, ALTO] = [[760, 475], [480, 475], [760, 240]] as const;
+  const plan = [
+    mil(PUESTO_TROPA),
+    producir(0, ASERRADERO),
+    { en: PUESTO_CANON, elegir: opcion(PUESTO_CANON, 1), dato: 'canones' },
+    producir(1, ARMERIA),
+    conv(PUESTO_TROPA),
+    producir(2, ASERRADERO),
+    mil(CENTRO),
+    conv(CENTRO),
+    mil(CAMINO),
+    conv(CAMINO),
+    mejorar(PUESTO_TROPA),
+    { en: PUESTO_CANON, elegir: opcion(PUESTO_CANON, -1), dato: 'niveles-canon' },
+    mil(ALTO),
+    conv(ALTO),
+    mejorar(CENTRO),
+  ];
+  await tocar(page, SALTEAR);
+  await page.clock.runFor(600);
+  await tocar(page, VELOCIDAD);
+  let hechas = 0;
+  for (let i = 0; i < 700 && !(await dato(page, 'resultado')); i++) {
+    if (await dato(page, 'carta')) {
+      await tocar(page, SALTEAR);
+      await page.clock.runFor(600);
+    }
+    const reparar = { en: PUESTO_CANON, elegir: opcion(PUESTO_CANON, -1), dato: 'rotos' };
+    const roto = (await dato(page, 'rotos')) === '1';
+    const accion = roto ? reparar : plan[hechas];
+    if (accion && i % 2 === 0) {
+      const antes = await dato(page, accion.dato);
+      await tocar(page, accion.en);
+      await tocar(page, accion.elegir);
+      await tocar(page, accion.elegir);
+      if ((await dato(page, accion.dato)) !== antes) hechas += roto ? 0 : 1;
+      else await tocar(page, FUERA);
+    } else if ((await dato(page, 'estado')) === 'entre-oleadas') {
+      if (i % 9 === 1) await tocar(page, SEGUIR);
+    }
+    await correr(page, 0.4);
+  }
+  await page.screenshot({ path: `capturas/suipacha-victoria-${info.project.name}.png` });
+  expect(await dato(page, 'resultado')).toBe('victoria');
   expect(errores).toEqual([]);
 });
 
