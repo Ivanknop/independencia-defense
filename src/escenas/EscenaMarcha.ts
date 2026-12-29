@@ -48,7 +48,7 @@ export class EscenaMarcha extends Phaser.Scene {
       for (const vista of vistasConMarcha[sprite] ?? []) {
         this.figuras.push({ caminante: new Caminante(this, unidad, vista), vista, lado: i });
       }
-      const x = 330 + (i - (animadas.length - 1) / 2) * 190;
+      const x = 330 + (i - (animadas.length - 1) / 2) * Math.min(190, 390 / animadas.length);
       const imagen = crearSprite(this, sprite, 'este', x, 500, AMPLIACION).setDepth(1001);
       this.grandes.push({ imagen, unidad, vista: 'este' });
     });
