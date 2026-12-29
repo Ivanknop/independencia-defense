@@ -723,8 +723,9 @@ export class Mision {
     return Object.fromEntries(Object.entries(gastado).map(([r, n]) => [r, Math.ceil(n * veces)]));
   }
 
+  /** Con enemigos sueltos encima no se repara, tampoco cuando acaba de romperse. */
   atacado(muro: Muro): boolean {
-    return this.enemigos.some((e) => e.frenadoPor === null && e.anteMuro?.golpea && e.anteMuro.id === muro.id);
+    return this.enemigos.some((e) => e.vida > 0 && e.frenadoPor === null && distancia(e, muro) <= this.catalogo.muro.distanciaAtacado);
   }
 
   private repararMuro(muro: Muro): Respuesta {

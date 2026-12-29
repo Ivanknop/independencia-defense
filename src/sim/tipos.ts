@@ -71,6 +71,8 @@ export interface DefMuro {
   readonly vidaPorNivel: readonly number[];
   /** Qué parte de su daño le hace un arma de mano. */
   readonly vecesDano: number;
+  /** Con un enemigo a esta distancia no se puede reparar. */
+  readonly distanciaAtacado: number;
   /** Ante el muro se amontonan en filas; solo las primeras llegan a golpearlo. */
   readonly fila: {
     readonly enemigos: number;

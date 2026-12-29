@@ -30,7 +30,7 @@ export const tacuari: Nivel = {
   produccion: ['aserradero', 'armeria'],
   fortificable: true,
   heroe: 'tambor',
-  vecesVidaEnemigo: 2.8,
+  vecesVidaEnemigo: 3.1,
   oleadas: [
     oleada(0, 6, 0, 1.2),
     oleada(4, 4, 0, 1.4),
@@ -41,7 +41,7 @@ export const tacuari: Nivel = {
   recursos: ['madera', 'armas'],
   ajustes: {
     segundosHastaOleada: 3,
-    recursos: { caudales: 0, madera: 180, armas: 140, vestuario: 0 },
+    recursos: { caudales: 0, madera: 200, armas: 140, vestuario: 0 },
   },
   cartas: cartasDeTacuari,
   placaPrevia: placas.antesDeTacuari,

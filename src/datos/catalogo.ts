@@ -84,6 +84,7 @@ export const catalogo: Catalogo = {
     costoPorNivel: [{ madera: 30 }, { madera: 30 }, { madera: 40 }],
     vidaPorNivel: [300, 600, 900],
     vecesDano: 0.4,
+    distanciaAtacado: 60,
     fila: { enemigos: 4, distancia: 20, separacion: 16, queGolpean: 1 },
   },
   heroes: {
