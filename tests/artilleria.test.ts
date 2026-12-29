@@ -17,7 +17,7 @@ const COBERTURA = 5;
 const crear = (cambios: Partial<DefMision> = {}, recursos = muchos, canonesGratis = 0) =>
   new Mision({ ...suipacha, limiteFiltrados: 1000, ...cambios }, EXACTO, { segundosHastaOleada: 0, recursos, canonesGratis }, 1810);
 
-const enemigo = (x: number, distanciaRecorrida = 0, vida = 100) => ({ x, y: 0, vida, distanciaRecorrida });
+const enemigo = (x: number, adelanto = 0, vida = 100) => ({ x, y: 0, vida, falta: 1000 - adelanto });
 const origen = { x: 0, y: 0 };
 const primerNivel = { ...artilleria, alcance: artilleria.alcancePorNivel[0]! };
 

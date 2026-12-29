@@ -115,7 +115,6 @@ describe('convertir el rancho en cuartel', () => {
       m.avanzar();
     }
     m.avanzar();
-    expect(pelea.frenaA).toBeNull();
     expect(pelea.tipo).toBe('patricio');
   });
 

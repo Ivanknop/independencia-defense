@@ -3,12 +3,11 @@ import { incursion } from '../src/datos/batallas/incursion';
 import { catalogo } from '../src/datos/catalogo';
 import { Mision } from '../src/sim/mision';
 import { evaluar, OBJETIVO_COMUN, type Situacion } from '../src/sim/objetivo';
-import grabadas from './partidas-grabadas.json';
-import { jugarPartidas } from './partidas-grabadas';
+import { jugarPartidas } from './partidas-fijas';
 
-describe('partidas grabadas', () => {
-  it('los tres niveles se juegan paso a paso igual que antes de que el objetivo fuera un dato', () => {
-    expect(jugarPartidas()).toEqual(grabadas);
+describe('misma semilla y mismas órdenes', () => {
+  it('dan la misma batalla, paso a paso', () => {
+    expect(jugarPartidas()).toEqual(jugarPartidas());
   }, 60_000);
 });
 

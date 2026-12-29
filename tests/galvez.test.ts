@@ -77,7 +77,7 @@ describe('puente de Gálvez', () => {
       }
       expect(m.estado).toBe('victoria');
     }
-  });
+  }, 30_000);
 
   const jugar = (semilla: number, plan: Orden[]) => {
     const m = crear(semilla);

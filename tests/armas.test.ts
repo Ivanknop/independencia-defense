@@ -12,8 +12,8 @@ const { alcancePersecucion } = catalogo.reglas;
 const sinVariacion = { ...catalogo, reglas: { ...catalogo.reglas, variacionDano: 0, desvioMaximo: 0 } };
 
 const calleRecta = (tipo: TipoTropa, cambios: Partial<DefMision> = {}): DefMision => ({
-  ingreso: 'a',
-  llegada: 'c',
+  ingresos: ['a'],
+  salidas: ['c'],
   limiteFiltrados: 1000,
   nodos: { a: { x: 0, y: 300 }, b: { x: 600, y: 300 }, c: { x: 1200, y: 300 } },
   tramos: [

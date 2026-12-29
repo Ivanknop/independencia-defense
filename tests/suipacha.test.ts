@@ -40,7 +40,7 @@ describe('Suipacha', () => {
       for (const b of lugares.slice(i + 1)) expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))).toBeGreaterThanOrEqual(96);
     });
     suipacha.puestos.forEach((p, i) => {
-      expect(distancia(p, suipacha.reuniones[i]!)).toBeLessThanOrEqual(catalogo.reglas.radioAnclaPorNivel[0]!);
+      expect(distancia(p, suipacha.reuniones![i]!)).toBeLessThanOrEqual(catalogo.reglas.radioAnclaPorNivel[0]!);
     });
   });
 

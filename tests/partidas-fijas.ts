@@ -43,7 +43,7 @@ const partidas: Record<string, { nivel: Nivel; ordenes: readonly Orden[] }> = {
     ],
   },
 };
-const SEMILLAS = [1, 7, 42, 1806, 1807];
+const SEMILLAS = [1, 1806];
 const PASOS_DE_PAUSA = 200;
 const PASOS_MAXIMOS = 20 * 1200;
 

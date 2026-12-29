@@ -181,7 +181,7 @@ describe('cartas del tutorial', () => {
 
 describe('dibujo de las cartas', () => {
   it('el recorrido va de la playa a la salida sin saltos', () => {
-    const linea = new Curvas(quilmes).trazar(quilmes.ingreso);
+    const linea = new Curvas(quilmes).trazar(quilmes.ingresos[0]!);
     expect(linea[0]).toEqual(quilmes.nodos.desembarco);
     expect(linea.at(-1)).toEqual(quilmes.nodos.salida);
     linea.slice(1).forEach((p, i) => expect(Math.hypot(p.x - linea[i]!.x, p.y - linea[i]!.y)).toBeLessThan(12));

@@ -21,14 +21,14 @@ function largo(ruta: string[]): number {
 describe('mision incursion', () => {
   it('tiene un solo ingreso y una sola llegada', () => {
     const nombres = Object.keys(m.nodos);
-    expect(nombres.filter((n) => !m.tramos.some((t) => t.hasta === n))).toEqual([m.ingreso]);
-    expect(nombres.filter((n) => salidas(n).length === 0)).toEqual([m.llegada]);
+    expect(nombres.filter((n) => !m.tramos.some((t) => t.hasta === n))).toEqual(m.ingresos);
+    expect(nombres.filter((n) => salidas(n).length === 0)).toEqual(m.salidas);
   });
 
   it('todas las rutas terminan en el porton y son parejas (menos de 5 % de diferencia)', () => {
-    const todas = rutas(m.ingreso);
+    const todas = rutas(m.ingresos[0]!);
     expect(todas).toHaveLength(4);
-    expect(todas.every((r) => r.at(-1) === m.llegada)).toBe(true);
+    expect(todas.every((r) => r.at(-1) === m.salidas[0])).toBe(true);
     const largos = todas.map(largo);
     expect(Math.max(...largos) / Math.min(...largos)).toBeLessThan(1.05);
   });

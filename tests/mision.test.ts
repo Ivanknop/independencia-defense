@@ -185,7 +185,7 @@ describe('salida del pabellón', () => {
       expect(t.frenaA).toBeNull();
       m.avanzar();
     }
-    expect(distancia(t, incursion.reuniones[0]!)).toBeLessThan(30);
+    expect(distancia(t, incursion.reuniones![0]!)).toBeLessThan(30);
   });
 
   it('el reemplazo también sale por la puerta', () => {

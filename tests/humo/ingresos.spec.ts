@@ -12,11 +12,11 @@ test('con varios ingresos se avisa por dónde entra cada grupo', async ({ page }
     await page.clock.runFor(100);
   };
   await page.clock.install();
-  await page.goto('/?nivel=muestra-ingresos&semilla=1810');
+  await page.goto('/?nivel=muestra-caminos&semilla=1810');
   await expect.poll(async () => (await page.clock.runFor(50), lienzo.getAttribute('data-estado'))).toBe('inicio');
   await tocar(514, 654);
   await expect.poll(async () => (await page.clock.runFor(50), lienzo.getAttribute('data-estado'))).toBe('entre-oleadas');
-  await expect(lienzo).toHaveAttribute('data-vienen', 'oesteNorte:4,oesteSur:6,arriba:3');
+  await expect(lienzo).toHaveAttribute('data-vienen', 'noroeste:linea_realista:4,sinuoso0:linea_realista:6,arriba:linea_britanica:3');
   await foto('aviso');
   await tocar(1214, 51);
   await page.clock.runFor(1000);

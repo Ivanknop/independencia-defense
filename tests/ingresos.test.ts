@@ -11,10 +11,8 @@ const tanda = (cantidad: number, ingreso?: string) => ({
 });
 
 const mapa: DefMision = {
-  ingreso: 'norte',
-  llegada: 'salidaNorte',
-  otrosIngresos: ['oeste', 'arriba'],
-  otrasSalidas: ['salidaSur'],
+  ingresos: ['norte', 'oeste', 'arriba'],
+  salidas: ['salidaNorte', 'salidaSur'],
   limiteFiltrados: 100,
   nodos: {
     norte: { x: 0, y: 100 },
@@ -69,9 +67,9 @@ describe('varios ingresos', () => {
   it('avisa cuántos vienen por cada uno, en la pausa y en la cuenta, hasta que sale el primero', () => {
     const m = crear();
     const primera = [
-      { ingreso: 'norte', cantidad: 4 },
-      { ingreso: 'oeste', cantidad: 4 },
-      { ingreso: 'arriba', cantidad: 2 },
+      { ingreso: 'norte', unidad: 'linea_realista', cantidad: 4 },
+      { ingreso: 'oeste', unidad: 'linea_realista', cantidad: 4 },
+      { ingreso: 'arriba', unidad: 'linea_realista', cantidad: 2 },
     ];
     expect(m.gruposPorVenir).toEqual(primera);
     m.ordenar({ tipo: 'seguir' });
@@ -81,7 +79,7 @@ describe('varios ingresos', () => {
     }
     expect(m.gruposPorVenir).toEqual([]);
     while (m.estado === 'en-curso') m.avanzar();
-    expect(m.gruposPorVenir).toEqual([{ ingreso: 'arriba', cantidad: 2 }]);
+    expect(m.gruposPorVenir).toEqual([{ ingreso: 'arriba', unidad: 'linea_realista', cantidad: 2 }]);
   });
 });
 
@@ -119,6 +117,6 @@ describe('un mapa mal armado falla al cargar', () => {
 
   it('los niveles de un solo ingreso avisan solo ese', () => {
     const m = new Mision(galvez, catalogo, galvez.ajustes, 1);
-    expect(m.gruposPorVenir.map((g) => g.ingreso)).toEqual([galvez.ingreso]);
+    expect(m.gruposPorVenir.map((g) => g.ingreso)).toEqual(galvez.ingresos);
   });
 });
