@@ -59,7 +59,7 @@ export const textos = {
   datos: { filtrados: 'Enemigos que pasaron', ...recursos, oleada: 'Oleada' },
   entreOleadas: {
     primera: 'Construí y tocá Seguir.',
-    superada: 'Oleada superada. Tocá Seguir.',
+    superada: 'Tropa repuesta. Tocá Seguir.',
     ayuda: (c: Partial<Recursos>) => `Vecinos: +${cantidades(c)}.`,
     llegan: (segundos: number) => `Llegan en ${segundos} s.`,
   },

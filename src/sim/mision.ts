@@ -713,7 +713,8 @@ export class Mision {
     for (const tropa of this.tropas) {
       const def = this.catalogo.tropas[tropa.tipo];
       const arma = this.catalogo.armas[def.arma];
-      const golpe = { dano: this.danoTropa(tropa), segundosEntreAtaques: def.segundosEntreAtaques };
+      const { vecesRitmoPropio: ritmo } = this.catalogo.reglas;
+      const golpe = { dano: this.danoTropa(tropa), segundosEntreAtaques: def.segundosEntreAtaques / ritmo };
       const rival = this.enemigos.find((e) => e.id === tropa.frenaA);
 
       if (rival) {
@@ -731,7 +732,7 @@ export class Mision {
       }
       const elegir = () =>
         this.masAdelantado((e) => e.vida > 0 && this.aTiro(tropa, e, arma));
-      const apuntando = this.tirar(tropa, arma, golpe.dano, this.enemigos, elegir, (e) =>
+      const apuntando = this.tirar(tropa, this.conRitmo(arma, ritmo), golpe.dano, this.enemigos, elegir, (e) =>
         this.responderAlTiro(tropa, e, 'enemigo'),
       );
       if (!apuntando) this.caminar(tropa, this.lugarDe(tropa), def.velocidad);
@@ -777,6 +778,11 @@ export class Mision {
       u.pasosParaAtacar = enPasos(golpe.segundosEntreAtaques);
       this.eventos.push({ tipo: 'golpe', id: u.id, ...entre(u, rival) });
     } else if (!u.sale) this.tirar(u, arma, golpe.dano, [rival], () => rival);
+  }
+
+  private conRitmo(arma: DefArma, veces: number): DefArma {
+    const { disparo } = arma;
+    return disparo ? { ...arma, disparo: { ...disparo, segundosRecarga: disparo.segundosRecarga / veces } } : arma;
   }
 
   private tirar<T extends Unidad>(
@@ -861,10 +867,23 @@ export class Mision {
     this.estado = 'entre-oleadas';
     const { ayudaVecinos: ayuda } = this.catalogo.reglas;
     this.sumarRecursos(ayuda);
+    this.reponerTropa();
     this.eventos.push({ tipo: 'oleada-superada', ayuda });
     for (const productor of this.productores) {
       const cantidad = this.cantidadPorOleada(productor);
       if (!productor.danado && cantidad > 0) this.entregar(productor, cantidad);
+    }
+  }
+
+  private reponerTropa(): void {
+    for (const tropa of this.tropas) tropa.vida = tropa.vidaMaxima;
+    for (const pabellon of this.pabellones) {
+      if (pabellon.pasosParaSalir !== null) {
+        this.sumarRecursos(this.catalogo.pabellones[pabellon.tipo].costoSoldado);
+        pabellon.pasosParaSalir = null;
+      }
+      const presentes = this.tropas.filter((t) => t.puesto === pabellon.puesto).length;
+      for (let i = presentes; i < this.dotacion(pabellon); i++) this.sumarTropa(pabellon);
     }
   }
 
