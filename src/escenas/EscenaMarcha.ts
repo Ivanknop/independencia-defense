@@ -7,7 +7,8 @@ import { letra, PAPEL, TAMANO, TINTA } from '../ui/estilo';
 import { Caminante } from './caminante';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { dibujarSombra } from './figuras';
-import { cargarSprites, crearSprite, orientar, usarFiltroPixelArt, type Vista } from './sprites';
+import { cargarSprites, crearSprite, orientar, usarFiltroPixelArt } from './sprites';
+import type { Vista } from './vistas';
 
 const CALLES: Record<VistaPropia, { desde: Punto; hacia: Punto; largo: number }> = {
   este: { desde: { x: 590, y: 384 }, hacia: { x: 1, y: 0 }, largo: 300 },

@@ -5,7 +5,8 @@ import type { Punto } from '../sim/tipos';
 import { COLOR, PROFUNDIDAD } from '../ui/estilo';
 import type { Caminante } from './caminante';
 import { HUMO_POLVORA, prepararSenales } from './senales';
-import { puntaDelArma, vistaHacia } from './sprites';
+import { puntaDelArma } from './sprites';
+import { vistaHacia } from './vistas';
 
 type Canonazo = Extract<EventoMision, { tipo: 'canonazo' }>;
 type Ataque = Extract<EventoMision, { tipo: 'disparo' | 'golpe' }>;

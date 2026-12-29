@@ -2,9 +2,8 @@ import * as Phaser from 'phaser';
 import { formas, posesDeAtaque, sprites, type IdSprite, type VistaPropia } from '../datos/sprites';
 import type { Punto } from '../sim/tipos';
 import { ALTO_FIGURA } from './figuras';
+import type { Vista } from './vistas';
 
-export const VISTAS = ['sur', 'este', 'norte', 'oeste'] as const;
-export type Vista = (typeof VISTAS)[number];
 
 const VISTAS_CON_ARCHIVO: readonly VistaPropia[] = ['sur', 'este', 'norte'];
 const archivoDe = (vista: Vista): VistaPropia => (vista === 'oeste' ? 'este' : vista);
@@ -86,10 +85,4 @@ export function puntaDelArma(id: IdSprite, vista: Vista): Punto | null {
   if (!pose) return null;
   const x = (pose.punta.x - pose.centroDelCuerpo) * ESCALA_BATALLA;
   return { x: vista === 'oeste' ? -x : x, y: (pose.punta.y - formas[id].quieto.pies - 1) * ESCALA_BATALLA };
-}
-
-export function vistaHacia(dx: number, dy: number): Vista | null {
-  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return null;
-  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'este' : 'oeste';
-  return dy > 0 ? 'sur' : 'norte';
 }

@@ -18,7 +18,7 @@ export const ventajasDeMayo: readonly VentajaDeExpedicion[] = [
 
 export const mayo: Interludio = {
   id: 'mayo',
-  fondo: 'assets/interludios/mayo-fondo.png',
+  fondo: 'assets/interludios/mayo-fondo.webp',
   cartas: textosMayo.cartas,
   decision: ventajasDeMayo,
 };

@@ -1,0 +1,50 @@
+import { camino, type Mapa } from './mapa';
+
+export const mapaDeLasPiedras: Mapa = {
+  fondo: 'assets/mapas/las-piedras-fondo.webp',
+  decorado: [],
+  ingresos: ['ingreso'],
+  salidas: ['salidaN', 'salidaS'],
+  nodos: {
+    ingreso: { x: -40, y: 360 },
+    altura: { x: 200, y: 360 },
+    norte: { x: 200, y: 170 },
+    sur: { x: 200, y: 560 },
+    lomaN: { x: 500, y: 170 },
+    lomaS: { x: 500, y: 560 },
+    pasoN: { x: 800, y: 170 },
+    pasoS: { x: 800, y: 560 },
+    finN: { x: 1080, y: 170 },
+    finS: { x: 1080, y: 560 },
+    salidaN: { x: 1320, y: 170 },
+    salidaS: { x: 1320, y: 560 },
+  },
+  tramos: [
+    ...camino('ingreso', 'altura', 'norte', 'lomaN', 'lomaS', 'pasoS', 'pasoN', 'finN', 'finS', 'salidaS'),
+    ...camino('altura', 'sur', 'lomaS'),
+    ...camino('lomaN', 'pasoN'),
+    ...camino('pasoS', 'finS'),
+    ...camino('finN', 'salidaN'),
+  ],
+  puestos: [
+    { x: 350, y: 275 },
+    { x: 350, y: 455 },
+    { x: 650, y: 275 },
+    { x: 650, y: 455 },
+    { x: 940, y: 275 },
+    { x: 940, y: 455 },
+    { x: 80, y: 480 },
+  ],
+  puestosDeCanon: [2, 5],
+  muros: [
+    { x: 300, y: 170 },
+    { x: 300, y: 560 },
+    { x: 1000, y: 170 },
+    { x: 1000, y: 560 },
+  ],
+  azoteas: [],
+  retaguardia: [
+    { x: 1210, y: 300 },
+    { x: 1210, y: 430 },
+  ],
+};

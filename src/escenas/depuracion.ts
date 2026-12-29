@@ -29,7 +29,7 @@ export function crearDepuracion(escena: Phaser.Scene, mision: Nivel): Phaser.Gam
   }
   g.lineStyle(4, 0x2f6b3a);
   for (const { x, y } of [...mision.puestos, ...mision.retaguardia]) g.strokeCircle(x, y, 24);
-  for (const { x, y } of mision.reuniones) g.strokeRect(x - 10, y - 10, 20, 20);
+  for (const { x, y } of mision.reuniones ?? []) g.strokeRect(x - 10, y - 10, 20, 20);
   g.fillStyle(0xb3261e, 0.8);
   for (const { x, y } of mision.muros) g.fillRect(x - 12, y - 36, 24, 72);
   g.fillStyle(0x7a2fa0, 0.8);

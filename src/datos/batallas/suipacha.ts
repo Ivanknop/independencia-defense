@@ -1,65 +1,14 @@
 import { ventajasDeMayo } from '../interludios/mayo';
 import { placas } from '../textos/placas';
+import { mapaDeSuipacha } from '../mapas/suipacha';
 import type { Nivel } from './nivel';
 import { cartasDeSuipacha } from './suipacha-cartas';
 
 export const suipacha: Nivel = {
   id: 'suipacha',
-  fondo: 'assets/mapas/suipacha-fondo.png',
-  decorado: [],
-  ingreso: 'ingreso',
-  llegada: 'salida',
+  ...mapaDeSuipacha,
   objetivo: { tipo: 'no-dejar-pasar' },
   limiteFiltrados: 15,
-  nodos: {
-    ingreso: { x: -40, y: 360 },
-    llano: { x: 320, y: 360 },
-    alto: { x: 320, y: 170 },
-    filo: { x: 640, y: 170 },
-    centro: { x: 640, y: 360 },
-    boca: { x: 900, y: 360 },
-    hondo: { x: 900, y: 560 },
-    fondo: { x: 1140, y: 560 },
-    reunion: { x: 1140, y: 360 },
-    salida: { x: 1320, y: 360 },
-  },
-  tramos: [
-    { desde: 'ingreso', hasta: 'llano', peso: 1 },
-    { desde: 'llano', hasta: 'alto', peso: 1 },
-    { desde: 'alto', hasta: 'filo', peso: 1 },
-    { desde: 'filo', hasta: 'centro', peso: 1 },
-    { desde: 'llano', hasta: 'centro', peso: 1 },
-    { desde: 'centro', hasta: 'boca', peso: 1 },
-    { desde: 'boca', hasta: 'hondo', peso: 1 },
-    { desde: 'hondo', hasta: 'fondo', peso: 1 },
-    { desde: 'fondo', hasta: 'reunion', peso: 1 },
-    { desde: 'boca', hasta: 'reunion', peso: 1 },
-    { desde: 'reunion', hasta: 'salida', peso: 1 },
-  ],
-  puestos: [
-    { x: 480, y: 265 },
-    { x: 480, y: 475 },
-    { x: 760, y: 240 },
-    { x: 760, y: 475 },
-    { x: 1020, y: 460 },
-    { x: 1020, y: 240 },
-  ],
-  puestosDeCanon: [2, 3, 4],
-  reuniones: [
-    { x: 480, y: 170 },
-    { x: 480, y: 360 },
-    { x: 710, y: 360 },
-    { x: 810, y: 360 },
-    { x: 1020, y: 560 },
-    { x: 1020, y: 360 },
-  ],
-  retaguardia: [
-    { x: 1230, y: 200 },
-    { x: 1235, y: 470 },
-    { x: 1235, y: 590 },
-  ],
-  muros: [],
-  azoteas: [],
   pabellones: ['milicianos'],
   conversiones: ['patricios'],
   retiradaFingida: true,

@@ -1,4 +1,4 @@
-import type { Decorado } from './nivel';
+import type { Decorado } from './mapa';
 
 export const decorado: readonly Decorado[] = [
   { imagen: 'muro_norte', x: 1088, base: 258, profundidad: 0 },

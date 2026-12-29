@@ -18,6 +18,7 @@ import {
 export const PASOS_POR_SEGUNDO = 20;
 const INFANTES_EN_CUADRO = 4;
 const PX_EN_LINEA_RECTA = 40;
+const PX_QUE_ADELANTA_PELEANDO = 400;
 
 const enPasos = (segundos: number) => Math.round(segundos * PASOS_POR_SEGUNDO);
 
@@ -26,7 +27,7 @@ export interface Tanda {
   readonly cantidad: number;
   readonly segundosEntreUnidades: number;
   readonly evitaNodo?: string;
-  /** Sin dato, entra por el `ingreso` del nivel. Las tandas de un mismo ingreso van una tras otra; las de ingresos distintos, a la vez. */
+  /** Sin dato, entra por el primer ingreso del mapa. Las tandas de un mismo ingreso van una tras otra; las de ingresos distintos, a la vez. */
   readonly ingreso?: string;
 }
 
@@ -38,20 +39,22 @@ export interface TropaPrestada {
   readonly soldadosPorGrupo: number;
 }
 
-export interface DefMision extends DefRecorrido {
-  readonly ingreso: string;
-  readonly llegada: string;
-  readonly otrosIngresos?: readonly string[];
-  readonly otrasSalidas?: readonly string[];
+export interface DefMapa extends DefRecorrido {
+  readonly ingresos: readonly string[];
+  readonly salidas: readonly string[];
+  readonly puestos: readonly Punto[];
+  /** Dónde forma la tropa de cada puesto. Sin dato, en el punto de calle más cercano. */
+  readonly reuniones?: readonly Punto[];
+  /** Índices de `puestos`. Sin dato, en el mapa no hay cañones. */
+  readonly puestosDeCanon?: readonly number[];
+  readonly retaguardia: readonly Punto[];
+}
+
+export interface DefMision extends DefMapa {
   readonly limiteFiltrados: number;
   readonly objetivo?: Objetivo;
-  readonly puestos: readonly Punto[];
-  readonly reuniones: readonly Punto[];
-  readonly retaguardia: readonly Punto[];
   readonly pabellones: readonly TipoEntrenable[];
   readonly conversiones?: readonly TipoEntrenable[];
-  /** Índices de `puestos`. Sin dato, en el nivel no hay cañones. */
-  readonly puestosDeCanon?: readonly number[];
   readonly retiradaFingida?: boolean;
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
@@ -99,12 +102,15 @@ export interface Enemigo extends Unidad {
   tramo: Tramo;
   avanceEnTramo: number;
   distanciaRecorrida: number;
+  /** Lo que le falta caminar para salir del mapa. */
+  falta: number;
   frenadoPor: number | null;
   enCamino: boolean;
 }
 
 export interface GrupoPorVenir {
   readonly ingreso: string;
+  readonly unidad: string;
   readonly cantidad: number;
 }
 
@@ -235,6 +241,7 @@ export class Mision {
 
   private readonly recorrido: Recorrido;
   private readonly metas: ReadonlySet<string>;
+  private readonly faltaDesde: ReadonlyMap<string, number>;
   private readonly reuniones: Ubicacion[];
   private readonly azar: Azar;
   private salidas: Salida[] = [];
@@ -253,7 +260,8 @@ export class Mision {
     this.recursos = { ...ajustes.recursos };
     this.canonesGratis = ajustes.canonesGratis ?? 0;
     this.recorrido = new Recorrido(definicion);
-    this.metas = new Set([definicion.llegada, ...(definicion.otrasSalidas ?? [])]);
+    this.metas = new Set(definicion.salidas);
+    this.faltaDesde = this.recorrido.faltaHasta(this.metas);
     this.revisarCaminos();
     this.reuniones = this.separarReuniones();
     this.azar = crearAzar(semilla);
@@ -269,11 +277,17 @@ export class Mision {
     const enCuenta = this.estado === 'en-curso' && this.oleada < this.oleadasLanzadas;
     if (this.estado !== 'entre-oleadas' && !enCuenta) return [];
     const tandas = this.definicion.oleadas[enCuenta ? this.oleadasLanzadas - 1 : this.oleadasLanzadas] ?? [];
-    const cantidades = new Map<string, number>();
-    for (const { ingreso = this.definicion.ingreso, cantidad } of tandas) {
-      cantidades.set(ingreso, (cantidades.get(ingreso) ?? 0) + cantidad);
+    const grupos: { ingreso: string; unidad: string; cantidad: number }[] = [];
+    for (const { ingreso = this.primerIngreso, unidad, cantidad } of tandas) {
+      const grupo = grupos.find((g) => g.ingreso === ingreso && g.unidad === unidad);
+      if (grupo) grupo.cantidad += cantidad;
+      else grupos.push({ ingreso, unidad, cantidad });
     }
-    return [...cantidades].map(([ingreso, cantidad]) => ({ ingreso, cantidad }));
+    return grupos;
+  }
+
+  private get primerIngreso(): string {
+    return this.definicion.ingresos[0]!;
   }
 
   get gruposPorColocar(): number {
@@ -340,7 +354,7 @@ export class Mision {
   private lanzarOleada(): void {
     const tandas = this.definicion.oleadas[this.oleadasLanzadas] ?? [];
     this.oleadasLanzadas++;
-    this.salidas = programar(tandas, this.definicion.ingreso, this.ajustes.segundosHastaOleada, this.paso);
+    this.salidas = programar(tandas, this.primerIngreso, this.ajustes.segundosHastaOleada, this.paso);
     this.estado = 'en-curso';
   }
 
@@ -505,21 +519,28 @@ export class Mision {
     const radio = this.radioDelAncla(pabellon);
     const lugar = distancia(a, centro) <= radio ? this.recorrido.ubicarEnCirculo(a, centro, radio) : null;
     if (!lugar) return { ok: false, motivo: 'fuera-de-alcance' };
-    pabellon.ancla = { tramo: lugar.tramo, avance: this.separarAncla(pabellon, lugar) };
+    pabellon.ancla = this.separarAncla(pabellon, lugar, centro, radio);
     for (const t of this.tropas) if (t.puesto === pabellon.puesto && t.formado) t.enMarcha = true;
     return { ok: true };
   }
 
-  private separarAncla(
-    pabellon: Pabellon,
-    { tramo, avance, desde, hasta }: Ubicacion & { desde: number; hasta: number },
-  ): number {
+  /** El lugar libre más cercano al pedido: dentro del círculo y sin pisar a las otras formaciones. */
+  private separarAncla(pabellon: Pabellon, lugar: Ubicacion, centro: Punto, radio: number): Ubicacion {
     const { separacionFormaciones: minima } = this.catalogo.reglas;
-    const vecinas = this.pabellones.filter((p) => p !== pabellon && p.ancla.tramo === tramo).map((p) => p.ancla.avance);
-    const libres = [avance, ...vecinas.flatMap((v) => [v - minima, v + minima])].filter(
-      (x) => x >= desde && x <= hasta && vecinas.every((v) => Math.abs(x - v) >= minima),
+    const pedido = puntoEnTramo(lugar.tramo, lugar.avance);
+    const vecinas = this.pabellones.filter((p) => p !== pabellon).map((p) => p.ancla);
+    const lejania = (u: Ubicacion) => distancia(pedido, puntoEnTramo(u.tramo, u.avance));
+    const libres = [lugar, ...vecinas.flatMap((v) => [this.recorrido.correr(v, -minima), this.recorrido.correr(v, minima)])].filter(
+      ({ tramo, avance }) => {
+        const en = puntoEnTramo(tramo, avance);
+        const lejosDeTodas = vecinas.every(
+          (v) => this.recorrido.porCalle(en, puntoEnTramo(v.tramo, v.avance)).largo >= minima - 0.01,
+        );
+        return distancia(en, centro) <= radio + 0.01 && lejosDeTodas;
+      },
     );
-    return libres.sort((a, b) => Math.abs(a - avance) - Math.abs(b - avance))[0] ?? avance;
+    const { tramo, avance } = libres.sort((a, b) => lejania(a) - lejania(b))[0] ?? lugar;
+    return { tramo, avance };
   }
 
   private vidaTropa(tipo: TipoTropa, nivel: number): number {
@@ -694,6 +715,7 @@ export class Mision {
         tramo,
         avanceEnTramo: 0,
         distanciaRecorrida: 0,
+        falta: this.faltaPorCaminar({ tramo, avance: 0 }),
         frenadoPor: null,
         enCamino: true,
         vida,
@@ -705,6 +727,10 @@ export class Mision {
         yPrevio: y,
       });
     }
+  }
+
+  private faltaPorCaminar({ tramo, avance }: Ubicacion): number {
+    return tramo.largo - avance + (this.faltaDesde.get(tramo.hasta) ?? 0);
   }
 
   private moverEnemigos(): void {
@@ -735,6 +761,7 @@ export class Mision {
         e.avanceEnTramo -= e.tramo.largo;
         e.tramo = siguiente;
       }
+      e.falta = this.faltaPorCaminar({ tramo: e.tramo, avance: e.avanceEnTramo });
       const en = puntoEnTramo(e.tramo, e.avanceEnTramo);
       e.x = en.x + e.desplazamiento.x;
       e.y = en.y + e.desplazamiento.y;
@@ -837,13 +864,14 @@ export class Mision {
   }
 
   private volverAlCamino(e: Enemigo, velocidad: number): void {
-    const { tramo, avance } = this.recorrido.ubicarMasCercano(e);
-    const adelante = tramo === e.tramo && avance > e.avanceEnTramo;
-    const enElSiguiente = tramo.desde === e.tramo.hasta && tramo.hasta !== e.evitaNodo;
-    if (adelante || enElSiguiente) {
-      e.distanciaRecorrida += avance - e.avanceEnTramo + (adelante ? 0 : e.tramo.largo);
-      e.tramo = tramo;
-      e.avanceEnTramo = avance;
+    const aca = this.recorrido.ubicarMasCercano(e);
+    const dejo = { tramo: e.tramo, avance: e.avanceEnTramo };
+    const adelanto = this.recorrido.haciaAdelante(dejo, aca, PX_QUE_ADELANTA_PELEANDO, e.evitaNodo);
+    if (adelanto !== null) {
+      e.distanciaRecorrida += adelanto;
+      e.tramo = aca.tramo;
+      e.avanceEnTramo = aca.avance;
+      e.falta = this.faltaPorCaminar(aca);
     }
     const { x, y } = puntoEnTramo(e.tramo, e.avanceEnTramo);
     e.enCamino = this.caminar(e, { x: x + e.desplazamiento.x, y: y + e.desplazamiento.y }, velocidad);
@@ -886,9 +914,12 @@ export class Mision {
       const { tipo, enMarcha } = tropa;
       const radioBloqueo = enMarcha ? this.contacto : this.catalogo.tropas[tipo].radioBloqueo;
       const lugar = enMarcha ? tropa : this.lugarDe(tropa);
-      const calle = enMarcha ? this.recorrido.ubicarMasCercano(tropa).tramo : this.reunion(tropa.puesto).tramo;
+      const porCalle = radioBloqueo + 2 * this.catalogo.reglas.desvioMaximo;
       const enemigo = this.masAdelantado(
-        (e) => e.frenadoPor === null && e.tramo === calle && distancia(lugar, e) <= radioBloqueo,
+        (e) =>
+          e.frenadoPor === null &&
+          distancia(lugar, e) <= radioBloqueo &&
+          this.recorrido.porCalle(lugar, e).largo <= porCalle,
       );
       if (enemigo) this.trabar(tropa, enemigo, 'tropa');
     }
@@ -1128,7 +1159,7 @@ export class Mision {
   private masAdelantado(cumple: (e: Enemigo) => boolean): Enemigo | undefined {
     let mejor: Enemigo | undefined;
     for (const e of this.enemigos) {
-      if (cumple(e) && (!mejor || e.distanciaRecorrida > mejor.distanciaRecorrida)) mejor = e;
+      if (cumple(e) && (!mejor || e.falta < mejor.falta)) mejor = e;
     }
     return mejor;
   }
@@ -1147,9 +1178,8 @@ export class Mision {
   }
 
   private revisarCaminos(): void {
-    const { ingreso, otrosIngresos = [], oleadas } = this.definicion;
-    const ingresos = [ingreso, ...otrosIngresos];
-    for (const { ingreso: pedido = ingreso } of oleadas.flat()) {
+    const { ingresos, oleadas } = this.definicion;
+    for (const { ingreso: pedido = this.primerIngreso } of oleadas.flat()) {
       if (!ingresos.includes(pedido)) throw new Error(`Una oleada entra por ${pedido}, que no es un ingreso.`);
     }
     for (const nodo of ingresos.flatMap((i) => [...this.recorrido.alcanzables(i, this.metas)])) {
@@ -1161,21 +1191,21 @@ export class Mision {
 
   private separarReuniones(): Ubicacion[] {
     const { separacionFormaciones: minima } = this.catalogo.reglas;
-    const reuniones = this.definicion.reuniones.map((p) => this.recorrido.ubicarMasCercano(p));
-    const porTramo = new Map<Tramo, number[]>();
-    reuniones.forEach(({ tramo }, i) => porTramo.set(tramo, [...(porTramo.get(tramo) ?? []), i]));
-
-    for (const [tramo, puestos] of porTramo) {
-      puestos.sort((a, b) => reuniones[a]!.avance - reuniones[b]!.avance || a - b);
-      puestos.slice(1).forEach((b, i) => {
-        const a = puestos[i]!;
-        const falta = minima - (reuniones[b]!.avance - reuniones[a]!.avance);
-        if (falta <= 0) return;
-        reuniones[a] = { tramo, avance: reuniones[a]!.avance - falta / 2 };
-        reuniones[b] = { tramo, avance: reuniones[b]!.avance + falta / 2 };
-      });
+    const { puestos, reuniones = puestos } = this.definicion;
+    const listas: Ubicacion[] = [];
+    const cerca = (a: Ubicacion, b: Ubicacion) =>
+      this.recorrido.porCalle(puntoEnTramo(a.tramo, a.avance), puntoEnTramo(b.tramo, b.avance)).largo;
+    const separacion = (u: Ubicacion) => Math.min(Infinity, ...listas.map((otra) => cerca(u, otra)));
+    for (const punto of reuniones) {
+      const pedida = this.recorrido.ubicarMasCercano(punto);
+      let elegida = pedida;
+      for (let px = 0; separacion(elegida) < minima - 0.01 && px <= minima * reuniones.length; px += minima / 4) {
+        const lados = [this.recorrido.correr(pedida, -px), this.recorrido.correr(pedida, px)];
+        elegida = lados.sort((a, b) => separacion(b) - separacion(a))[0]!;
+      }
+      listas.push({ tramo: elegida.tramo, avance: elegida.avance });
     }
-    return reuniones;
+    return listas;
   }
 
   private get contacto(): number {
@@ -1194,17 +1224,18 @@ export class Mision {
   }
 
   private lugarDe({ puesto, lugarEnFormacion }: Tropa): Punto {
-    const { separacionInfantes } = this.catalogo.reglas;
-    const { tramo, avance } = this.reunion(puesto);
+    const { x: ancho, y: alto } = this.catalogo.reglas.separacionInfantes;
+    const { recorrido } = this;
+    let centro: Ubicacion = this.reunion(puesto);
+    for (const lado of [1, -1]) centro = recorrido.correr(centro, -lado * recorrido.correr(centro, (lado * ancho) / 2).falto);
     const enCuadro = lugarEnFormacion < INFANTES_EN_CUADRO;
-    const ancho = separacionInfantes.x;
-    const centroDeFila = Math.max(ancho / 2, Math.min(tramo.largo - ancho / 2, avance));
-    const tercera = centroDeFila + ancho * 1.5 <= tramo.largo ? 2 : -1;
+    const tercera = recorrido.correr(centro, ancho * 1.5).falto === 0 ? 2 : -1;
     const columna = enCuadro ? lugarEnFormacion % 2 : tercera;
     const fila = enCuadro ? Math.floor(lugarEnFormacion / 2) : lugarEnFormacion - INFANTES_EN_CUADRO;
-    const centro = puntoEnTramo(tramo, centroDeFila + (columna - 0.5) * ancho);
-    const aLoAncho = (fila - 0.5) * separacionInfantes.y;
-    return { x: centro.x - tramo.direccion.y * aLoAncho, y: centro.y + tramo.direccion.x * aLoAncho };
+    const { tramo, avance } = recorrido.correr(centro, (columna - 0.5) * ancho);
+    const { x, y } = puntoEnTramo(tramo, avance);
+    const aLoAncho = (fila - 0.5) * alto;
+    return { x: x - tramo.direccion.y * aLoAncho, y: y + tramo.direccion.x * aLoAncho };
   }
 }
 

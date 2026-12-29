@@ -1,5 +1,5 @@
 import { formas, type IdSprite } from '../datos/sprites';
-import type { Vista } from './sprites';
+import type { Vista } from './vistas';
 
 export const MS_ENTRE_GIROS = 150;
 const DESFASE_ENTRE_SOLDADOS = 3;
@@ -14,6 +14,10 @@ export class Rumbo {
   private ultimoGiroMs = -Infinity;
 
   constructor(private vista: Vista) {}
+
+  get actual(): Vista {
+    return this.vista;
+  }
 
   girar(pedida: Vista | null, ahoraMs: number): Vista {
     if (pedida && pedida !== this.vista && ahoraMs - this.ultimoGiroMs >= MS_ENTRE_GIROS) {

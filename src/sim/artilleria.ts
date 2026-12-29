@@ -2,7 +2,8 @@ import { distancia, type Punto } from './tipos';
 
 interface Alcanzable extends Punto {
   readonly vida: number;
-  readonly distanciaRecorrida: number;
+  /** Lo que le falta caminar para salir del mapa. */
+  readonly falta: number;
 }
 
 interface Tiro {
@@ -35,7 +36,7 @@ export function elegirBlanco<T extends Alcanzable>(
     const lejos = distancia(canon, blanco);
     if (!enPie(blanco) || lejos < alcanceMinimo || lejos > alcance || !deCostado(canon, blanco, gradosDeTiro)) continue;
     const cuantos = alcanzados(blanco, enemigos, radioDano).length;
-    const empata = cuantos === mejor?.cuantos && blanco.distanciaRecorrida > mejor.blanco.distanciaRecorrida;
+    const empata = cuantos === mejor?.cuantos && blanco.falta < mejor.blanco.falta;
     if (!mejor || cuantos > mejor.cuantos || empata) mejor = { blanco, cuantos };
   }
   return mejor?.blanco;

@@ -4,7 +4,8 @@ import { distancia, type Punto } from './tipos';
 export interface DefTramo {
   readonly desde: string;
   readonly hasta: string;
-  readonly peso: number;
+  /** Cuántas veces más se lo elige en una bifurcación. Sin dato, 1. */
+  readonly peso?: number;
 }
 
 export interface DefRecorrido {
@@ -30,12 +31,13 @@ export interface Ubicacion {
 export class Recorrido {
   private readonly tramos: Tramo[] = [];
   private readonly salidas = new Map<string, Tramo[]>();
+  private readonly entradas = new Map<string, Tramo[]>();
   private readonly saltos: ReadonlyMap<string, ReadonlyMap<string, Salto>>;
   private readonly nodos: Readonly<Record<string, Punto>>;
 
   constructor({ nodos, tramos }: DefRecorrido) {
     this.nodos = nodos;
-    for (const { desde, hasta, peso } of tramos) {
+    for (const { desde, hasta, peso = 1 } of tramos) {
       const inicio = nodos[desde];
       const fin = nodos[hasta];
       if (!inicio || !fin) throw new Error(`El tramo ${desde}-${hasta} usa un nodo que no existe.`);
@@ -45,6 +47,7 @@ export class Recorrido {
       const tramo = { desde, hasta, peso, inicio, fin, largo, direccion };
       this.tramos.push(tramo);
       this.salidas.set(desde, [...(this.salidas.get(desde) ?? []), tramo]);
+      this.entradas.set(hasta, [...(this.entradas.get(hasta) ?? []), tramo]);
     }
     this.saltos = calcularSaltos(this.tramos);
   }
@@ -68,6 +71,52 @@ export class Recorrido {
       for (const { hasta } of this.salidas.get(nodo) ?? []) vistos.add(hasta);
     }
     return vistos;
+  }
+
+  /** Corre un punto por la calle, hacia adelante o hacia atrás. Donde se abre, sigue por donde menos dobla. */
+  correr({ tramo, avance }: Ubicacion, px: number): Ubicacion & { readonly falto: number } {
+    const nuevo = avance + px;
+    if (nuevo >= 0 && nuevo <= tramo.largo) return { tramo, avance: nuevo, falto: 0 };
+    const adelante = nuevo > 0;
+    const sobra = adelante ? nuevo - tramo.largo : nuevo;
+    const siguientes = adelante ? this.salidas.get(tramo.hasta) : this.entradas.get(tramo.desde);
+    const alineado = ({ direccion: { x, y } }: Tramo) => x * tramo.direccion.x + y * tramo.direccion.y;
+    const siguiente = [...(siguientes ?? [])].sort((a, b) => alineado(b) - alineado(a))[0];
+    if (!siguiente) return { tramo, avance: adelante ? tramo.largo : 0, falto: Math.abs(sobra) };
+    return this.correr({ tramo: siguiente, avance: adelante ? 0 : siguiente.largo }, sobra);
+  }
+
+  /** Cuánto hay que caminar hacia adelante para ir de `a` a `b`, o null si pasa del máximo. */
+  haciaAdelante(a: Ubicacion, b: Ubicacion, maximo: number, evita?: string): number | null {
+    if (a.tramo === b.tramo && b.avance >= a.avance) return b.avance - a.avance;
+    const hastaElNodo = a.tramo.largo - a.avance;
+    if (hastaElNodo > maximo) return null;
+    const pendientes = [{ nodo: a.tramo.hasta, largo: hastaElNodo }];
+    let mejor: number | null = null;
+    for (const { nodo, largo } of pendientes) {
+      for (const tramo of this.salidas.get(nodo) ?? []) {
+        if (tramo.hasta === evita) continue;
+        const total = largo + (tramo === b.tramo ? b.avance : tramo.largo);
+        if (total > maximo || (mejor !== null && total >= mejor)) continue;
+        if (tramo === b.tramo) mejor = total;
+        else pendientes.push({ nodo: tramo.hasta, largo: total });
+      }
+    }
+    return mejor;
+  }
+
+  /** Lo que falta desde cada nodo hasta la meta más cercana. */
+  faltaHasta(metas: ReadonlySet<string>): ReadonlyMap<string, number> {
+    const falta = new Map([...metas].map((m) => [m, 0]));
+    for (const nodo of falta.keys()) {
+      for (const { desde, largo } of this.entradas.get(nodo) ?? []) {
+        const total = falta.get(nodo)! + largo;
+        if (total >= (falta.get(desde) ?? Infinity)) continue;
+        falta.delete(desde);
+        falta.set(desde, total);
+      }
+    }
+    return falta;
   }
 
   unicaSalida(nodo: string): Tramo | null {

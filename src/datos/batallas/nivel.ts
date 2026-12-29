@@ -1,16 +1,8 @@
+import type { Mapa } from '../mapas/mapa';
 import type { Ajustes, DefMision, Mision } from '../../sim/mision';
 import type { Objetivo } from '../../sim/objetivo';
 import type { Punto, Recurso } from '../../sim/tipos';
 import type { VentajaDeExpedicion } from '../interludios/mayo';
-
-export interface Decorado {
-  readonly imagen: string;
-  readonly x: number;
-  readonly base: number;
-  readonly profundidad: number;
-  readonly espejado?: true;
-  readonly mecido?: true;
-}
 
 export interface Rectangulo {
   readonly x: number;
@@ -75,15 +67,10 @@ export interface PlacaPrevia extends Placa {
   readonly detalle: string;
 }
 
-export interface Nivel extends DefMision {
+export interface Nivel extends DefMision, Mapa {
   readonly id: string;
   readonly objetivo: Objetivo;
-  readonly fondo: string;
-  readonly decorado: readonly Decorado[];
   readonly lluvia?: true;
-  readonly agua?: { readonly desdeX: number; readonly hastaX: number };
-  readonly muros: readonly Punto[];
-  readonly azoteas: readonly Punto[];
   readonly recursos: readonly Recurso[];
   readonly ajustes: Ajustes;
   /** Lo que se eligió en el interludio con este `id`. */

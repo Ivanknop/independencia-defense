@@ -45,7 +45,8 @@ import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
 import { QuemaDelPuente } from './quemaDelPuente';
 import { dibujarMartillo } from './senales';
-import { cargarSprites, usarFiltroPixelArt, vistaHacia } from './sprites';
+import { cargarSprites, usarFiltroPixelArt } from './sprites';
+import { vistaHacia } from './vistas';
 
 type Dibujo = Caminante['dibujo'];
 
@@ -174,7 +175,7 @@ export class EscenaMision extends Phaser.Scene {
     this.crearInterfaz();
     this.avisoIngresos = new AvisoIngresos(this, this.nivel);
     this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
-      this.curvas.trazar(this.nivel.ingreso),
+      this.curvas.trazar(this.nivel.ingresos[0]!),
     );
     if (this.mision.estado === 'preparacion') this.crearPreparacion();
     this.mostrarPlacaPrevia();
@@ -244,7 +245,7 @@ export class EscenaMision extends Phaser.Scene {
     const tapado = this.cartas.aLaVista || this.recuadroAbierto;
     const grupos = tapado ? [] : this.mision.gruposPorVenir;
     this.avisoIngresos.mostrar(grupos, this.reloj / 1000);
-    this.game.canvas.dataset.vienen = grupos.map((g) => `${g.ingreso}:${g.cantidad}`).join(',');
+    this.game.canvas.dataset.vienen = grupos.map((g) => `${g.ingreso}:${g.unidad}:${g.cantidad}`).join(',');
   }
 
   private avanzarCartas(delta: number): void {
@@ -406,7 +407,7 @@ export class EscenaMision extends Phaser.Scene {
       profundidad: PROFUNDIDAD.barra,
       alTocar: () => this.empezar(),
     });
-    this.nivel.reuniones.forEach(({ x, y }, puesto) => {
+    this.nivel.reuniones?.forEach(({ x, y }, puesto) => {
       this.add
         .zone(x, y, TACTIL, TACTIL)
         .setInteractive()
@@ -442,7 +443,7 @@ export class EscenaMision extends Phaser.Scene {
     const puesto = this.grupoElegido;
     if (puesto === null) return;
     this.marcas.lineStyle(6, COLOR.resaltado);
-    for (const { x, y } of [this.nivel.puestos[puesto]!, this.nivel.reuniones[puesto]!]) {
+    for (const { x, y } of [this.nivel.puestos[puesto]!, this.nivel.reuniones?.[puesto] ?? this.nivel.puestos[puesto]!]) {
       this.marcas.strokeRoundedRect(x - 50, y - 50, 100, 100, 12);
     }
   }

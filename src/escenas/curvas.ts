@@ -26,13 +26,13 @@ export class Curvas {
     const { inicio, fin, direccion, largo } = tramo;
     const avance = (centro.x - inicio.x) * direccion.x + (centro.y - inicio.y) * direccion.y;
     const falta = largo - avance;
-    if (falta < RADIO_CURVA) {
-      const siguiente = this.recorrido.unicaSalida(tramo.hasta);
-      return siguiente ? enCurva(fin, direccion, siguiente.direccion, -falta) : centro;
+    const siguiente = this.recorrido.unicaSalida(tramo.hasta);
+    if (siguiente && falta < radioEntre(tramo, siguiente)) {
+      return enCurva(fin, direccion, siguiente.direccion, -falta, radioEntre(tramo, siguiente));
     }
     const { anterior } = paso;
-    if (avance < RADIO_CURVA && anterior && this.recorrido.unicaSalida(anterior.hasta)) {
-      return enCurva(inicio, anterior.direccion, direccion, avance);
+    if (anterior && avance < radioEntre(anterior, tramo) && this.recorrido.unicaSalida(anterior.hasta)) {
+      return enCurva(inicio, anterior.direccion, direccion, avance, radioEntre(anterior, tramo));
     }
     return centro;
   }
@@ -55,10 +55,13 @@ export class Curvas {
   }
 }
 
-function enCurva(esquina: Punto, entra: Punto, sale: Punto, desdeEsquina: number): Punto {
-  const t = Math.min(1, Math.max(0, (desdeEsquina + RADIO_CURVA) / (2 * RADIO_CURVA)));
-  const antes = RADIO_CURVA * (1 - t) ** 2;
-  const despues = RADIO_CURVA * t ** 2;
+/** En tramos cortos la curva se achica, para que dos seguidas no se pisen. */
+const radioEntre = (a: Tramo, b: Tramo) => Math.min(RADIO_CURVA, a.largo / 2, b.largo / 2);
+
+function enCurva(esquina: Punto, entra: Punto, sale: Punto, desdeEsquina: number, radio: number): Punto {
+  const t = Math.min(1, Math.max(0, (desdeEsquina + radio) / (2 * radio)));
+  const antes = radio * (1 - t) ** 2;
+  const despues = radio * t ** 2;
   return {
     x: esquina.x - entra.x * antes + sale.x * despues,
     y: esquina.y - entra.y * antes + sale.y * despues,
