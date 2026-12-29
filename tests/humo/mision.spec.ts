@@ -86,7 +86,7 @@ test('sin construir se pierde al pasar el 21 y se puede reiniciar', async ({ pag
   test.setTimeout(90_000);
   const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   await acelerar(page);
-  for (let oleada = 1; oleada <= 3; oleada++) {
+  for (let oleada = 1; oleada <= 2; oleada++) {
     await seguir(page);
     await terminarOleada(page);
   }

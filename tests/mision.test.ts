@@ -3,7 +3,7 @@ import { ajustes, oleadasCortas, PIES_BAJO_CAMINO } from '../src/datos/ajustes';
 import { incursion } from '../src/datos/batallas/incursion';
 import { catalogo } from '../src/datos/catalogo';
 import { crearAzar } from '../src/sim/azar';
-import { Mision, type Ajustes, type DefMision, type EventoMision, type Oleada } from '../src/sim/mision';
+import { Mision, type Ajustes, type DefMision, type EventoMision, type Oleada, type Orden } from '../src/sim/mision';
 import { Recorrido } from '../src/sim/recorrido';
 import { distancia, type TipoProduccion } from '../src/sim/tipos';
 
@@ -148,7 +148,7 @@ describe('construcción', () => {
     const m = defender(crear(), '1I');
     correr(m, 14);
     expect(m.tropas).toHaveLength(4);
-    expect(m.recursos).toMatchObject({ armas: 40 });
+    expect(m.recursos.armas).toBe(ajustes.recursos.armas - 4 * catalogo.pabellones.milicianos.costoSoldado.armas!);
     m.tropas[0]!.vida = 0;
     expect(m.avanzar()).toContainEqual(expect.objectContaining({ tipo: 'baja', bando: 'propio' }));
     expect(m.tropas).toHaveLength(3);
@@ -505,13 +505,10 @@ describe('balance de la incursión', () => {
       while (pendientes[0]) {
         const [pedido] = pendientes;
         const edificio = edificios[pedido];
-        const orden = edificio
-          ? ({ tipo: 'producir', lote: m.productores.length, edificio } as const)
-          : ({
-              tipo: 'construir',
-              puesto: parseInt(pedido) - 1,
-              pabellon: 'milicianos',
-            } as const);
+        const puesto = parseInt(pedido.replace('*', '')) - 1;
+        let orden: Orden = { tipo: 'construir', puesto, pabellon: 'milicianos' };
+        if (edificio) orden = { tipo: 'producir', lote: m.productores.length, edificio };
+        else if (pedido.startsWith('*')) orden = { tipo: 'convertir', puesto };
         if (!m.ordenar(orden).ok) break;
         pendientes.shift();
       }
@@ -529,8 +526,12 @@ describe('balance de la incursión', () => {
     expect(victorias(plan)).toBe(0);
   });
 
-  it('con aserradero y armería se gana', () => {
-    expect(victorias('A R 9I 10I 1I 2I 6I 8I 3I')).toBe(5);
+  it('con aserradero, armería y patricios se gana', () => {
+    expect(victorias('A R 9I 10I *9 *10 1I *1 2I *2')).toBe(5);
+  });
+
+  it('con las mismas producciones y sin convertir se pierde', () => {
+    expect(victorias('A R 9I 10I 1I 2I 6I 8I 3I')).toBe(0);
   });
 });
 
