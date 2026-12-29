@@ -15,7 +15,7 @@ describe('tropa prestada', () => {
     const m = crear();
     expect(colocar(m, 0)).toEqual({ ok: true });
     expect(m.tropas).toHaveLength(4);
-    expect(m.tropas.every((t) => t.formado && t.tipo === 'milicianos')).toBe(true);
+    expect(m.tropas.every((t) => t.formado && t.tipo === 'miliciano')).toBe(true);
     expect(m.gruposPorColocar).toBe(2);
   });
 

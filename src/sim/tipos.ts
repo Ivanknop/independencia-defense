@@ -4,7 +4,7 @@ export interface Punto {
 }
 
 export type TipoEntrenable = 'infanteria' | 'cazadores';
-export type TipoTropa = TipoEntrenable | 'milicianos';
+export type TipoTropa = TipoEntrenable | 'miliciano';
 export type TipoProduccion = 'estancia' | 'aserradero' | 'armeria' | 'tienda';
 export type Recurso = 'caudales' | 'madera' | 'armas' | 'vestuario';
 export type Recursos = Record<Recurso, number>;

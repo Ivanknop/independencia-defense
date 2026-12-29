@@ -42,7 +42,7 @@ export const textos = {
   salir: 'Salir',
   cerrar: 'X',
   confirmar: 'Confirmar',
-  tropas: { infanteria: 'Infantería', cazadores: 'Cazadores', milicianos: 'Milicianos' } satisfies Record<TipoTropa, string>,
+  tropas: { infanteria: 'Infantería', cazadores: 'Cazadores', miliciano: 'Milicianos' } satisfies Record<TipoTropa, string>,
   artilleria: 'Artillería',
   proximamente: 'Próximamente',
   artilleriaPronto: 'Artillería: próximamente',

@@ -13,12 +13,12 @@ const infanteriaDeLinea: DefEnemigo = { vida: 120, dano: 13, segundosEntreAtaque
 export const catalogo: Catalogo = {
   tropas: {
     infanteria,
-    milicianos: infanteria,
+    miliciano: infanteria,
     cazadores: { vida: 40, dano: 12, segundosEntreAtaques: 1.8, alcance: 230, velocidad: 70, radioBloqueo: null },
   },
   enemigos: {
     linea_realista: infanteriaDeLinea,
-    infante_britanico: infanteriaDeLinea,
+    linea_britanica: infanteriaDeLinea,
   },
   pabellones: {
     infanteria: {

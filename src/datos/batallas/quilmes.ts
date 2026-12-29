@@ -59,11 +59,11 @@ export const quilmes: Nivel = {
   retaguardia: [],
   pabellones: [],
   produccion: [],
-  tropaPrestada: { tipo: 'milicianos', grupos: 3, soldadosPorGrupo: 4 },
+  tropaPrestada: { tipo: 'miliciano', grupos: 3, soldadosPorGrupo: 4 },
   oleadas: [
     [
-      { unidad: 'infante_britanico', cantidad: 6, segundosEntreUnidades: 2.5 },
-      { unidad: 'infante_britanico', cantidad: 12, segundosEntreUnidades: 1 },
+      { unidad: 'linea_britanica', cantidad: 6, segundosEntreUnidades: 2.5 },
+      { unidad: 'linea_britanica', cantidad: 12, segundosEntreUnidades: 1 },
     ],
   ],
   ajustes: {

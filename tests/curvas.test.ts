@@ -29,7 +29,7 @@ describe('curvas del dibujo', () => {
     ['quilmes', quilmes],
     ['incursion', incursion],
   ] as const)('en %s el dibujo no salta ni se aleja del recorrido', (_, nivel) => {
-    const { velocidad } = catalogo.enemigos.infante_britanico!;
+    const { velocidad } = catalogo.enemigos.linea_britanica!;
     for (const camino of recorrer(nivel)) {
       camino.forEach(({ real, dibujado }, i) => {
         expect(distancia(real, dibujado)).toBeLessThan(11);

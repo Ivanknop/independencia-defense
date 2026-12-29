@@ -2,8 +2,8 @@ export const spritePorUnidad = {
   infanteria: 'patricio',
   cazadores: null,
   linea_realista: 'linea_realista',
-  milicianos: 'patricio',
-  infante_britanico: 'linea_britanica',
+  miliciano: 'miliciano',
+  linea_britanica: 'linea_britanica',
 } as const satisfies Record<string, string | null>;
 
 export type Unidad = keyof typeof spritePorUnidad;
@@ -21,6 +21,7 @@ export const vistasConMarcha: Partial<Record<IdSprite, readonly VistaPropia[]>> 
   patricio: ['sur', 'este', 'norte'],
   linea_realista: ['sur', 'este', 'norte'],
   linea_britanica: ['sur', 'este', 'norte'],
+  miliciano: ['sur', 'este', 'norte'],
 };
 
 export const CUADROS_MARCHA = 8;
@@ -29,4 +30,5 @@ export const PX_POR_CICLO_DE_MARCHA: Record<IdSprite, number> = {
   patricio: 28,
   linea_realista: 28,
   linea_britanica: 28,
+  miliciano: 28,
 };
