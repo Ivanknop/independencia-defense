@@ -7,6 +7,7 @@ import { Mision, type Ajustes, type DefMision, type EventoMision, type Oleada, t
 import { Recorrido } from '../src/sim/recorrido';
 import { distancia, type TipoProduccion } from '../src/sim/tipos';
 
+const { madera: maderaInicial } = ajustes.recursos;
 const oleada = (cantidad: number, segundosEntreUnidades = 0.5): Oleada => [
   { unidad: 'linea_britanica', cantidad, segundosEntreUnidades },
 ];
@@ -134,11 +135,11 @@ describe('marcha', () => {
 describe('construcción', () => {
   it('cobra el pabellón y rechaza lo que no corresponde', () => {
     const m = defender(crear(), '1I');
-    expect(m.recursos).toMatchObject({ madera: 100 });
+    expect(m.recursos.madera).toBe(maderaInicial - 60);
     const pedir = (puesto: number) => m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' });
     expect(pedir(0)).toEqual({ ok: false, motivo: 'puesto-ocupado' });
     expect(pedir(10)).toEqual({ ok: false, motivo: 'puesto-inexistente' });
-    defender(m, '2I');
+    m.recursos.madera = 59;
     const antes = { ...m.recursos };
     expect(pedir(4)).toEqual({ ok: false, motivo: 'faltan-recursos' });
     expect(m.recursos).toEqual(antes);
@@ -304,13 +305,13 @@ describe('producción', () => {
   it('cobra, permite repetir y rechaza lo que no corresponde', () => {
     const m = crear();
     expect(producir(m, 0, 'aserradero')).toEqual({ ok: true });
-    expect(m.recursos.madera).toBe(130);
+    expect(m.recursos.madera).toBe(maderaInicial - 30);
     expect(producir(m, 1, 'aserradero')).toEqual({ ok: true });
     expect(producir(m, 1, 'armeria')).toEqual({ ok: false, motivo: 'lote-ocupado' });
     expect(producir(m, 4, 'armeria')).toEqual({ ok: false, motivo: 'lote-inexistente' });
     expect(producir(m, 2, 'armeria')).toEqual({ ok: true });
     expect(producir(m, 3, 'armeria')).toEqual({ ok: true });
-    expect(m.recursos.madera).toBe(20);
+    expect(m.recursos.madera).toBe(maderaInicial - 140);
     expect(producir(crear(), 0, 'estancia')).toEqual({ ok: false, motivo: 'no-disponible' });
   });
 
@@ -368,9 +369,9 @@ describe('producción', () => {
     const m = crear();
     producir(m, 0, 'aserradero');
     m.ordenar({ tipo: 'mejorar-lote', lote: 0 });
-    expect(m.recursos.madera).toBe(100);
+    expect(m.recursos.madera).toBe(maderaInicial - 60);
     expect(m.ordenar({ tipo: 'vender-lote', lote: 0 })).toEqual({ ok: true });
-    expect(m.recursos.madera).toBe(130);
+    expect(m.recursos.madera).toBe(maderaInicial - 30);
     expect(m.ordenar({ tipo: 'vender-lote', lote: 0 })).toEqual({ ok: false, motivo: 'lote-vacio' });
     expect(producir(m, 0, 'armeria')).toEqual({ ok: true });
   });
