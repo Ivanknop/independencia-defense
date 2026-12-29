@@ -5,10 +5,10 @@ import { letra, TAMANO, TINTA } from '../ui/estilo';
 import { cargarSprites, crearSprite, orientar, usarFiltroPixelArt } from './sprites';
 
 const VISTAS_MOSTRADAS: readonly VistaPropia[] = ['este', 'sur', 'norte'];
-const AMPLIACION = 4.4;
-const PRIMERA_LINEA = 320;
-const ALTO_FILA = 310;
-const LADO = 98;
+const AMPLIACION = 3.2;
+const PRIMERA_LINEA = 210;
+const ALTO_FILA = 218;
+const LADO = 84;
 const MS_POR_CUADRO = 90;
 
 export class EscenaAtaque extends Phaser.Scene {

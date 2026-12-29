@@ -28,6 +28,11 @@ export interface PoseDeAtaque {
 
 /** En píxeles de `ataque-<vista>.png`. Una unidad sin poses ataca con la imagen quieta. */
 export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeAtaque>>> = {
+  patricio: {
+    este: { centroDelCuerpo: 48, punta: { x: 83, y: 22 } },
+    sur: { centroDelCuerpo: 48, punta: { x: 68, y: 32 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 23, y: 21 } },
+  },
   linea_britanica: {
     este: { centroDelCuerpo: 48, punta: { x: 81, y: 19 } },
     sur: { centroDelCuerpo: 48, punta: { x: 62, y: 26 } },
