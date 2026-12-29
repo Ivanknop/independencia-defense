@@ -43,5 +43,5 @@ export const mapaDeMuestra: Mapa = {
   puestosDeCanon: [2, 3],
   muros: [],
   azoteas: [],
-  retaguardia: [{ x: 1200, y: 90 }],
+  retaguardia: [{ x: 1200, y: 480 }],
 };
