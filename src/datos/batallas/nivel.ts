@@ -15,6 +15,7 @@ export interface Nivel extends DefMision {
   readonly fondo: string;
   readonly decorado: readonly Decorado[];
   readonly lluvia?: true;
+  readonly agua?: { readonly desdeX: number; readonly hastaX: number };
   readonly muros: readonly Punto[];
   readonly azoteas: readonly Punto[];
   readonly ajustes: Ajustes;

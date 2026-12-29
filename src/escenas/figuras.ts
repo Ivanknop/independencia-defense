@@ -18,6 +18,14 @@ export function dibujarSombra(g: Lapiz, x: number, pies: number, alfa = 1): void
   g.fillStyle(COLOR.tinta, 0.28 * alfa).fillEllipse(x, pies, 28, 9);
 }
 
+export function dibujarOnda(g: Lapiz, x: number, y: number, segundos: number, alfa: number): void {
+  for (const desfase of [0, 0.5]) {
+    const parte = (segundos * 0.7 + desfase) % 1;
+    g.lineStyle(2, COLOR.espuma, 0.7 * (1 - parte) * alfa);
+    g.strokeEllipse(x, y, 24 + parte * 26, 7 + parte * 8);
+  }
+}
+
 export function dibujarVida(g: Lapiz, x: number, pies: number, fraccion: number): void {
   const ancho = 36;
   const y = pies - ALTO_FIGURA - 10;

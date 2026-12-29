@@ -29,7 +29,7 @@ import { Caminante } from './caminante';
 import { Curvas } from './curvas';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
-import { dibujarSombra, dibujarVida } from './figuras';
+import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
 import { cargarSprites, usarFiltroPixelArt, vistaHacia } from './sprites';
@@ -52,6 +52,8 @@ const DELTA_MAXIMO = 250;
 const DURACION_DESVANECIDO = 600;
 const DURACION_DISPARO = 120;
 const DURACION_FUNDIDO_PUERTA = 300;
+const PX_FUNDIDO_ENEMIGO = 20;
+const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
 const DURACION_AVISO = 4000;
 const TECHO_MENU = 97;
 const PISO_MENU = 652;
@@ -568,8 +570,21 @@ export class EscenaMision extends Phaser.Scene {
       if (enPuerta || this.mision.estado === 'preparacion') this.aparecer(soldado.dibujo);
     }
     soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora });
-    dibujarSombra(this.sombras, x, pies, soldado.dibujo.alpha);
+    if (this.nivel.agua && 'tramo' in u) {
+      soldado.dibujo.setAlpha(Math.min(1, u.distanciaRecorrida / PX_FUNDIDO_ENEMIGO));
+    }
+    const hundido = this.hondura(x);
+    soldado.hundir(hundido);
+    const { alpha } = soldado.dibujo;
+    if (hundido > 0) dibujarOnda(this.marcas, x, pies - hundido, this.ambiente.segundos + u.id * 0.37, alpha);
+    else dibujarSombra(this.sombras, x, pies, alpha);
     if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima);
+  }
+
+  private hondura(x: number): number {
+    const { agua } = this.nivel;
+    if (!agua || x >= agua.hastaX) return 0;
+    return AGUA.hondura * Math.min(1, (agua.hastaX - x) / AGUA.pxHastaLaOrilla);
   }
 
   private enCurva(u: Tropa | Enemigo, en: Punto): Punto {

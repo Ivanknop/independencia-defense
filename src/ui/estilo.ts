@@ -32,6 +32,7 @@ export const COLOR = {
   apagado: 0x8d7f66,
   resaltado: 0xf7c948,
   foco: 0xe3c98d,
+  espuma: 0xe6eef0,
 } as const;
 
 export const TINTA = '#2b2118';

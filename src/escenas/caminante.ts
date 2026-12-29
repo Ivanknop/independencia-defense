@@ -37,6 +37,16 @@ export class Caminante {
     }
   }
 
+  hundir(px: number): void {
+    if (!(this.dibujo instanceof Phaser.GameObjects.Image)) return;
+    if (px <= 0) {
+      if (this.dibujo.isCropped) this.dibujo.setCrop();
+      return;
+    }
+    const { width, height, originY, scaleY } = this.dibujo;
+    this.dibujo.setCrop(0, 0, width, height * originY - px / scaleY);
+  }
+
   mover({ x, pies, avance, miraQuieto, ahoraMs }: Movimiento): void {
     if (this.anterior) this.recorrido += Math.hypot(x - this.anterior.x, pies - this.anterior.y);
     this.anterior = { x, y: pies };
