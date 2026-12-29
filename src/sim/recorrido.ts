@@ -55,6 +55,11 @@ export class Recorrido {
     return opciones[opciones.length - 1] ?? null;
   }
 
+  unicaSalida(nodo: string): Tramo | null {
+    const opciones = this.salidas.get(nodo) ?? [];
+    return opciones.length === 1 ? opciones[0]! : null;
+  }
+
   ubicarMasCercano(p: Punto): Ubicacion {
     let mejor: (Ubicacion & { lejania: number }) | null = null;
     for (const tramo of this.tramos) {

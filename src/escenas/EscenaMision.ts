@@ -26,6 +26,7 @@ import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
 import { Ambiente } from './ambiente';
 import { Caminante } from './caminante';
+import { Curvas } from './curvas';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
 import { dibujarSombra, dibujarVida } from './figuras';
@@ -69,6 +70,7 @@ export class EscenaMision extends Phaser.Scene {
   private desvanecidos: { dibujo: Dibujo; resta: number }[] = [];
   private disparos: { desde: Punto; hasta: Punto; resta: number }[] = [];
   private ambiente!: Ambiente;
+  private curvas!: Curvas;
   private sombras!: Phaser.GameObjects.Graphics;
   private marcas!: Phaser.GameObjects.Graphics;
   private puestos: Lote[] = [];
@@ -95,6 +97,7 @@ export class EscenaMision extends Phaser.Scene {
     this.nivel = nivel;
     const oleadas = opciones.oleadasCortas ? oleadasCortas : nivel.oleadas;
     this.mision = new Mision({ ...nivel, oleadas }, catalogo, nivel.ajustes, opciones.semilla ?? Date.now());
+    this.curvas = new Curvas(nivel);
     this.grupoElegido = null;
     this.botonEmpezar = null;
     this.acumulado = 0;
@@ -489,6 +492,7 @@ export class EscenaMision extends Phaser.Scene {
   private despedir(id: number): void {
     const soldado = this.soldados.get(id);
     this.soldados.delete(id);
+    this.curvas.olvidar(id);
     if (!soldado) return;
     this.tweens.killTweensOf(soldado.dibujo);
     this.desvanecidos.push({ dibujo: soldado.dibujo, resta: DURACION_DESVANECIDO });
@@ -548,8 +552,11 @@ export class EscenaMision extends Phaser.Scene {
 
   private dibujarSoldado(u: Tropa | Enemigo, unidad: string, mira: Punto, ahora: number): void {
     const parte = this.acumulado / MS_POR_PASO;
-    const x = Phaser.Math.Linear(u.xPrevio, u.x, parte);
-    const pies = Phaser.Math.Linear(u.yPrevio, u.y, parte) + PIES_BAJO_CAMINO;
+    const { x, y } = this.enCurva(u, {
+      x: Phaser.Math.Linear(u.xPrevio, u.x, parte),
+      y: Phaser.Math.Linear(u.yPrevio, u.y, parte),
+    });
+    const pies = y + PIES_BAJO_CAMINO;
     const paso = { x: u.x - u.xPrevio, y: u.y - u.yPrevio };
     const avance = Math.hypot(paso.x, paso.y) > 0.01 ? paso : null;
     const enPuerta = 'formado' in u && !u.formado;
@@ -563,6 +570,13 @@ export class EscenaMision extends Phaser.Scene {
     soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora });
     dibujarSombra(this.sombras, x, pies, soldado.dibujo.alpha);
     if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima);
+  }
+
+  private enCurva(u: Tropa | Enemigo, en: Punto): Punto {
+    if (!('tramo' in u)) return en;
+    const { x: dx, y: dy } = u.desplazamiento;
+    const centro = this.curvas.suavizar(u, { x: en.x - dx, y: en.y - dy });
+    return { x: centro.x + dx, y: centro.y + dy };
   }
 
   private aparecer(targets: Dibujo): void {
