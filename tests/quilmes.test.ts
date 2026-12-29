@@ -72,7 +72,7 @@ describe('qué se puede hacer en cada nivel', () => {
 
   it('en incursion no hay tropa prestada', () => {
     const m = new Mision(incursion, catalogo, incursion.ajustes, 1);
-    expect(m.estado).toBe('en-curso');
+    expect(m.estado).toBe('entre-oleadas');
     expect(colocar(m, 0)).toEqual(rechazo('no-disponible'));
   });
 });

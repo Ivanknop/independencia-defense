@@ -4,7 +4,7 @@ import { claveIcono } from './barraRecursos';
 import { crearBotonColonial, type BotonColonial } from './botonColonial';
 import { COLOR, FALTA, letra, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from './estilo';
 
-const FICHA = { ancho: 212, alto: 372, separacion: 12 } as const;
+const FICHA = { ancho: 232, alto: 396, separacion: 12 } as const;
 const MARGEN = 20;
 const CABECERA = 92;
 const ICONO = 32;
@@ -15,7 +15,7 @@ export interface FichaEdificio<T> {
   imagen: string;
   costo: Partial<Recursos>;
   recurso: Recurso;
-  rinde: string;
+  rinde: readonly string[];
 }
 
 export interface OpcionesPanel<T> {
@@ -108,7 +108,7 @@ export class PanelConstruccion<T> {
 
     const costos = this.fila(
       x,
-      y + 190,
+      y + 186,
       (Object.keys(ficha.costo) as Recurso[]).map((recurso) => ({
         recurso,
         texto: String(ficha.costo[recurso]),
@@ -118,8 +118,8 @@ export class PanelConstruccion<T> {
       texto,
       cantidad: ficha.costo[recurso] ?? 0,
     }));
-    this.sumar(escena.add.rectangle(x, y + 214, FICHA.ancho - 40, 2, COLOR.tinta, 0.5));
-    this.fila(x, y + 240, [{ recurso: ficha.recurso, texto: ficha.rinde }]);
+    this.sumar(escena.add.rectangle(x, y + 210, FICHA.ancho - 40, 2, COLOR.tinta, 0.5));
+    ficha.rinde.forEach((texto, i) => this.fila(x, y + 234 + i * 36, [{ recurso: ficha.recurso, texto }]));
 
     const boton = crearBotonColonial(escena, {
       tipo: 'medio',

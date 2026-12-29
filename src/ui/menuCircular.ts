@@ -6,7 +6,11 @@ const RADIO = 104;
 const MITAD = RADIO + TACTIL / 2;
 const ALTO_ROTULO_SUPERIOR = 40;
 
-type Pieza = Phaser.GameObjects.Image | Phaser.GameObjects.Graphics | Phaser.GameObjects.Text;
+type Pieza =
+  | Phaser.GameObjects.Image
+  | Phaser.GameObjects.Graphics
+  | Phaser.GameObjects.Text
+  | Phaser.GameObjects.Container;
 
 export interface OpcionMenu<T> {
   valor: T;

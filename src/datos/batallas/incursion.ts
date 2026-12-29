@@ -82,7 +82,8 @@ export const incursion: Nivel = {
     { x: 1200, y: 562 },
   ],
   pabellones: ['infanteria', 'cazadores'],
-  produccion: ['estancia', 'aserradero', 'armeria', 'tienda'],
+  produccion: ['aserradero', 'armeria'],
+  filtradosDanan: true,
   oleadas: [
     [{ unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 2.5 }],
     [{ unidad: 'linea_realista', cantidad: 8, segundosEntreUnidades: 2.2 }],
@@ -90,6 +91,7 @@ export const incursion: Nivel = {
     [{ unidad: 'linea_realista', cantidad: 14, segundosEntreUnidades: 1.8 }],
     [{ unidad: 'linea_realista', cantidad: 20, segundosEntreUnidades: 1.5 }],
   ],
+  recursos: ['madera', 'armas'],
   ajustes,
 };
 

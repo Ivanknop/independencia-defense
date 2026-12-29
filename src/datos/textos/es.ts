@@ -11,6 +11,9 @@ const recursos: Record<Recurso, string> = {
 const costo = (c: Partial<Recursos>) =>
   (Object.keys(c) as Recurso[]).map((r) => `${c[r]} ${recursos[r].toLowerCase()}`).join(', ');
 
+const cantidades = (c: Partial<Recursos>) =>
+  (Object.keys(c) as Recurso[]).map((r) => `${c[r]} de ${recursos[r].toLowerCase()}`).join(', ');
+
 export const textos = {
   titulo: 'Independencia',
   portada: {
@@ -34,7 +37,6 @@ export const textos = {
     mover: 'Tocá otro puesto para moverlo.',
     listo: 'Cuando estés listo, empezá.',
     empezar: 'Empezar',
-    llegan: (segundos: number) => `Llegan en ${segundos} s.`,
     enPausa: 'En pausa.',
   },
   enPausa: 'En pausa. Podés construir igual.',
@@ -53,7 +55,12 @@ export const textos = {
     tienda: 'Tienda',
   } satisfies Record<TipoProduccion, string>,
   datos: { filtrados: 'Enemigos que pasaron', ...recursos, oleada: 'Oleada' },
-  ayudaInicial: (segundos: number) => `Tocá un lote. Llegan en ${segundos} s.`,
+  entreOleadas: {
+    primera: 'Construí y después tocá Seguir.',
+    superada: 'Oleada superada. Tocá Seguir.',
+    ayuda: (c: Partial<Recursos>) => `Vecinos: +${cantidades(c)}.`,
+    llegan: (segundos: number) => `Llegan en ${segundos} s.`,
+  },
   elegirPabellon: 'Infantería frena. Cazadores tiran.',
   elegirEdificio: 'Elegí un edificio',
   construir: 'Construir',
@@ -68,9 +75,13 @@ export const textos = {
   nivelMaximo: 'Nivel máximo',
   vender: 'Vender',
   devuelve: (c: Partial<Recursos>) => `Vuelven ${costo(c)}`,
-  sinReemplazos: 'Sin armas o vestuario no hay reemplazos',
-  rinde: (nombre: string, cantidad: number, segundos: number) => `${nombre}: +${cantidad} cada ${segundos} s`,
-  danado: 'Dañado hasta la próxima oleada',
+  sinReemplazos: 'Sin armas no hay reemplazos.',
+  porOleada: (cantidad: number) => `+${cantidad} por oleada`,
+  rinde: (cantidad: number, segundos: number, porOleada: number) =>
+    `+${cantidad} cada ${segundos} s y +${porOleada} por oleada`,
+  danado: 'Dañado: no produce hasta repararlo.',
+  reparar: 'Reparar',
+  repara: (c: Partial<Recursos>) => `Repararlo cuesta ${cantidades(c)}.`,
   nivel: (n: number) => `Nivel ${n}`,
   suma: (cantidad: number) => `+${cantidad}`,
   rechazos: {
@@ -86,11 +97,13 @@ export const textos = {
     'lote-inexistente': 'Ese lote no existe.',
     'lote-ocupado': 'Ese lote ya está ocupado.',
     'lote-vacio': 'Ese lote está vacío.',
+    'lote-sano': 'Ese edificio no está dañado.',
     'faltan-recursos': 'No te alcanzan los recursos.',
   } satisfies Record<MotivoRechazo, string>,
   mision: {
     filtrados: (n: number, limite: number) => `${n} / ${limite}`,
     oleada: (n: number, total: number) => `${n} / ${total}`,
+    oleadaConNombre: (n: number, total: number) => `Oleada ${n} / ${total}`,
     reiniciar: 'Reiniciar',
     detalleVictoria: (n: number, limite: number) => `Pasaron ${n}. El límite era ${limite}.`,
     detalleDerrota: (n: number, limite: number) => `Pasaron ${n}. Solo podían pasar ${limite}.`,

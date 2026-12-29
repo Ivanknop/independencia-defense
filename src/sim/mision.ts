@@ -42,12 +42,12 @@ export interface DefMision extends DefRecorrido {
   readonly pabellones: readonly TipoEntrenable[];
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
+  readonly filtradosDanan?: boolean;
   readonly oleadas: readonly Oleada[];
 }
 
 export interface Ajustes {
-  readonly segundosHastaPrimeraOleada: number;
-  readonly segundosEntreOleadas: number;
+  readonly segundosHastaOleada: number;
   readonly recursos: Recursos;
 }
 
@@ -79,6 +79,11 @@ export interface Enemigo extends Unidad {
   frenadoPor: number | null;
 }
 
+interface Salida {
+  readonly paso: number;
+  readonly unidad: string;
+}
+
 interface Edificio {
   nivel: number;
   gastado: Partial<Recursos>;
@@ -98,17 +103,19 @@ export interface Productor extends Edificio {
   danado: boolean;
 }
 
-export type EstadoMision = 'preparacion' | 'en-curso' | 'victoria' | 'derrota';
+export type EstadoMision = 'preparacion' | 'entre-oleadas' | 'en-curso' | 'victoria' | 'derrota';
 
 export type Orden =
   | { tipo: 'colocar'; puesto: number }
   | { tipo: 'mover'; desde: number; hasta: number }
   | { tipo: 'empezar' }
+  | { tipo: 'seguir' }
   | { tipo: 'construir'; puesto: number; pabellon: TipoEntrenable }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
   | { tipo: 'producir'; lote: number; edificio: TipoProduccion }
   | { tipo: 'mejorar-lote'; lote: number }
+  | { tipo: 'reparar-lote'; lote: number }
   | { tipo: 'vender-lote'; lote: number };
 
 export type MotivoRechazo =
@@ -124,6 +131,7 @@ export type MotivoRechazo =
   | 'lote-inexistente'
   | 'lote-ocupado'
   | 'lote-vacio'
+  | 'lote-sano'
   | 'faltan-recursos';
 
 export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
@@ -133,6 +141,7 @@ export type EventoMision =
   | { tipo: 'baja'; id: number; bando: 'propio' | 'enemigo' }
   | { tipo: 'filtrado'; id: number }
   | { tipo: 'produccion'; lote: number; recurso: Recurso; cantidad: number }
+  | { tipo: 'oleada-superada'; ayuda: Partial<Recursos> }
   | { tipo: 'fin'; estado: EstadoMision };
 
 export function alcanza(recursos: Recursos, costo: Partial<Recursos>): boolean {
@@ -166,26 +175,27 @@ export class Mision {
   private readonly recorrido: Recorrido;
   private readonly reuniones: Ubicacion[];
   private readonly azar: Azar;
-  private readonly salidas: { paso: number; unidad: string; oleada: number }[];
+  private salidas: Salida[] = [];
+  private oleadasLanzadas = 0;
   private proximoId = 1;
   private eventos: EventoMision[] = [];
 
   constructor(
     readonly definicion: DefMision,
     private readonly catalogo: Catalogo,
-    ajustes: Ajustes,
+    private readonly ajustes: Ajustes,
     semilla: number,
   ) {
-    this.estado = definicion.tropaPrestada ? 'preparacion' : 'en-curso';
+    this.estado = definicion.tropaPrestada ? 'preparacion' : 'entre-oleadas';
     this.recursos = { ...ajustes.recursos };
     this.recorrido = new Recorrido(definicion);
     this.reuniones = this.separarReuniones();
     this.azar = crearAzar(semilla);
-    this.salidas = programar(definicion, ajustes);
   }
 
-  get segundosParaEmpezar(): number {
-    return this.oleada > 0 ? 0 : ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
+  get segundosHastaOleada(): number {
+    if (this.oleada === this.oleadasLanzadas) return 0;
+    return ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
   }
 
   get gruposPorColocar(): number {
@@ -195,12 +205,18 @@ export class Mision {
   ordenar(orden: Orden): Respuesta {
     if (this.estado === 'victoria' || this.estado === 'derrota') return { ok: false, motivo: 'mision-terminada' };
     if (orden.tipo === 'colocar' || orden.tipo === 'mover' || orden.tipo === 'empezar') return this.preparar(orden);
+    if (orden.tipo === 'seguir') {
+      if (this.estado !== 'entre-oleadas') return { ok: false, motivo: 'ya-empezo' };
+      this.lanzarOleada();
+      return { ok: true };
+    }
     if (orden.tipo === 'construir') return this.construir(orden);
     if (orden.tipo === 'producir') return this.producir(orden);
-    if (orden.tipo === 'mejorar-lote' || orden.tipo === 'vender-lote') {
+    if (orden.tipo === 'mejorar-lote' || orden.tipo === 'vender-lote' || orden.tipo === 'reparar-lote') {
       const productor = this.productores.find((p) => p.lote === orden.lote);
       if (!productor) return { ok: false, motivo: 'lote-vacio' };
       if (orden.tipo === 'mejorar-lote') return this.subirNivel(productor);
+      if (orden.tipo === 'reparar-lote') return this.reparar(productor);
       this.reintegrar(productor);
       this.productores.splice(this.productores.indexOf(productor), 1);
       return { ok: true };
@@ -216,7 +232,7 @@ export class Mision {
     if (this.estado !== 'preparacion') return { ok: false, motivo: 'ya-empezo' };
     if (orden.tipo === 'empezar') {
       if (this.gruposPorColocar > 0) return { ok: false, motivo: 'faltan-grupos' };
-      this.estado = 'en-curso';
+      this.lanzarOleada();
       return { ok: true };
     }
     if (orden.tipo === 'mover' && !this.grupos.includes(orden.desde)) return { ok: false, motivo: 'puesto-vacio' };
@@ -227,6 +243,13 @@ export class Mision {
     else if (this.gruposPorColocar === 0) return { ok: false, motivo: 'sin-grupos' };
     this.formarGrupo(destino, tropaPrestada);
     return { ok: true };
+  }
+
+  private lanzarOleada(): void {
+    const tandas = this.definicion.oleadas[this.oleadasLanzadas] ?? [];
+    this.oleadasLanzadas++;
+    this.salidas = programar(tandas, this.ajustes.segundosHastaOleada, this.paso);
+    this.estado = 'en-curso';
   }
 
   private formarGrupo(puesto: number, { tipo, soldadosPorGrupo }: TropaPrestada): void {
@@ -261,6 +284,16 @@ export class Mision {
     return multiplicarCosto(gastado, this.catalogo.reglas.fraccionDevuelta);
   }
 
+  costoReparar({ tipo }: Productor): Partial<Recursos> {
+    const { fraccionReparacion } = this.catalogo.reglas;
+    const { costo } = this.catalogo.produccion[tipo];
+    return Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.ceil(n * fraccionReparacion)]));
+  }
+
+  cantidadPorOleada({ tipo, nivel }: Productor): number {
+    return this.catalogo.produccion[tipo].cantidadPorOleada?.[nivel - 1] ?? 0;
+  }
+
   cantidadPorEntrega({ tipo, nivel }: Productor): number {
     return this.catalogo.produccion[tipo].cantidadPorNivel[nivel - 1] ?? 0;
   }
@@ -279,9 +312,17 @@ export class Mision {
     return { ok: true };
   }
 
+  private reparar(productor: Productor): Respuesta {
+    if (!productor.danado) return { ok: false, motivo: 'lote-sano' };
+    const costo = this.costoReparar(productor);
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+    this.pagar(costo);
+    productor.danado = false;
+    return { ok: true };
+  }
+
   private reintegrar(edificio: Edificio): void {
-    const vuelve = this.devolucion(edificio);
-    for (const r of Object.keys(vuelve) as Recurso[]) this.recursos[r] += vuelve[r] ?? 0;
+    this.sumarRecursos(this.devolucion(edificio));
   }
 
   private mejorar(pabellon: Pabellon): Respuesta {
@@ -348,7 +389,7 @@ export class Mision {
   }
 
   avanzar(): EventoMision[] {
-    if (this.estado !== 'en-curso') return [];
+    if (this.estado !== 'en-curso' && this.estado !== 'entre-oleadas') return [];
     this.eventos = [];
     this.paso++;
 
@@ -360,21 +401,20 @@ export class Mision {
 
     this.moverEnemigos();
     this.sacarEnemigos();
-    this.entregar();
+    if (this.estado === 'en-curso') this.entregarPorTiempo();
     this.entrenar();
     this.asignarBloqueos();
     this.actuarTropas();
     this.atacarEnemigos();
     this.retirarBajas();
-    this.revisarFinal();
+    if (this.estado === 'en-curso') this.revisarOleada();
     return this.eventos;
   }
 
   private sacarEnemigos(): void {
     while (this.salidas[0] && this.salidas[0].paso <= this.paso) {
-      const { unidad, oleada } = this.salidas.shift()!;
-      if (oleada !== this.oleada) for (const p of this.productores) p.danado = false;
-      this.oleada = oleada;
+      const { unidad } = this.salidas.shift()!;
+      this.oleada = this.oleadasLanzadas;
       const tramo = this.recorrido.sortearTramo(this.definicion.ingreso, this.azar);
       if (!tramo) throw new Error(`Desde ${this.definicion.ingreso} no sale ningún tramo.`);
       const desplazamiento = this.sortearDesvio();
@@ -421,27 +461,25 @@ export class Mision {
         this.enemigos.splice(this.enemigos.indexOf(e), 1);
         this.filtrados++;
         this.eventos.push({ tipo: 'filtrado', id: e.id });
-        this.danarProductorAlAzar();
+        if (this.definicion.filtradosDanan) this.danarProductorAlAzar();
       }
     }
   }
 
-  private entregar(): void {
+  private entregarPorTiempo(): void {
     for (const productor of this.productores) {
       if (productor.danado) continue;
       productor.pasosParaEntregar--;
       if (productor.pasosParaEntregar > 0) continue;
       productor.pasosParaEntregar = enPasos(this.catalogo.reglas.segundosEntreEntregas);
-      const { recurso } = this.catalogo.produccion[productor.tipo];
-      const cantidad = this.cantidadPorEntrega(productor);
-      this.recursos[recurso] += cantidad;
-      this.eventos.push({
-        tipo: 'produccion',
-        lote: productor.lote,
-        recurso,
-        cantidad,
-      });
+      this.entregar(productor, this.cantidadPorEntrega(productor));
     }
+  }
+
+  private entregar({ lote, tipo }: Productor, cantidad: number): void {
+    const { recurso } = this.catalogo.produccion[tipo];
+    this.recursos[recurso] += cantidad;
+    this.eventos.push({ tipo: 'produccion', lote, recurso, cantidad });
   }
 
   private danarProductorAlAzar(): void {
@@ -596,11 +634,29 @@ export class Mision {
     }
   }
 
-  private revisarFinal(): void {
+  private revisarOleada(): void {
     if (this.filtrados > this.definicion.limiteFiltrados) this.estado = 'derrota';
-    else if (this.salidas.length === 0 && this.enemigos.length === 0) this.estado = 'victoria';
-    else return;
+    else if (this.salidas.length > 0 || this.enemigos.length > 0) return;
+    else if (this.oleadasLanzadas < this.definicion.oleadas.length) {
+      this.cerrarOleada();
+      return;
+    } else this.estado = 'victoria';
     this.eventos.push({ tipo: 'fin', estado: this.estado });
+  }
+
+  private cerrarOleada(): void {
+    this.estado = 'entre-oleadas';
+    const { ayudaVecinos: ayuda } = this.catalogo.reglas;
+    this.sumarRecursos(ayuda);
+    this.eventos.push({ tipo: 'oleada-superada', ayuda });
+    for (const productor of this.productores) {
+      const cantidad = this.cantidadPorOleada(productor);
+      if (!productor.danado && cantidad > 0) this.entregar(productor, cantidad);
+    }
+  }
+
+  private sumarRecursos(cuanto: Partial<Recursos>): void {
+    for (const r of Object.keys(cuanto) as Recurso[]) this.recursos[r] += cuanto[r] ?? 0;
   }
 
   private pagar(costo: Partial<Recursos>): void {
@@ -699,17 +755,12 @@ function acercar(tropa: Tropa, destino: Punto, velocidad: number): boolean {
   return parte === 1;
 }
 
-function programar({ oleadas }: DefMision, ajustes: Ajustes) {
-  const salidas: { paso: number; unidad: string; oleada: number }[] = [];
-  let segundo = ajustes.segundosHastaPrimeraOleada;
-  oleadas.forEach((tandas, i) => {
-    if (i > 0) segundo += ajustes.segundosEntreOleadas;
-    tandas.forEach(({ unidad, cantidad, segundosEntreUnidades }, t) => {
-      for (let n = 0; n < cantidad; n++) {
-        if (t > 0 || n > 0) segundo += segundosEntreUnidades;
-        salidas.push({ paso: enPasos(segundo), unidad, oleada: i + 1 });
-      }
-    });
-  });
-  return salidas;
+function programar(tandas: Oleada, espera: number, desdePaso: number): Salida[] {
+  let segundo = espera;
+  return tandas.flatMap(({ unidad, cantidad, segundosEntreUnidades }, t) =>
+    Array.from({ length: cantidad }, (_, n) => {
+      if (t > 0 || n > 0) segundo += segundosEntreUnidades;
+      return { paso: desdePaso + enPasos(segundo), unidad };
+    }),
+  );
 }

@@ -1,9 +1,8 @@
 import type { Ajustes, Oleada } from '../sim/mision';
 
 export const ajustes: Ajustes = {
-  segundosHastaPrimeraOleada: 15,
-  segundosEntreOleadas: 8,
-  recursos: { caudales: 300, madera: 160, armas: 120, vestuario: 100 },
+  segundosHastaOleada: 3,
+  recursos: { caudales: 0, madera: 160, armas: 60, vestuario: 0 },
 };
 
 export const PIES_BAJO_CAMINO = 24;

@@ -160,7 +160,7 @@ export class Senales {
   }
 }
 
-function dibujarMartillo(escena: Phaser.Scene, x: number, y: number): Phaser.GameObjects.Container {
+export function dibujarMartillo(escena: Phaser.Scene, x: number, y: number): Phaser.GameObjects.Container {
   const redondel = escena.add.circle(0, 0, 24, COLOR.papel).setStrokeStyle(3, COLOR.tinta);
   const mango = escena.add.rectangle(0, 5, 6, 26, 0x8a5a2b).setStrokeStyle(1.5, COLOR.tinta);
   const cabeza = escena.add.rectangle(0, -9, 24, 11, 0x6f7377).setStrokeStyle(2, COLOR.tinta);

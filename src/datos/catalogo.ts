@@ -22,22 +22,32 @@ export const catalogo: Catalogo = {
   },
   pabellones: {
     infanteria: {
-      costo: { caudales: 70, madera: 40 },
-      costoSoldado: { armas: 5, vestuario: 5 },
+      costo: { madera: 60 },
+      costoSoldado: { armas: 5 },
       dotacion: 4,
       segundosEntrenamiento: 3,
     },
     cazadores: {
-      costo: { caudales: 80, madera: 40 },
-      costoSoldado: { armas: 8, vestuario: 4 },
+      costo: { madera: 70 },
+      costoSoldado: { armas: 8 },
       dotacion: 3,
       segundosEntrenamiento: 4,
     },
   },
   produccion: {
     estancia: { costo: { caudales: 30, madera: 40 }, recurso: 'caudales', cantidadPorNivel: [10, 16, 24] },
-    aserradero: { costo: { caudales: 60 }, recurso: 'madera', cantidadPorNivel: [5, 8, 12] },
-    armeria: { costo: { caudales: 60, madera: 20 }, recurso: 'armas', cantidadPorNivel: [3, 5, 7] },
+    aserradero: {
+      costo: { madera: 30 },
+      recurso: 'madera',
+      cantidadPorNivel: [5, 8, 12],
+      cantidadPorOleada: [30, 48, 72],
+    },
+    armeria: {
+      costo: { madera: 40 },
+      recurso: 'armas',
+      cantidadPorNivel: [3, 5, 7],
+      cantidadPorOleada: [30, 50, 70],
+    },
     tienda: { costo: { caudales: 50, madera: 20 }, recurso: 'vestuario', cantidadPorNivel: [3, 5, 7] },
   },
   reglas: {
@@ -50,6 +60,8 @@ export const catalogo: Catalogo = {
     segundosEntreEntregas: 10,
     mejora: { vecesCosto: [1, 1.5], aumentoVida: 0.1, aumentoDano: 0.1, soldadosExtra: 1 },
     fraccionDevuelta: 0.5,
+    fraccionReparacion: 0.25,
+    ayudaVecinos: { madera: 20 },
     margenesCalle: { lado: 24, arriba: 40, abajo: 10 },
   },
 };

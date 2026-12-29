@@ -34,6 +34,7 @@ export interface DefProduccion {
   readonly costo: Partial<Recursos>;
   readonly recurso: Recurso;
   readonly cantidadPorNivel: readonly number[];
+  readonly cantidadPorOleada?: readonly number[];
 }
 
 export interface Reglas {
@@ -51,6 +52,8 @@ export interface Reglas {
     readonly soldadosExtra: number;
   };
   readonly fraccionDevuelta: number;
+  readonly fraccionReparacion: number;
+  readonly ayudaVecinos: Partial<Recursos>;
   readonly margenesCalle: { readonly lado: number; readonly arriba: number; readonly abajo: number };
 }
 

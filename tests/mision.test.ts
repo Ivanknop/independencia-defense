@@ -21,10 +21,17 @@ function defender(m: Mision, defensa: string): Mision {
   return m;
 }
 
+const sigue = (m: Mision) => m.estado === 'en-curso' || m.estado === 'entre-oleadas';
+
+function avanzar(m: Mision): EventoMision[] {
+  if (m.estado === 'entre-oleadas') m.ordenar({ tipo: 'seguir' });
+  return m.avanzar();
+}
+
 function terminar(m: Mision): EventoMision[] {
   const eventos: EventoMision[] = [];
-  for (let i = 0; i < 20 * 900 && m.estado === 'en-curso'; i++) eventos.push(...m.avanzar());
-  expect(m.estado).not.toBe('en-curso');
+  for (let i = 0; i < 20 * 900 && sigue(m); i++) eventos.push(...avanzar(m));
+  expect(sigue(m)).toBe(false);
   return eventos;
 }
 
@@ -63,10 +70,10 @@ describe('recorrido', () => {
 });
 
 describe('marcha', () => {
-  it('sale el primero tras la espera inicial y avanza a paso fijo', () => {
+  it('sale el primero tras la espera y avanza a paso fijo', () => {
     const m = crear();
-    while (m.enemigos.length === 0) m.avanzar();
-    expect(m.paso).toBe(ajustes.segundosHastaPrimeraOleada * 20);
+    while (m.enemigos.length === 0) avanzar(m);
+    expect(m.paso).toBe(ajustes.segundosHastaOleada * 20);
     const e = m.enemigos[0]!;
     const { x, y } = e;
     for (let i = 0; i < 20; i++) m.avanzar();
@@ -74,25 +81,40 @@ describe('marcha', () => {
     expect(e.y).toBeCloseTo(y);
   });
 
-  it('las oleadas salen completas y espaciadas', () => {
-    const m = crear({ oleadas: [oleada(2), oleada(1)] });
+  it('cada oleada sale completa y espera a que se toque Seguir', () => {
+    const m = crear({ limiteFiltrados: 1000, oleadas: [oleada(2), oleada(1)] });
+    correr(m, 60);
+    expect([m.estado, m.oleada, m.enemigos.length]).toEqual(['entre-oleadas', 0, 0]);
+
     const salidas: number[] = [];
-    let vistos = 0;
-    while (salidas.length < 3) {
-      m.avanzar();
-      const ultimo = Math.max(0, ...m.enemigos.map((e) => e.id));
-      for (; vistos < ultimo; vistos++) salidas.push(m.paso);
-    }
-    const inicio = ajustes.segundosHastaPrimeraOleada * 20;
-    expect(salidas).toEqual([inicio, inicio + 10, inicio + 10 + ajustes.segundosEntreOleadas * 20]);
-    expect(m.oleada).toBe(2);
+    const seguir = () => {
+      const desde = m.paso;
+      const vistos = new Set<number>();
+      expect(m.ordenar({ tipo: 'seguir' })).toEqual({ ok: true });
+      expect(m.ordenar({ tipo: 'seguir' })).toEqual({ ok: false, motivo: 'ya-empezo' });
+      while (m.estado === 'en-curso') {
+        m.avanzar();
+        for (const { id } of m.enemigos) {
+          if (!vistos.has(id)) salidas.push(m.paso - desde);
+          vistos.add(id);
+        }
+      }
+    };
+    const espera = ajustes.segundosHastaOleada * 20;
+    seguir();
+    expect(m.estado).toBe('entre-oleadas');
+    correr(m, 60);
+    expect([m.estado, m.oleada]).toEqual(['entre-oleadas', 1]);
+    seguir();
+    expect(salidas).toEqual([espera, espera + 10, espera]);
+    expect([m.estado, m.oleada]).toEqual(['victoria', 2]);
   });
 
   it('usa las cuatro rutas', () => {
     const m = crear({ limiteFiltrados: 1000 });
     const rutas = new Map<number, Set<string>>();
-    while (m.estado === 'en-curso') {
-      m.avanzar();
+    while (sigue(m)) {
+      avanzar(m);
       for (const e of m.enemigos) {
         if (!rutas.has(e.id)) rutas.set(e.id, new Set());
         rutas.get(e.id)!.add(e.tramo.hasta);
@@ -103,7 +125,7 @@ describe('marcha', () => {
 
   it('se aparta del camino 12 px como máximo', () => {
     const m = crear({ limiteFiltrados: 1000, oleadas: [oleada(200)] });
-    while (m.enemigos.length < 40) m.avanzar();
+    while (m.enemigos.length < 40) avanzar(m);
     const apartes = m.enemigos.map(({ desplazamiento: d }) => Math.hypot(d.x, d.y));
     expect(Math.max(...apartes)).toBeLessThanOrEqual(12);
     expect(Math.max(...apartes)).toBeGreaterThan(6);
@@ -113,11 +135,11 @@ describe('marcha', () => {
 describe('construcción', () => {
   it('cobra el pabellón y rechaza lo que no corresponde', () => {
     const m = defender(crear(), '1I');
-    expect(m.recursos).toMatchObject({ caudales: 230, madera: 120 });
+    expect(m.recursos).toMatchObject({ madera: 100 });
     const pedir = (puesto: number) => m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' });
     expect(pedir(0)).toEqual({ ok: false, motivo: 'puesto-ocupado' });
     expect(pedir(10)).toEqual({ ok: false, motivo: 'puesto-inexistente' });
-    defender(m, '2I 3I 4I');
+    defender(m, '2I');
     const antes = { ...m.recursos };
     expect(pedir(4)).toEqual({ ok: false, motivo: 'faltan-recursos' });
     expect(m.recursos).toEqual(antes);
@@ -127,7 +149,7 @@ describe('construcción', () => {
     const m = defender(crear(), '1I');
     correr(m, 14);
     expect(m.tropas).toHaveLength(4);
-    expect(m.recursos).toMatchObject({ armas: 100, vestuario: 80 });
+    expect(m.recursos).toMatchObject({ armas: 40 });
     m.tropas[0]!.vida = 0;
     expect(m.avanzar()).toContainEqual(expect.objectContaining({ tipo: 'baja', bando: 'propio' }));
     expect(m.tropas).toHaveLength(3);
@@ -145,7 +167,7 @@ describe('construcción', () => {
   it('las formaciones de puestos vecinos no se enciman', () => {
     for (const tipos of ['I', 'C', 'IC', 'CI']) {
       const defensa = incursion.puestos.map((_, i) => `${i + 1}${tipos[i % tipos.length]}`).join(' ');
-      const m = defender(crear({}, 1, { recursos: muchos, segundosHastaPrimeraOleada: 60 }), defensa);
+      const m = defender(crear({}, 1, { recursos: muchos }), defensa);
       correr(m, 40);
       for (const a of m.tropas) {
         for (const b of m.tropas) if (a.id < b.id) expect(distancia(a, b)).toBeGreaterThan(17.9);
@@ -156,7 +178,7 @@ describe('construcción', () => {
 
 describe('salida del pabellón', () => {
   it('sale por la puerta y pelea recién al llegar a su punto de reunión', () => {
-    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 0 }), '1I');
+    const m = defender(crear(), '1I');
     while (m.tropas.length === 0) m.avanzar();
     const t = m.tropas[0]!;
     const { puertaDesdePuesto: puerta } = catalogo.reglas;
@@ -169,7 +191,7 @@ describe('salida del pabellón', () => {
   });
 
   it('el reemplazo también sale por la puerta', () => {
-    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 60 }), '6C');
+    const m = defender(crear(), '6C');
     correr(m, 20);
     m.tropas[0]!.vida = 0;
     m.avanzar();
@@ -187,7 +209,7 @@ describe('salida del pabellón', () => {
   });
 
   it('los puestos 9 y 10 forman separados 24 px', () => {
-    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 60 }), '9I 10I');
+    const m = defender(crear(), '9I 10I');
     correr(m, 30);
     const centro = (puesto: number) => {
       const xs = m.tropas.filter((t) => t.puesto === puesto).map((t) => t.x);
@@ -202,19 +224,19 @@ describe('mejorar y vender', () => {
   const vender = (m: Mision, puesto: number) => m.ordenar({ tipo: 'vender', puesto });
 
   it('el nivel 2 cuesta lo mismo que construir; el 3, una vez y media; después no hay más', () => {
-    const m = defender(crear(), '1I');
+    const m = defender(crear({}, 1, { recursos: { ...muchos, madera: 300 } }), '1I');
     expect(mejorar(m, 0)).toEqual({ ok: true });
-    expect(m.recursos).toMatchObject({ caudales: 160, madera: 80 });
+    expect(m.recursos.madera).toBe(180);
     expect(mejorar(m, 0)).toEqual({ ok: true });
-    expect(m.recursos).toMatchObject({ caudales: 55, madera: 20 });
+    expect(m.recursos.madera).toBe(90);
     expect(mejorar(m, 0)).toEqual({ ok: false, motivo: 'nivel-maximo' });
     expect(mejorar(m, 1)).toEqual({ ok: false, motivo: 'puesto-vacio' });
   });
 
   it('sin recursos no mejora ni cobra', () => {
-    const m = defender(crear({}, 1, { recursos: { ...muchos, caudales: 100 } }), '1I');
+    const m = defender(crear({}, 1, { recursos: { ...muchos, madera: 100 } }), '1I');
     expect(mejorar(m, 0)).toEqual({ ok: false, motivo: 'faltan-recursos' });
-    expect(m.recursos.caudales).toBe(30);
+    expect(m.recursos.madera).toBe(40);
     expect(m.pabellones[0]!.nivel).toBe(1);
   });
 
@@ -222,7 +244,7 @@ describe('mejorar y vender', () => {
     ['infanteria', '1I', 4],
     ['cazadores', '1C', 3],
   ] as const)('cada nivel suma vida y un soldado: %s', (tipo, defensa, base) => {
-    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 200, recursos: muchos }), defensa);
+    const m = defender(crear({}, 1, { recursos: muchos }), defensa);
     correr(m, 30);
     const porNivel = (n: number) => catalogo.tropas[tipo].vida * (1 + (n - 1) * catalogo.reglas.mejora.aumentoVida);
     m.tropas[0]!.vida -= 10;
@@ -245,7 +267,7 @@ describe('mejorar y vender', () => {
       const m = defender(crear({ oleadas: [oleada(1)] }, 1, { recursos: muchos }), '1I 2I');
       for (const puesto of [0, 1]) for (let n = 1; n < nivel; n++) mejorar(m, puesto);
       for (;;) {
-        m.avanzar();
+        avanzar(m);
         const e = m.enemigos[0];
         if (e && e.vida < e.vidaMaxima) return e.vidaMaxima - e.vida;
       }
@@ -254,12 +276,12 @@ describe('mejorar y vender', () => {
   });
 
   it('vender devuelve la mitad de lo gastado, retira la tropa y libera el puesto', () => {
-    const m = defender(crear({}, 1, { segundosHastaPrimeraOleada: 200 }), '1I');
+    const m = defender(crear({}, 1, { recursos: { ...muchos, madera: 200 } }), '1I');
     mejorar(m, 0);
     correr(m, 20);
     const { armas } = m.recursos;
     expect(vender(m, 0)).toEqual({ ok: true });
-    expect(m.recursos).toMatchObject({ caudales: 160 + 70, madera: 80 + 40, armas });
+    expect(m.recursos).toMatchObject({ madera: 80 + 60, armas });
     expect([m.tropas.length, m.bajasPropias]).toEqual([0, 0]);
     expect(vender(m, 0)).toEqual({ ok: false, motivo: 'puesto-vacio' });
     defender(m, '1C');
@@ -267,7 +289,7 @@ describe('mejorar y vender', () => {
 
   it('al vender en pleno combate, los enemigos frenados siguen camino', () => {
     const m = defender(crear(), '1I 2I');
-    while (!m.enemigos.some((e) => e.frenadoPor !== null)) m.avanzar();
+    while (!m.enemigos.some((e) => e.frenadoPor !== null)) avanzar(m);
     vender(m, 0);
     vender(m, 1);
     expect(m.enemigos.every((e) => e.frenadoPor === null)).toBe(true);
@@ -279,47 +301,72 @@ describe('producción', () => {
   const producir = (m: Mision, lote: number, edificio: TipoProduccion) =>
     m.ordenar({ tipo: 'producir', lote, edificio });
 
+  const enCombate = (m: Mision) => {
+    expect(m.ordenar({ tipo: 'seguir' })).toEqual({ ok: true });
+    return m;
+  };
+  const entregas = (eventos: EventoMision[]) => eventos.filter((e) => e.tipo === 'produccion');
+
   it('cobra, permite repetir y rechaza lo que no corresponde', () => {
     const m = crear();
-    expect(producir(m, 0, 'estancia')).toEqual({ ok: true });
-    expect(m.recursos).toMatchObject({ caudales: 270, madera: 120 });
-    expect(producir(m, 1, 'estancia')).toEqual({ ok: true });
-    expect(producir(m, 1, 'tienda')).toEqual({ ok: false, motivo: 'lote-ocupado' });
-    expect(producir(m, 4, 'tienda')).toEqual({ ok: false, motivo: 'lote-inexistente' });
-    expect(producir(m, 2, 'estancia')).toEqual({ ok: true });
-    expect(producir(m, 3, 'estancia')).toEqual({ ok: true });
-    expect(m.recursos).toMatchObject({ caudales: 180, madera: 0 });
+    expect(producir(m, 0, 'aserradero')).toEqual({ ok: true });
+    expect(m.recursos.madera).toBe(130);
+    expect(producir(m, 1, 'aserradero')).toEqual({ ok: true });
+    expect(producir(m, 1, 'armeria')).toEqual({ ok: false, motivo: 'lote-ocupado' });
+    expect(producir(m, 4, 'armeria')).toEqual({ ok: false, motivo: 'lote-inexistente' });
+    expect(producir(m, 2, 'armeria')).toEqual({ ok: true });
+    expect(producir(m, 3, 'armeria')).toEqual({ ok: true });
+    expect(m.recursos.madera).toBe(20);
+    expect(producir(crear(), 0, 'estancia')).toEqual({ ok: false, motivo: 'no-disponible' });
   });
 
   it.each([
-    ['estancia', 'caudales', [10, 16, 24]],
     ['aserradero', 'madera', [5, 8, 12]],
     ['armeria', 'armas', [3, 5, 7]],
-    ['tienda', 'vestuario', [3, 5, 7]],
-  ] as const)('%s entrega %s cada 10 segundos, según su nivel', (edificio, recurso, porNivel) => {
-    const m = crear({}, 1, { segundosHastaPrimeraOleada: 200, recursos: muchos });
+  ] as const)('en combate, %s entrega %s cada 10 segundos, según su nivel', (edificio, recurso, porNivel) => {
+    const m = crear({}, 1, { segundosHastaOleada: 200, recursos: muchos });
     producir(m, 0, edificio);
+    enCombate(m);
     porNivel.forEach((cantidad, i) => {
-      if (i > 0)
-        expect(m.ordenar({ tipo: 'mejorar-lote', lote: 0 })).toEqual({
-          ok: true,
-        });
+      if (i > 0) expect(m.ordenar({ tipo: 'mejorar-lote', lote: 0 })).toEqual({ ok: true });
       const antes = m.recursos[recurso];
       const eventos: EventoMision[] = [];
       for (let paso = 0; paso < 20 * 30; paso++) eventos.push(...m.avanzar());
-      expect(eventos).toEqual(
-        [1, 2, 3].map(() => ({
-          tipo: 'produccion',
-          lote: 0,
-          recurso,
-          cantidad,
-        })),
-      );
+      expect(eventos).toEqual([1, 2, 3].map(() => ({ tipo: 'produccion', lote: 0, recurso, cantidad })));
       expect(m.recursos[recurso]).toBe(antes + cantidad * 3);
     });
-    expect(m.ordenar({ tipo: 'mejorar-lote', lote: 0 })).toEqual({
-      ok: false,
-      motivo: 'nivel-maximo',
+    expect(m.ordenar({ tipo: 'mejorar-lote', lote: 0 })).toEqual({ ok: false, motivo: 'nivel-maximo' });
+  });
+
+  it('en la pausa entre oleadas no entrega por tiempo, pero la tropa se repone', () => {
+    const m = defender(crear(), '1I');
+    producir(m, 0, 'aserradero');
+    const { madera } = m.recursos;
+    correr(m, 120);
+    expect(m.recursos.madera).toBe(madera);
+    expect(m.tropas).toHaveLength(4);
+  });
+
+  it.each([
+    ['aserradero', 'madera', [30, 48, 72]],
+    ['armeria', 'armas', [30, 50, 70]],
+  ] as const)('al terminar la oleada, %s entrega %s según su nivel y los vecinos dan madera', (edificio, recurso, porNivel) => {
+    porNivel.forEach((cantidad, i) => {
+      const m = crear({ oleadas: [oleada(1), oleada(1)], filtradosDanan: false }, 1, { recursos: muchos });
+      producir(m, 0, edificio);
+      for (let n = 0; n < i; n++) m.ordenar({ tipo: 'mejorar-lote', lote: 0 });
+      enCombate(m);
+      let ultimos: EventoMision[] = [];
+      let antes = { ...m.recursos };
+      while (m.estado === 'en-curso') {
+        antes = { ...m.recursos };
+        ultimos = m.avanzar();
+      }
+      expect(m.estado).toBe('entre-oleadas');
+      expect(ultimos).toContainEqual({ tipo: 'oleada-superada', ayuda: { madera: 20 } });
+      expect(ultimos.at(-1)).toEqual({ tipo: 'produccion', lote: 0, recurso, cantidad });
+      const ayuda = recurso === 'madera' ? 20 : 0;
+      expect(m.recursos[recurso] - antes[recurso]).toBe(cantidad + ayuda);
     });
   });
 
@@ -327,47 +374,59 @@ describe('producción', () => {
     const m = crear();
     producir(m, 0, 'aserradero');
     m.ordenar({ tipo: 'mejorar-lote', lote: 0 });
-    expect(m.recursos.caudales).toBe(180);
+    expect(m.recursos.madera).toBe(100);
     expect(m.ordenar({ tipo: 'vender-lote', lote: 0 })).toEqual({ ok: true });
-    expect(m.recursos.caudales).toBe(240);
-    expect(m.ordenar({ tipo: 'vender-lote', lote: 0 })).toEqual({
-      ok: false,
-      motivo: 'lote-vacio',
-    });
-    expect(producir(m, 0, 'tienda')).toEqual({ ok: true });
+    expect(m.recursos.madera).toBe(130);
+    expect(m.ordenar({ tipo: 'vender-lote', lote: 0 })).toEqual({ ok: false, motivo: 'lote-vacio' });
+    expect(producir(m, 0, 'armeria')).toEqual({ ok: true });
   });
 
-  it('un enemigo que pasa daña un edificio: no produce hasta la oleada siguiente', () => {
-    const m = crear({ oleadas: [oleada(1), oleada(1)] }, 1, {
-      segundosHastaPrimeraOleada: 0,
-      segundosEntreOleadas: 120,
-    });
-    producir(m, 0, 'estancia');
-    producir(m, 1, 'aserradero');
-    while (m.filtrados === 0) m.avanzar();
-    const danado = m.productores.find((p) => p.danado)!;
-    expect(m.productores.filter((p) => p.danado)).toHaveLength(1);
+  it.each([
+    ['aserradero', 8],
+    ['armeria', 10],
+  ] as const)('un enemigo que pasa daña un edificio: %s no produce hasta repararlo por %i de madera', (edificio, costo) => {
+    const m = crear({ limiteFiltrados: 1000, oleadas: [oleada(1), oleada(1)] });
+    const reparar = () => m.ordenar({ tipo: 'reparar-lote', lote: 0 });
+    producir(m, 0, edificio);
+    expect(reparar()).toEqual({ ok: false, motivo: 'lote-sano' });
+    enCombate(m);
+    let ultimos: EventoMision[] = [];
+    while (m.estado === 'en-curso') ultimos = m.avanzar();
+    expect(m.productores[0]!.danado).toBe(true);
+    expect(entregas(ultimos)).toEqual([]);
 
-    const entregas: number[] = [];
-    while (m.oleada === 1) for (const e of m.avanzar()) if (e.tipo === 'produccion') entregas.push(e.lote);
-    expect(entregas.length).toBeGreaterThan(2);
-    expect(entregas).not.toContain(danado.lote);
-    expect(danado.danado).toBe(false);
+    enCombate(m);
+    const danado: EventoMision[] = [];
+    for (let i = 0; i < 20 * 15; i++) danado.push(...m.avanzar());
+    expect(entregas(danado)).toEqual([]);
 
-    const despues: number[] = [];
-    for (let paso = 0; paso < 20 * 10; paso++) {
-      for (const e of m.avanzar()) if (e.tipo === 'produccion') despues.push(e.lote);
-    }
-    expect(despues).toContain(danado.lote);
+    const { madera } = m.recursos;
+    m.recursos.madera = costo - 1;
+    expect(reparar()).toEqual({ ok: false, motivo: 'faltan-recursos' });
+    m.recursos.madera = madera;
+    expect(reparar()).toEqual({ ok: true });
+    expect(m.recursos.madera).toBe(madera - costo);
+    const sano: EventoMision[] = [];
+    for (let i = 0; i < 20 * 10; i++) sano.push(...m.avanzar());
+    expect(entregas(sano)).toHaveLength(1);
+  });
+
+  it('donde los filtrados no dañan, los edificios siguen sanos', () => {
+    const m = crear({ oleadas: [oleada(4), oleada(1)], filtradosDanan: false });
+    producir(m, 0, 'aserradero');
+    enCombate(m);
+    while (m.estado === 'en-curso') m.avanzar();
+    expect(m.filtrados).toBe(4);
+    expect(m.productores[0]!.danado).toBe(false);
   });
 });
 
 describe('combate', () => {
   it('cada infante frena a uno solo y dentro de su calle', () => {
-    const m = defender(crear({ limiteFiltrados: 1000, oleadas: [oleada(40)] }), '1I 5I 9I');
+    const m = defender(crear({ limiteFiltrados: 1000, oleadas: [oleada(40)] }, 1806, { recursos: muchos }), '1I 5I 9I');
     let frenados = 0;
-    while (m.estado === 'en-curso') {
-      m.avanzar();
+    while (sigue(m)) {
+      avanzar(m);
       const frenan = m.tropas.filter((t) => t.frenaA !== null);
       expect(new Set(frenan.map((t) => t.frenaA)).size).toBe(frenan.length);
       for (const t of frenan) {
@@ -393,7 +452,7 @@ describe('combate', () => {
   });
 
   it('un enemigo muerto no cuenta como filtrado', () => {
-    const m = defender(crear({ oleadas: oleadasCortas }), '1I 2C 9I 10C');
+    const m = defender(crear({ oleadas: oleadasCortas }, 1806, { recursos: muchos }), '1I 2C 9I 10C');
     const eventos = terminar(m);
     expect(m.bajasEnemigas).toBeGreaterThan(0);
     expect(m.bajasEnemigas + m.filtrados).toBe(10);
@@ -417,8 +476,8 @@ describe('combate', () => {
       const m = defender(crear({ limiteFiltrados: 1000 }, 7, { recursos: muchos }), defensa);
       for (const { puesto } of m.pabellones) for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
       const afuera = new Set<string>();
-      while (m.estado === 'en-curso') {
-        m.avanzar();
+      while (sigue(m)) {
+        avanzar(m);
         for (const u of [...m.enemigos, ...m.tropas.filter((t) => t.formado)]) {
           for (const dx of [-14, 14]) {
             for (const dy of [-4.5, 4.5]) {
@@ -457,48 +516,50 @@ describe('final', () => {
 });
 
 describe('balance de la incursión', () => {
-  const victorias = (defensa: string) =>
-    [1, 2, 3, 4, 5].filter((s) => {
-      const m = defender(crear({}, s * 7919), defensa);
-      terminar(m);
-      return m.estado === 'victoria';
-    }).length;
+  const edificios: Record<string, TipoProduccion> = { A: 'aserradero', R: 'armeria' };
 
-  it.each(['', '3I 4I 6I 8I', '6I 8I 9I 10I', '1C 3C 4C', '6C 9C 10C', '9I 10C'])('se pierde con "%s"', (defensa) => {
-    expect(victorias(defensa)).toBeLessThanOrEqual(1);
-  });
-
-  it.each(['1I 2C 3I 4C', '1I 2C 9I 10C'])('se gana con "%s"', (defensa) => {
-    expect(victorias(defensa)).toBeGreaterThanOrEqual(3);
-  });
-
-  it('con producción también se gana', () => {
-    const plan = ['estancia', '1I', '9I', '10C', 'aserradero', '2C'];
-    const gano = [1, 2, 3, 4, 5].filter((s) => {
-      const m = crear({}, s * 7919);
-      const pendientes = [...plan];
-      while (m.estado === 'en-curso') {
-        const p = pendientes[0];
-        if (p === 'estancia' || p === 'aserradero') {
-          if (m.ordenar({ tipo: 'producir', lote: m.productores.length, edificio: p }).ok) pendientes.shift();
-        } else if (p) {
-          const pabellon = p.endsWith('I') ? 'infanteria' : 'cazadores';
-          if (m.ordenar({ tipo: 'construir', puesto: parseInt(p) - 1, pabellon }).ok) pendientes.shift();
-        }
-        m.avanzar();
+  function jugar(m: Mision, plan: string): boolean {
+    const pendientes = plan.split(' ').filter(Boolean);
+    while (sigue(m)) {
+      for (const { danado, lote } of m.productores) if (danado) m.ordenar({ tipo: 'reparar-lote', lote });
+      while (pendientes[0]) {
+        const [pedido] = pendientes;
+        const edificio = edificios[pedido];
+        const orden = edificio
+          ? ({ tipo: 'producir', lote: m.productores.length, edificio } as const)
+          : ({
+              tipo: 'construir',
+              puesto: parseInt(pedido) - 1,
+              pabellon: pedido.endsWith('I') ? 'infanteria' : 'cazadores',
+            } as const);
+        if (!m.ordenar(orden).ok) break;
+        pendientes.shift();
       }
-      return m.estado === 'victoria';
-    });
-    expect(gano.length).toBeGreaterThanOrEqual(3);
+      if (m.estado === 'entre-oleadas') {
+        correr(m, 30);
+        m.ordenar({ tipo: 'seguir' });
+      }
+      m.avanzar();
+    }
+    return m.estado === 'victoria';
+  }
+  const victorias = (plan: string) => [1, 2, 3, 4, 5].filter((s) => jugar(crear({}, s * 7919), plan)).length;
+
+  it.each(['', '9I 10C 1I 2C 6I 8I'])('sin producir se pierde con "%s"', (plan) => {
+    expect(victorias(plan)).toBe(0);
+  });
+
+  it('con aserradero y armería se gana', () => {
+    expect(victorias('A R 9I 10C 1I 2C 6I 8I 3C')).toBe(5);
   });
 });
 
 describe('determinismo', () => {
   const partida = (semilla: number) => {
-    const m = defender(crear({}, semilla), '1I 2C 9I 10C');
+    const m = defender(crear({}, semilla, { recursos: muchos }), '1I 2C 9I 10C');
     const pasos: unknown[] = [];
     for (let i = 0; i < 1600; i++) {
-      pasos.push(m.avanzar(), [...m.enemigos, ...m.tropas].map((u) => [u.id, u.x, u.y, u.vida]));
+      pasos.push(avanzar(m), [...m.enemigos, ...m.tropas].map((u) => [u.id, u.x, u.y, u.vida]));
     }
     return JSON.stringify(pasos);
   };

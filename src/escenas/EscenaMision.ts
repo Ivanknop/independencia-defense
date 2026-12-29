@@ -32,6 +32,7 @@ import { crearDepuracion } from './depuracion';
 import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
+import { dibujarMartillo } from './senales';
 import { cargarSprites, usarFiltroPixelArt, vistaHacia } from './sprites';
 
 type Dibujo = Caminante['dibujo'];
@@ -59,7 +60,6 @@ const TECHO_MENU = 97;
 const PISO_MENU = 652;
 const SUBIDA_AVISO_PRODUCCION = 40;
 const SEGUNDOS_ENTRE_ENTREGAS = catalogo.reglas.segundosEntreEntregas;
-const RECURSOS: readonly Recurso[] = ['caudales', 'madera', 'armas', 'vestuario'];
 
 export class EscenaMision extends Phaser.Scene {
   private nivel!: Nivel;
@@ -139,7 +139,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   override update(ahora: number, delta: number): void {
-    const enMarcha = !this.pausada && this.mision.estado === 'en-curso';
+    const enMarcha = !this.pausada && this.corre();
     if (enMarcha) {
       this.acumulado += Math.min(delta, DELTA_MAXIMO) * this.velocidad;
       while (this.acumulado >= MS_POR_PASO) {
@@ -162,6 +162,10 @@ export class EscenaMision extends Phaser.Scene {
     this.actualizarTextos(delta);
   }
 
+  private corre(): boolean {
+    return this.mision.estado === 'en-curso' || this.mision.estado === 'entre-oleadas';
+  }
+
   private atender(evento: EventoMision): void {
     if (evento.tipo === 'disparo') {
       this.disparos.push({ desde: evento.desde, hasta: evento.hasta, resta: DURACION_DISPARO });
@@ -169,6 +173,10 @@ export class EscenaMision extends Phaser.Scene {
     }
     if (evento.tipo === 'produccion') {
       this.anunciarProduccion(evento.lote, evento.recurso, evento.cantidad);
+    } else if (evento.tipo === 'oleada-superada') {
+      this.avisar(textos.entreOleadas.ayuda(evento.ayuda));
+      for (const r of Object.keys(evento.ayuda) as Recurso[]) this.barra.latir(r);
+      this.mostrarEspera();
     } else if (evento.tipo === 'fin') {
       this.terminar();
     } else {
@@ -187,7 +195,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private crearInterfaz(): void {
-    this.barra = new BarraRecursos(this, (nombre) => this.avisar(nombre), !this.nivel.tropaPrestada);
+    this.barra = new BarraRecursos(this, (nombre) => this.avisar(nombre), this.nivel.recursos);
     this.mensaje = new Mensaje(this);
     const profundidad = PROFUNDIDAD.barra;
     this.botonVelocidad = crearBotonColonial(this, {
@@ -207,7 +215,10 @@ export class EscenaMision extends Phaser.Scene {
       y: 51,
       texto: textos.pausa,
       profundidad,
-      alTocar: () => this.alternarPausa(),
+      alTocar: () => {
+        if (this.mision.estado === 'entre-oleadas') this.seguir();
+        else this.alternarPausa();
+      },
     });
     this.botonSalir = crearBotonColonial(this, {
       ...BOTON_SALIR,
@@ -215,7 +226,20 @@ export class EscenaMision extends Phaser.Scene {
       profundidad,
       alTocar: () => this.scene.start('inicio'),
     });
-    this.botonSalir.mostrar(false);
+    this.mostrarEspera();
+  }
+
+  private mostrarEspera(): void {
+    const espera = this.mision.estado === 'entre-oleadas';
+    this.botonPausa.cambiarTexto(espera ? textos.seguir : textos.pausa);
+    this.botonSalir.mostrar(espera);
+  }
+
+  private seguir(): void {
+    this.cumplir({ tipo: 'seguir' }, () => {
+      this.aviso.resta = 0;
+      this.mostrarEspera();
+    });
   }
 
   private crearPreparacion(): void {
@@ -348,9 +372,15 @@ export class EscenaMision extends Phaser.Scene {
     const estado = () =>
       productor.danado
         ? textos.danado
-        : textos.rinde(textos.produccion[tipo], mision.cantidadPorEntrega(productor), SEGUNDOS_ENTRE_ENTREGAS);
+        : textos.rinde(
+            mision.cantidadPorEntrega(productor),
+            SEGUNDOS_ENTRE_ENTREGAS,
+            mision.cantidadPorOleada(productor),
+          );
     this.abrirMenu(lote, estado, [
-      this.accionMejorar(productor, { tipo: 'mejorar-lote', lote: numero }),
+      productor.danado
+        ? this.accionReparar(productor)
+        : this.accionMejorar(productor, { tipo: 'mejorar-lote', lote: numero }),
       this.accionVender(productor, { tipo: 'vender-lote', lote: numero }, () => lote.vaciar()),
       {
         dibujar: (c) => this.dibujarRinde(c, catalogo.produccion[tipo].recurso, mision.cantidadPorEntrega(productor)),
@@ -378,10 +408,22 @@ export class EscenaMision extends Phaser.Scene {
     };
   }
 
+  private accionReparar(productor: Productor): Accion {
+    const costo = this.mision.costoReparar(productor);
+    const disponible = () => alcanza(this.mision.recursos, costo);
+    return {
+      dibujar: ({ x, y }) => [dibujarMartillo(this, x, y)],
+      etiqueta: () => textos.reparar,
+      mensajeAlTocar: () => (disponible() ? textos.repara(costo) : textos.noAlcanza(costo)),
+      disponible,
+      orden: { tipo: 'reparar-lote', lote: productor.lote },
+    };
+  }
+
   private accionVender(edificio: Pabellon | Productor, orden: Orden, alCumplir: () => void): Accion {
     const vuelve = () => this.mision.devolucion(edificio);
     return {
-      dibujar: (c) => this.dibujarRinde(c, 'caudales', vuelve().caudales ?? 0),
+      dibujar: (c) => this.dibujarRinde(c, 'madera', vuelve().madera ?? 0),
       etiqueta: () => textos.vender,
       mensajeAlTocar: () => textos.devuelve(vuelve()),
       disponible: () => true,
@@ -391,7 +433,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private tocarRetaguardia(numero: number): void {
-    if (this.mision.estado !== 'en-curso') return;
+    if (!this.corre()) return;
     const lote = this.retaguardia[numero]!;
     const productor = this.mision.productores.find((p) => p.lote === numero);
     if (productor) {
@@ -405,14 +447,17 @@ export class EscenaMision extends Phaser.Scene {
       textoConfirmar: textos.confirmar,
       recursos: () => this.mision.recursos,
       fichas: this.nivel.produccion.map((tipo) => {
-        const { costo, recurso, cantidadPorNivel } = catalogo.produccion[tipo];
+        const { costo, recurso, cantidadPorNivel, cantidadPorOleada } = catalogo.produccion[tipo];
         return {
           valor: tipo,
           nombre: textos.produccion[tipo],
           imagen: claveEdificio(tipo),
           costo,
           recurso,
-          rinde: textos.cadaCuanto(cantidadPorNivel[0] ?? 0, SEGUNDOS_ENTRE_ENTREGAS),
+          rinde: [
+            textos.cadaCuanto(cantidadPorNivel[0] ?? 0, SEGUNDOS_ENTRE_ENTREGAS),
+            textos.porOleada(cantidadPorOleada?.[0] ?? 0),
+          ],
         };
       }),
       alConfirmar: (tipo) =>
@@ -460,7 +505,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private abrirMenu(lote: Lote, ayuda: () => string, acciones: readonly Accion[]): void {
-    if (this.mision.estado !== 'en-curso') return;
+    if (!this.corre()) return;
     const circular = new MenuCircular<Accion>(this, {
       centro: lote.centro,
       techo: TECHO_MENU,
@@ -622,8 +667,10 @@ export class EscenaMision extends Phaser.Scene {
   private actualizarTextos(delta: number): void {
     const { mision, barra } = this;
     barra.mostrar('filtrados', textos.mision.filtrados(mision.filtrados, this.nivel.limiteFiltrados));
-    for (const r of RECURSOS) barra.mostrar(r, String(mision.recursos[r]));
-    barra.mostrar('oleada', textos.mision.oleada(mision.oleada, mision.definicion.oleadas.length));
+    for (const r of this.nivel.recursos) barra.mostrar(r, String(mision.recursos[r]));
+    const { oleada, oleadaConNombre } = textos.mision;
+    const textoOleada = this.nivel.recursos.length > 0 ? oleadaConNombre : oleada;
+    barra.mostrar('oleada', textoOleada(mision.oleada, mision.definicion.oleadas.length));
 
     for (const pabellon of mision.pabellones) {
       const { puesto } = pabellon;
@@ -639,9 +686,10 @@ export class EscenaMision extends Phaser.Scene {
     else if (this.aviso.resta > 0) texto = this.aviso.texto;
     else if (this.pausada) texto = this.nivel.tropaPrestada ? textos.prestada.enPausa : textos.enPausa;
     else if (mision.estado === 'preparacion') texto = this.ayudaPreparacion();
-    else if (mision.oleada === 0) {
-      const segundos = Math.ceil(mision.segundosParaEmpezar);
-      texto = this.nivel.tropaPrestada ? textos.prestada.llegan(segundos) : textos.ayudaInicial(segundos);
+    else if (mision.estado === 'entre-oleadas') {
+      texto = mision.oleada === 0 ? textos.entreOleadas.primera : textos.entreOleadas.superada;
+    } else if (mision.segundosHastaOleada > 0) {
+      texto = textos.entreOleadas.llegan(Math.ceil(mision.segundosHastaOleada));
     }
     this.mensaje.mostrar(texto);
   }

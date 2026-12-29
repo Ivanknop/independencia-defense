@@ -66,9 +66,9 @@ export const quilmes: Nivel = {
       { unidad: 'linea_britanica', cantidad: 12, segundosEntreUnidades: 1 },
     ],
   ],
+  recursos: [],
   ajustes: {
-    segundosHastaPrimeraOleada: 3,
-    segundosEntreOleadas: 0,
+    segundosHastaOleada: 3,
     recursos: { caudales: 0, madera: 0, armas: 0, vestuario: 0 },
   },
 };
