@@ -56,6 +56,7 @@ export interface Reglas {
   readonly desvioMaximo: number;
   readonly separacionInfantes: Punto;
   readonly alcancePersecucion: number;
+  readonly vecesRitmoPropio: number;
   readonly radioAnclaPorNivel: readonly number[];
   readonly separacionFormaciones: number;
   readonly puertaDesdePuesto: Punto;
