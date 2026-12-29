@@ -34,7 +34,7 @@ describe('mision incursion', () => {
   });
 
   it('trae enemigos suficientes para poder perder', () => {
-    const total = m.oleadas.reduce((suma, o) => suma + o.cantidad, 0);
+    const total = m.oleadas.flat().reduce((suma, o) => suma + o.cantidad, 0);
     expect(total).toBeGreaterThan(m.limiteFiltrados);
   });
 });

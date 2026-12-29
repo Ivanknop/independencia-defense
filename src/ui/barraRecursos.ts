@@ -6,21 +6,59 @@ import { letra, PAPEL, PROFUNDIDAD, TACTIL, TAMANO } from './estilo';
 export type Dato = 'filtrados' | Recurso | 'oleada';
 
 const ICONO = 32;
-const BORDE_IZQUIERDO_ICONOS: readonly (readonly [Dato, number])[] = [
-  ['filtrados', 30],
-  ['caudales', 196],
-  ['madera', 336],
-  ['armas', 476],
-  ['vestuario', 616],
-  ['oleada', 772],
-];
-const FIN_BARRA = 1024;
+type BordesIzquierdos = readonly (readonly [Dato, number])[];
+
+interface Formato {
+  readonly imagen: string;
+  readonly iconos: BordesIzquierdos;
+  readonly fin: number;
+  readonly recorte?: { readonly punta: number };
+}
+
+const COMPLETA: Formato = {
+  imagen: 'barra-recursos',
+  iconos: [
+    ['filtrados', 30],
+    ['caudales', 196],
+    ['madera', 336],
+    ['armas', 476],
+    ['vestuario', 616],
+    ['oleada', 772],
+  ],
+  fin: 1024,
+};
+const DOS_RECURSOS: Formato = {
+  imagen: 'barra-corta',
+  iconos: [
+    ['filtrados', 30],
+    ['madera', 200],
+    ['armas', 330],
+    ['oleada', 452],
+  ],
+  fin: 664,
+};
+const SIN_RECURSOS: Formato = {
+  imagen: 'barra-recursos',
+  iconos: [
+    ['filtrados', 30],
+    ['oleada', 196],
+  ],
+  fin: 350,
+  recorte: { punta: 60 },
+};
+
+const elegirFormato = (recursos: readonly Recurso[]): Formato =>
+  [SIN_RECURSOS, DOS_RECURSOS].find(({ iconos }) => {
+    const mostrados = iconos.map(([dato]) => dato);
+    return mostrados.length === recursos.length + 2 && recursos.every((r) => mostrados.includes(r));
+  }) ?? COMPLETA;
+
 const MARGEN = 14;
 
 export const claveIcono = (dato: Dato) => `icono-${dato}`;
 
 export function cargarBarraRecursos(escena: Phaser.Scene): void {
-  for (const nombre of ['barra-recursos', ...BORDE_IZQUIERDO_ICONOS.map(([dato]) => claveIcono(dato))]) {
+  for (const nombre of ['barra-recursos', 'barra-corta', ...COMPLETA.iconos.map(([dato]) => claveIcono(dato))]) {
     if (!escena.textures.exists(nombre)) escena.load.image(nombre, `assets/ui/${nombre}.png`);
   }
 }
@@ -32,10 +70,22 @@ export class BarraRecursos {
   constructor(
     private readonly escena: Phaser.Scene,
     alTocar: (nombre: string) => void,
+    recursos: readonly Recurso[],
   ) {
     const profundidad = PROFUNDIDAD.barra;
-    escena.add.image(6, 5, 'barra-recursos').setOrigin(0).setDepth(profundidad);
-    BORDE_IZQUIERDO_ICONOS.forEach(([dato, x], i) => {
+    const { imagen, iconos: datos, fin: finBarra, recorte } = elegirFormato(recursos);
+    const fondo = escena.add.image(6, 5, imagen).setOrigin(0).setDepth(profundidad);
+    if (recorte) {
+      const { width, height } = fondo;
+      const { punta } = recorte;
+      fondo.setCrop(0, 0, finBarra - punta, height);
+      escena.add
+        .image(6 + finBarra - width, 5, imagen)
+        .setOrigin(0)
+        .setDepth(profundidad)
+        .setCrop(width - punta, 0, punta, height);
+    }
+    datos.forEach(([dato, x], i) => {
       const centro = { x: x + ICONO / 2, y: 20 + ICONO / 2 };
       this.iconos.set(dato, escena.add.image(centro.x, centro.y, claveIcono(dato)).setDepth(profundidad));
       const numero = escena.add
@@ -44,7 +94,7 @@ export class BarraRecursos {
         .setDepth(profundidad);
       this.numeros.set(dato, numero);
 
-      const fin = (BORDE_IZQUIERDO_ICONOS[i + 1]?.[1] ?? FIN_BARRA) - MARGEN;
+      const fin = (datos[i + 1]?.[1] ?? finBarra) - MARGEN;
       escena.add
         .zone(x - MARGEN, 0, fin - x + MARGEN, TACTIL)
         .setOrigin(0)

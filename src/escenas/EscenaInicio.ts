@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
 import { textos } from '../datos/textos/es';
+import { opciones } from './opciones';
+import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR_PORTADA, letra, PESO, TAMANO } from '../ui/estilo';
 import { abrirRecuadro } from '../ui/recuadro';
@@ -56,7 +58,7 @@ export class EscenaInicio extends Phaser.Scene {
         y: 654,
         texto: textos.jugar,
         profundidad: 1,
-        alTocar: () => this.scene.start('mision'),
+        alTocar: () => this.scene.start('mision', { nivel: opciones.nivel }),
       }),
       crearBotonColonial(this, {
         tipo: 'secundario',
@@ -105,7 +107,7 @@ export class EscenaInicio extends Phaser.Scene {
 
   private abrirOpciones(): void {
     const { dataset } = this.game.canvas;
-    const { musica, efectos, titulo, aviso, cerrar } = textos.opciones;
+    const { musica, efectos, lluvia, titulo, aviso, cerrar } = textos.opciones;
     const alternar = (clave: 'musica' | 'efectos', etiqueta: (si: boolean) => string) => ({
       tipo: 'secundario' as const,
       texto: etiqueta(this.sonido[clave]),
@@ -114,6 +116,14 @@ export class EscenaInicio extends Phaser.Scene {
         boton.cambiarTexto(etiqueta(this.sonido[clave]));
       },
     });
+    const alternarLluvia = {
+      tipo: 'secundario' as const,
+      texto: lluvia(preferencias.lluvia),
+      alTocar: (boton: BotonColonial) => {
+        preferencias.lluvia = !preferencias.lluvia;
+        boton.cambiarTexto(lluvia(preferencias.lluvia));
+      },
+    };
     const alCerrar = () => {
       cerrarRecuadro();
       dataset.estado = 'inicio';
@@ -123,7 +133,7 @@ export class EscenaInicio extends Phaser.Scene {
       detalle: aviso,
       filas: [
         [alternar('musica', musica), alternar('efectos', efectos)],
-        [{ tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
+        [alternarLluvia, { tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
       ],
       alCerrar,
     });

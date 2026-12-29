@@ -61,6 +61,10 @@ export class Lote {
     this.imagen = this.activar(imagen.setDepth(PROFUNDIDAD.puestos));
   }
 
+  atenuar(si: boolean): void {
+    this.imagen.setAlpha(si ? 0.4 : 1);
+  }
+
   construir(tipo: TipoEdificio): void {
     this.limpiar();
     const { x, y } = this.centro;

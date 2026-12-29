@@ -3,26 +3,41 @@ export interface Punto {
   readonly y: number;
 }
 
-export type TipoTropa = 'infanteria' | 'cazadores';
+export type TipoEntrenable = 'milicianos' | 'patricios';
+export type TipoTropa = 'miliciano' | 'patricio';
 export type TipoProduccion = 'estancia' | 'aserradero' | 'armeria' | 'tienda';
 export type Recurso = 'caudales' | 'madera' | 'armas' | 'vestuario';
 export type Recursos = Record<Recurso, number>;
 
+export type Arma = 'lanza' | 'fusil';
+
+export interface DefArma {
+  readonly alcance: number;
+  readonly disparo: {
+    readonly alcance: number;
+    readonly segundosApuntar: number;
+    readonly segundosRecarga: number;
+    readonly vecesDano: number;
+  } | null;
+}
+
 interface DefCombatiente {
+  readonly arma: Arma;
   readonly vida: number;
   readonly dano: number;
   readonly segundosEntreAtaques: number;
-  readonly alcance: number;
   readonly velocidad: number;
 }
 
 export interface DefTropa extends DefCombatiente {
-  readonly radioBloqueo: number | null;
+  readonly radioBloqueo: number;
 }
 
 export type DefEnemigo = DefCombatiente;
 
 export interface DefPabellon {
+  readonly tropa: TipoTropa;
+  readonly conversion?: { readonly a: TipoEntrenable; readonly costo: Partial<Recursos> };
   readonly costo: Partial<Recursos>;
   readonly costoSoldado: Partial<Recursos>;
   readonly dotacion: number;
@@ -33,13 +48,15 @@ export interface DefProduccion {
   readonly costo: Partial<Recursos>;
   readonly recurso: Recurso;
   readonly cantidadPorNivel: readonly number[];
+  readonly cantidadPorOleada?: readonly number[];
 }
 
 export interface Reglas {
   readonly variacionDano: number;
   readonly desvioMaximo: number;
   readonly separacionInfantes: Punto;
-  readonly separacionCazadores: number;
+  readonly alcancePersecucion: number;
+  readonly radioAnclaPorNivel: readonly number[];
   readonly separacionFormaciones: number;
   readonly puertaDesdePuesto: Punto;
   readonly segundosEntreEntregas: number;
@@ -50,13 +67,16 @@ export interface Reglas {
     readonly soldadosExtra: number;
   };
   readonly fraccionDevuelta: number;
-  readonly margenesCalle: { readonly lado: number; readonly arriba: number; readonly abajo: number };
+  readonly fraccionReparacion: number;
+  readonly ayudaVecinos: Partial<Recursos>;
+  readonly desvioMaximoAbajo: number;
 }
 
 export interface Catalogo {
+  readonly armas: Readonly<Record<Arma, DefArma>>;
   readonly tropas: Readonly<Record<TipoTropa, DefTropa>>;
   readonly enemigos: Readonly<Record<string, DefEnemigo>>;
-  readonly pabellones: Readonly<Record<TipoTropa, DefPabellon>>;
+  readonly pabellones: Readonly<Record<TipoEntrenable, DefPabellon>>;
   readonly produccion: Readonly<Record<TipoProduccion, DefProduccion>>;
   readonly reglas: Reglas;
 }

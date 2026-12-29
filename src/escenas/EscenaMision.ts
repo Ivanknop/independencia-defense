@@ -1,13 +1,14 @@
 import * as Phaser from 'phaser';
-import { ajustes, oleadasCortas, PIES_BAJO_CAMINO } from '../datos/ajustes';
-import { incursion } from '../datos/batallas/incursion';
+import { oleadasCortas, PIES_BAJO_CAMINO } from '../datos/ajustes';
+import type { Nivel } from '../datos/batallas/nivel';
+import { buscarNivel } from '../datos/batallas/niveles';
 import { catalogo } from '../datos/catalogo';
 import { RECORTE_CANON } from '../datos/edificios';
+import { EFECTOS } from '../datos/efectos';
 import { textos } from '../datos/textos/es';
 import {
   alcanza,
   Mision,
-  PASOS_POR_SEGUNDO,
   type Enemigo,
   type EventoMision,
   type Orden,
@@ -15,20 +16,30 @@ import {
   type Productor,
   type Tropa,
 } from '../sim/mision';
-import type { Punto, Recurso, Recursos, TipoProduccion, TipoTropa } from '../sim/tipos';
+import type { Punto, Recurso, Recursos, TipoProduccion } from '../sim/tipos';
 import { BarraRecursos, cargarBarraRecursos, claveIcono } from '../ui/barraRecursos';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
-import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TAMANO, TINTA } from '../ui/estilo';
+import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '../ui/estilo';
 import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
+import { cargarAncla, dibujarAncla, MoverTropa } from '../ui/moverTropa';
 import { PanelConstruccion } from '../ui/panelConstruccion';
+import { cargarCartas, CartasTutorial } from '../ui/carta';
+import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
+import { progreso } from '../registro/progreso';
+import { Ambiente } from './ambiente';
+import { Cadencia } from './cadencia';
 import { Caminante } from './caminante';
+import { Curvas } from './curvas';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
-import { dibujarSombra, dibujarVida } from './figuras';
+import { EfectosCombate } from './efectosCombate';
+import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
+import { QuemaDelPuente } from './quemaDelPuente';
+import { dibujarMartillo } from './senales';
 import { cargarSprites, usarFiltroPixelArt, vistaHacia } from './sprites';
 
 type Dibujo = Caminante['dibujo'];
@@ -42,35 +53,41 @@ interface Accion {
   readonly disponible: () => boolean;
   readonly orden?: Orden;
   readonly alCumplir?: () => void;
+  readonly alTocar?: () => void;
 }
 
-const MS_POR_PASO = 1000 / PASOS_POR_SEGUNDO;
-const DELTA_MAXIMO = 250;
 const DURACION_DESVANECIDO = 600;
-const DURACION_DISPARO = 120;
 const DURACION_FUNDIDO_PUERTA = 300;
+const PX_FUNDIDO_ENEMIGO = 20;
+const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
 const DURACION_AVISO = 4000;
+const PLACA_PREVIA = 'placa-previa';
 const TECHO_MENU = 97;
 const PISO_MENU = 652;
 const SUBIDA_AVISO_PRODUCCION = 40;
 const SEGUNDOS_ENTRE_ENTREGAS = catalogo.reglas.segundosEntreEntregas;
-const RECURSOS: readonly Recurso[] = ['caudales', 'madera', 'armas', 'vestuario'];
-const TROPAS: readonly TipoTropa[] = ['infanteria', 'cazadores'];
-const PRODUCCION: readonly TipoProduccion[] = ['estancia', 'aserradero', 'armeria', 'tienda'];
 
 export class EscenaMision extends Phaser.Scene {
+  private nivel!: Nivel;
   private mision!: Mision;
-  private acumulado = 0;
+  private grupoElegido: number | null = null;
+  private cadencia!: Cadencia;
+  private reloj = 0;
+  private pasoDeCurva = 0;
   private velocidad = 1;
   private pausada = false;
   private soldados = new Map<number, Caminante>();
   private desvanecidos: { dibujo: Dibujo; resta: number }[] = [];
-  private disparos: { desde: Punto; hasta: Punto; resta: number }[] = [];
+  private efectos!: EfectosCombate;
+  private desvios = new Map<number, Punto>();
+  private ambiente!: Ambiente;
+  private curvas!: Curvas;
   private sombras!: Phaser.GameObjects.Graphics;
   private marcas!: Phaser.GameObjects.Graphics;
   private puestos: Lote[] = [];
   private retaguardia: Lote[] = [];
   private producciones = 0;
+  private disparos = 0;
   private barra!: BarraRecursos;
   private mensaje!: Mensaje;
   private aviso = { texto: '', resta: 0 };
@@ -82,98 +99,187 @@ export class EscenaMision extends Phaser.Scene {
   private botonVelocidad!: BotonColonial;
   private botonPausa!: BotonColonial;
   private botonSalir!: BotonColonial;
+  private botonEmpezar: BotonColonial | null = null;
+  private cartas!: CartasTutorial;
+  private yaChocaron = false;
+  private yaPasoUno = false;
+  private quema: QuemaDelPuente | null = null;
 
   constructor() {
     super('mision');
   }
 
-  init(): void {
-    const oleadas = opciones.oleadasCortas ? oleadasCortas : incursion.oleadas;
-    this.mision = new Mision({ ...incursion, oleadas }, catalogo, ajustes, opciones.semilla ?? Date.now());
-    this.acumulado = 0;
+  init({ nivel }: { nivel: Nivel }): void {
+    this.nivel = nivel;
+    const oleadas = opciones.oleadasCortas ? oleadasCortas : nivel.oleadas;
+    this.mision = new Mision({ ...nivel, oleadas }, catalogo, nivel.ajustes, opciones.semilla ?? Date.now());
+    this.curvas = new Curvas(nivel);
+    this.grupoElegido = null;
+    this.botonEmpezar = null;
+    this.quema = null;
+    this.cadencia = new Cadencia();
+    this.reloj = 0;
+    this.yaChocaron = false;
+    this.yaPasoUno = false;
     this.velocidad = 1;
     this.pausada = false;
     this.soldados = new Map();
     this.desvanecidos = [];
-    this.disparos = [];
+    this.desvios = new Map();
     this.aviso = { texto: '', resta: 0 };
     this.menu = null;
     this.vuelos = new Set();
     this.producciones = 0;
+    this.disparos = 0;
+    delete this.game.canvas.dataset.disparos;
+    delete this.game.canvas.dataset.placa;
     delete this.game.canvas.dataset.produjo;
+    delete this.game.canvas.dataset.resultado;
   }
 
   preload(): void {
-    const decoradoEnMemoria = this.textures.exists('incursion-fondo');
-    if (!decoradoEnMemoria) cargarDecorado(this);
+    cargarDecorado(this, this.nivel);
     cargarSprites(this);
     cargarBotonesColoniales(this);
     cargarBarraRecursos(this);
     cargarMensaje(this);
+    cargarCartas(this);
+    cargarAncla(this);
     cargarLotes(this);
   }
 
   create(): void {
     usarFiltroPixelArt(this);
-    dibujarDecorado(this);
+    this.ambiente = new Ambiente(this, this.nivel, dibujarDecorado(this, this.nivel));
     this.sombras = this.add.graphics().setDepth(PROFUNDIDAD.suelo);
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
+    this.efectos = new EfectosCombate(this, this.marcas);
     this.crearLotes();
     this.crearInterfaz();
+    this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
+      this.curvas.trazar(this.nivel.ingreso),
+    );
+    if (this.mision.estado === 'preparacion') this.crearPreparacion();
+    this.mostrarPlacaPrevia();
 
-    const guia = crearDepuracion(this, incursion).setVisible(opciones.depuracion);
+    const guia = crearDepuracion(this, this.nivel).setVisible(opciones.depuracion);
     this.input.keyboard?.on(`${Phaser.Input.Keyboard.Events.KEY_DOWN}D`, () => guia.setVisible(!guia.visible));
     this.publicarEstado();
   }
 
-  override update(ahora: number, delta: number): void {
-    const enMarcha = !this.pausada && this.mision.estado === 'en-curso';
-    if (enMarcha) {
-      this.acumulado += Math.min(delta, DELTA_MAXIMO) * this.velocidad;
-      while (this.acumulado >= MS_POR_PASO) {
-        this.acumulado -= MS_POR_PASO;
-        this.mision.avanzar().forEach((e) => this.atender(e));
-      }
-    }
+  private mostrarPlacaPrevia(): void {
+    const { id, placaPrevia } = this.nivel;
+    if (!placaPrevia || progreso.pasoVisto(id, PLACA_PREVIA)) return;
+    const { titulo, detalle, texto } = placaPrevia;
+    const { dataset } = this.game.canvas;
+    dataset.placa = PLACA_PREVIA;
+    const seguir = () => {
+      progreso.marcarPaso(id, PLACA_PREVIA);
+      delete dataset.placa;
+      cerrar();
+    };
+    const cerrar = abrirRecuadro(this, {
+      titulo,
+      detalle,
+      placa: texto,
+      filas: [[{ tipo: 'principal', texto: textos.seguir, alTocar: seguir }]],
+      alCerrar: seguir,
+    });
+  }
+
+  override update(_: number, deltaReal: number): void {
+    if (!this.pausada) this.avanzarCartas(deltaReal);
+    this.acomodarBotones();
+    const { detiene } = this.cartas;
+    this.tweens.paused = detiene;
+    const delta = detiene ? 0 : deltaReal;
+    this.reloj += delta;
+    this.pasoDeCurva = (EFECTOS.pxPorSegundoDeCurva * delta * this.velocidad) / 1000;
+    const ahora = this.reloj;
+    const enMarcha = !this.pausada && this.corre() && !detiene;
+    this.cadencia.avanzar(this.mision, delta, this.velocidad, !enMarcha).forEach((e) => this.atender(e));
+    this.avisarPrimerChoque();
+    this.ambiente.avanzar(this.pausada ? 0 : delta);
     this.sombras.clear();
     this.marcas.clear();
-    this.dibujarSoldados(ahora);
+    if (this.quema) this.quema.avanzar(delta, ahora, this.sombras);
+    else this.dibujarSoldados(ahora);
+    this.dibujarGrupoElegido();
     for (const lote of this.puestos) lote.actualizar(ahora);
     this.retaguardia.forEach((lote, i) => {
       const danado = this.mision.productores.some((p) => p.lote === i && p.danado);
       lote.actualizar(ahora, enMarcha ? delta : 0, danado);
     });
     this.desvanecer(this.pausada ? 0 : delta);
-    this.dibujarDisparos(this.pausada ? 0 : delta);
+    this.efectos.avanzar(this.pausada ? 0 : delta);
     this.actualizarTextos(delta);
   }
 
+  private avanzarCartas(delta: number): void {
+    this.cartas.avanzar(delta, this.menu !== null);
+    if (this.game.canvas.dataset.carta !== this.cartas.abierta) this.publicarEstado();
+  }
+
+  private acomodarBotones(): void {
+    const { estado, gruposPorColocar } = this.mision;
+    const preparando = estado === 'preparacion';
+    const arriba = !this.quema && !this.cartas.aLaVista;
+    this.botonEmpezar?.mostrar(preparando && arriba && gruposPorColocar === 0);
+    this.botonVelocidad.mostrar(!preparando && arriba);
+    this.botonPausa.mostrar(!preparando && arriba);
+    this.botonPausa.cambiarTexto(this.pausada || estado === 'entre-oleadas' ? textos.seguir : textos.pausa);
+    this.botonSalir.mostrar(!this.quema && !(this.menu?.vista instanceof MoverTropa) && (preparando || this.pausada || estado === 'entre-oleadas'));
+  }
+
+  private avisarPrimerChoque(): void {
+    if (!this.nivel.tropaPrestada || this.yaChocaron) return;
+    if (!this.mision.enemigos.some((e) => e.frenadoPor !== null)) return;
+    this.yaChocaron = true;
+    this.avisar(textos.prestada.choque);
+  }
+
+  private avisarPrimerFiltrado(): void {
+    if (this.nivel.tropaPrestada && this.mision.filtrados > 0 && !this.yaPasoUno) {
+      this.yaPasoUno = true;
+      this.avisar(textos.prestada.paso(this.nivel.limiteFiltrados));
+    }
+  }
+
+  private corre(): boolean {
+    return this.mision.estado === 'en-curso' || this.mision.estado === 'entre-oleadas';
+  }
+
   private atender(evento: EventoMision): void {
-    if (evento.tipo === 'disparo') {
-      this.disparos.push({ desde: evento.desde, hasta: evento.hasta, resta: DURACION_DISPARO });
+    if (evento.tipo === 'disparo' || evento.tipo === 'golpe') {
+      this.efectos.atacar(evento);
+      if (evento.tipo === 'disparo') this.game.canvas.dataset.disparos = String(++this.disparos);
       return;
     }
     if (evento.tipo === 'produccion') {
       this.anunciarProduccion(evento.lote, evento.recurso, evento.cantidad);
+    } else if (evento.tipo === 'oleada-superada') {
+      this.avisar(textos.entreOleadas.ayuda(evento.ayuda));
+      for (const r of Object.keys(evento.ayuda) as Recurso[]) this.barra.latir(r);
     } else if (evento.tipo === 'fin') {
       this.terminar();
     } else {
       this.despedir(evento.id);
+      this.avisarPrimerFiltrado();
     }
     this.publicarEstado();
   }
 
   private crearLotes(): void {
-    this.puestos = incursion.puestos.map(
+    this.puestos = this.nivel.puestos.map(
       (centro, i) => new Lote(this, centro, 'lote-tropa', () => this.tocarPuesto(i)),
     );
-    this.retaguardia = incursion.retaguardia.map(
+    this.retaguardia = this.nivel.retaguardia.map(
       (centro, i) => new Lote(this, centro, 'lote-produccion', () => this.tocarRetaguardia(i)),
     );
   }
 
   private crearInterfaz(): void {
-    this.barra = new BarraRecursos(this, (nombre) => this.avisar(nombre));
+    this.barra = new BarraRecursos(this, (nombre) => this.avisar(nombre), this.nivel.recursos);
     this.mensaje = new Mensaje(this);
     const profundidad = PROFUNDIDAD.barra;
     this.botonVelocidad = crearBotonColonial(this, {
@@ -193,17 +299,71 @@ export class EscenaMision extends Phaser.Scene {
       y: 51,
       texto: textos.pausa,
       profundidad,
-      alTocar: () => this.alternarPausa(),
+      alTocar: () => {
+        if (this.mision.estado === 'entre-oleadas') this.seguir();
+        else this.alternarPausa();
+      },
     });
     this.botonSalir = crearBotonColonial(this, {
-      tipo: 'medio',
-      x: 98,
-      y: 674,
+      ...BOTON_SALIR,
       texto: textos.salir,
       profundidad,
       alTocar: () => this.scene.start('inicio'),
     });
-    this.botonSalir.mostrar(false);
+  }
+
+  private seguir(): void {
+    this.cumplir({ tipo: 'seguir' }, () => {
+      this.aviso.resta = 0;
+    });
+  }
+
+  private crearPreparacion(): void {
+    this.botonEmpezar = crearBotonColonial(this, {
+      ...BOTON_EMPEZAR,
+      texto: textos.prestada.empezar,
+      profundidad: PROFUNDIDAD.barra,
+      alTocar: () => this.empezar(),
+    });
+    this.nivel.reuniones.forEach(({ x, y }, puesto) => {
+      this.add
+        .zone(x, y, TACTIL, TACTIL)
+        .setInteractive()
+        .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
+          if (this.mision.grupos.includes(puesto)) this.tocarGrupoPrestado(puesto);
+        });
+    });
+  }
+
+  private empezar(): void {
+    this.grupoElegido = null;
+    this.cumplir({ tipo: 'empezar' });
+  }
+
+  private tocarGrupoPrestado(puesto: number): void {
+    const { mision, grupoElegido } = this;
+    if (mision.estado !== 'preparacion') return;
+    if (mision.grupos.includes(puesto)) {
+      this.grupoElegido = grupoElegido === puesto ? null : puesto;
+      return;
+    }
+    this.grupoElegido = null;
+    this.cumplir(
+      grupoElegido === null
+        ? { tipo: 'colocar', puesto }
+        : { tipo: 'mover', desde: grupoElegido, hasta: puesto },
+      () => this.retirarSoldados(),
+    );
+    this.puestos.forEach((lote, i) => lote.atenuar(mision.grupos.includes(i)));
+  }
+
+  private dibujarGrupoElegido(): void {
+    const puesto = this.grupoElegido;
+    if (puesto === null) return;
+    this.marcas.lineStyle(6, COLOR.resaltado);
+    for (const { x, y } of [this.nivel.puestos[puesto]!, this.nivel.reuniones[puesto]!]) {
+      this.marcas.strokeRoundedRect(x - 50, y - 50, 100, 100, 12);
+    }
   }
 
   private alternarPausa(): void {
@@ -213,23 +373,26 @@ export class EscenaMision extends Phaser.Scene {
       if (this.pausada) vuelo.pause();
       else vuelo.resume();
     }
-    this.botonPausa.cambiarTexto(this.pausada ? textos.seguir : textos.pausa);
-    this.botonSalir.mostrar(this.pausada);
     this.publicarEstado();
   }
 
   private tocarPuesto(puesto: number): void {
+    if (this.nivel.tropaPrestada) {
+      this.tocarGrupoPrestado(puesto);
+      return;
+    }
     const lote = this.puestos[puesto]!;
     const pabellon = this.mision.pabellones.find((p) => p.puesto === puesto);
     if (pabellon) {
       this.abrirMenuPabellon(lote, pabellon);
       return;
     }
-    this.abrirMenu(lote, () => textos.elegirPabellon, [
-      ...TROPAS.map((tipo) => {
+    this.abrirMenu(lote, () => textos.elegirTropa, [
+      ...this.nivel.pabellones.map((tipo) => {
         const { costo } = catalogo.pabellones[tipo];
-        return this.accionConCosto(textos.tropas[tipo], costo, {
-          dibujar: (c) => [new Caminante(this, tipo, 'sur').dibujo.setPosition(c.x, c.y + 36)],
+        const tropa = this.mision.tropaDe(tipo);
+        return this.accionConCosto(textos.tropas[tropa], costo, {
+          dibujar: (c) => [new Caminante(this, tropa, 'sur').dibujo.setPosition(c.x, c.y + 36)],
           orden: { tipo: 'construir', puesto, pabellon: tipo },
           alCumplir: () => {
             lote.construir(tipo);
@@ -248,24 +411,80 @@ export class EscenaMision extends Phaser.Scene {
 
   private abrirMenuPabellon(lote: Lote, pabellon: Pabellon): void {
     const { mision } = this;
-    const { puesto, tipo } = pabellon;
+    const { puesto } = pabellon;
     const estado = () =>
       pabellon.sinRecursos
         ? textos.sinReemplazos
-        : textos.estadoTropa(textos.tropas[tipo], pabellon.nivel, this.presentes(puesto), mision.dotacion(pabellon));
+        : textos.estadoTropa(textos.tropas[mision.tropaDe(pabellon.tipo)], pabellon.nivel, this.presentes(puesto), mision.dotacion(pabellon));
     this.abrirMenu(lote, estado, [
-      this.accionMejorar(pabellon, { tipo: 'mejorar', puesto }, () => lote.mostrarNivel(tipo, pabellon.nivel)),
+      this.accionMejorar(pabellon, { tipo: 'mejorar', puesto }, () =>
+        lote.mostrarNivel(pabellon.tipo, pabellon.nivel),
+      ),
       this.accionVender(pabellon, { tipo: 'vender', puesto }, () => {
         lote.vaciar();
         this.retirarSoldados();
       }),
       {
-        dibujar: (c) => [new Caminante(this, tipo, 'sur').dibujo.setPosition(c.x, c.y + 36)],
-        etiqueta: () => textos.tropa(this.presentes(puesto), mision.dotacion(pabellon)),
+        dibujar: (c) => [this.add.image(c.x, c.y, 'ancla')],
+        etiqueta: () => textos.moverTropa,
         mensajeAlTocar: estado,
         disponible: () => true,
+        alTocar: () => this.elegirAncla(pabellon),
       },
+      ...this.accionConvertir(lote, pabellon),
     ]);
+    const { vista } = this.menu!;
+    const ancla = dibujarAncla(this, mision.puntoDelAncla(pabellon));
+    this.menu!.vista = {
+      actualizar: () => vista.actualizar(),
+      destruir: () => {
+        vista.destruir();
+        ancla.destroy();
+      },
+    };
+  }
+
+  private accionConvertir(lote: Lote, pabellon: Pabellon): Accion[] {
+    const { mision } = this;
+    const conversion = mision.conversionDe(pabellon);
+    if (!conversion) return [];
+    const { a, costo } = conversion;
+    const tropa = mision.tropaDe(a);
+    const disponible = () => alcanza(mision.recursos, costo);
+    return [
+      {
+        dibujar: (c) => [new Caminante(this, tropa, 'sur').dibujo.setPosition(c.x, c.y + 36)],
+        etiqueta: () => textos.convertir,
+        mensajeAlTocar: () => (disponible() ? textos.convierte(textos.tropas[tropa], costo) : textos.noAlcanza(costo)),
+        disponible,
+        orden: { tipo: 'convertir', puesto: pabellon.puesto },
+        alCumplir: () => {
+          lote.construir(a);
+          lote.mostrarNivel(a, pabellon.nivel);
+        },
+      },
+    ];
+  }
+
+  private elegirAncla(pabellon: Pabellon): void {
+    this.cerrarMenu();
+    const { mision, nivel } = this;
+    const { puesto } = pabellon;
+    const vista = new MoverTropa(this, {
+      centro: nivel.puestos[puesto]!,
+      tramos: nivel.tramos.map(({ desde, hasta }) => [nivel.nodos[desde]!, nivel.nodos[hasta]!] as const),
+      radio: () => mision.radioDelAncla(pabellon),
+      radioSiguiente: () => mision.radioDelAnclaSiguiente(pabellon),
+      ancla: () => mision.puntoDelAncla(pabellon),
+      textoListo: textos.listo,
+      alTocar: (a) => {
+        const { ok } = mision.ordenar({ tipo: 'mover-tropa', puesto, a });
+        this.publicarEstado();
+        return ok;
+      },
+      alCerrar: () => this.cerrarMenu(),
+    });
+    this.menu = { vista, texto: () => textos.tocarCalle };
   }
 
   private abrirMenuProductor(lote: Lote, productor: Productor): void {
@@ -274,9 +493,15 @@ export class EscenaMision extends Phaser.Scene {
     const estado = () =>
       productor.danado
         ? textos.danado
-        : textos.rinde(textos.produccion[tipo], mision.cantidadPorEntrega(productor), SEGUNDOS_ENTRE_ENTREGAS);
+        : textos.rinde(
+            mision.cantidadPorEntrega(productor),
+            SEGUNDOS_ENTRE_ENTREGAS,
+            mision.cantidadPorOleada(productor),
+          );
     this.abrirMenu(lote, estado, [
-      this.accionMejorar(productor, { tipo: 'mejorar-lote', lote: numero }),
+      productor.danado
+        ? this.accionReparar(productor)
+        : this.accionMejorar(productor, { tipo: 'mejorar-lote', lote: numero }),
       this.accionVender(productor, { tipo: 'vender-lote', lote: numero }, () => lote.vaciar()),
       {
         dibujar: (c) => this.dibujarRinde(c, catalogo.produccion[tipo].recurso, mision.cantidadPorEntrega(productor)),
@@ -304,10 +529,22 @@ export class EscenaMision extends Phaser.Scene {
     };
   }
 
+  private accionReparar(productor: Productor): Accion {
+    const costo = this.mision.costoReparar(productor);
+    const disponible = () => alcanza(this.mision.recursos, costo);
+    return {
+      dibujar: ({ x, y }) => [dibujarMartillo(this, x, y)],
+      etiqueta: () => textos.reparar,
+      mensajeAlTocar: () => (disponible() ? textos.repara(costo) : textos.noAlcanza(costo)),
+      disponible,
+      orden: { tipo: 'reparar-lote', lote: productor.lote },
+    };
+  }
+
   private accionVender(edificio: Pabellon | Productor, orden: Orden, alCumplir: () => void): Accion {
     const vuelve = () => this.mision.devolucion(edificio);
     return {
-      dibujar: (c) => this.dibujarRinde(c, 'caudales', vuelve().caudales ?? 0),
+      dibujar: (c) => this.dibujarRinde(c, 'madera', vuelve().madera ?? 0),
       etiqueta: () => textos.vender,
       mensajeAlTocar: () => textos.devuelve(vuelve()),
       disponible: () => true,
@@ -317,7 +554,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private tocarRetaguardia(numero: number): void {
-    if (this.mision.estado !== 'en-curso') return;
+    if (!this.corre()) return;
     const lote = this.retaguardia[numero]!;
     const productor = this.mision.productores.find((p) => p.lote === numero);
     if (productor) {
@@ -330,15 +567,18 @@ export class EscenaMision extends Phaser.Scene {
       textoConstruir: textos.construir,
       textoConfirmar: textos.confirmar,
       recursos: () => this.mision.recursos,
-      fichas: PRODUCCION.map((tipo) => {
-        const { costo, recurso, cantidadPorNivel } = catalogo.produccion[tipo];
+      fichas: this.nivel.produccion.map((tipo) => {
+        const { costo, recurso, cantidadPorNivel, cantidadPorOleada } = catalogo.produccion[tipo];
         return {
           valor: tipo,
           nombre: textos.produccion[tipo],
           imagen: claveEdificio(tipo),
           costo,
           recurso,
-          rinde: textos.cadaCuanto(cantidadPorNivel[0] ?? 0, SEGUNDOS_ENTRE_ENTREGAS),
+          rinde: [
+            textos.cadaCuanto(cantidadPorNivel[0] ?? 0, SEGUNDOS_ENTRE_ENTREGAS),
+            textos.porOleada(cantidadPorOleada?.[0] ?? 0),
+          ],
         };
       }),
       alConfirmar: (tipo) =>
@@ -386,7 +626,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private abrirMenu(lote: Lote, ayuda: () => string, acciones: readonly Accion[]): void {
-    if (this.mision.estado !== 'en-curso') return;
+    if (!this.corre()) return;
     const circular = new MenuCircular<Accion>(this, {
       centro: lote.centro,
       techo: TECHO_MENU,
@@ -398,12 +638,14 @@ export class EscenaMision extends Phaser.Scene {
         etiqueta: a.etiqueta,
         dibujar: a.dibujar,
         disponible: a.disponible,
-        soloInforma: !a.orden,
+        soloInforma: !a.orden && !a.alTocar,
+        sinConfirmar: a.alTocar !== undefined,
       })),
       alElegir: (a) => {
         if (this.menu) this.menu.texto = a.mensajeAlTocar;
       },
       alConfirmar: (a) => {
+        a.alTocar?.();
         if (!a.orden) return;
         this.cumplir(a.orden, a.alCumplir);
       },
@@ -420,6 +662,8 @@ export class EscenaMision extends Phaser.Scene {
   private despedir(id: number): void {
     const soldado = this.soldados.get(id);
     this.soldados.delete(id);
+    this.curvas.olvidar(id);
+    this.desvios.delete(id);
     if (!soldado) return;
     this.tweens.killTweensOf(soldado.dibujo);
     this.desvanecidos.push({ dibujo: soldado.dibujo, resta: DURACION_DESVANECIDO });
@@ -468,32 +712,70 @@ export class EscenaMision extends Phaser.Scene {
   private dibujarSoldados(ahora: number): void {
     const { tropas, enemigos } = this.mision;
     for (const t of tropas) {
-      const rival = enemigos.find((e) => e.id === t.frenaA);
+      const rival = enemigos.find((e) => e.id === (t.frenaA ?? t.apunta?.blanco));
       this.dibujarSoldado(t, t.tipo, rival ? hacia(t, rival) : this.mision.frente(t.puesto), ahora);
     }
     for (const e of enemigos) {
-      const rival = tropas.find((t) => t.id === e.frenadoPor);
+      const rival = tropas.find((t) => t.id === (e.frenadoPor ?? e.apunta?.blanco));
       this.dibujarSoldado(e, e.unidad, rival ? hacia(e, rival) : e.tramo.direccion, ahora);
     }
   }
 
   private dibujarSoldado(u: Tropa | Enemigo, unidad: string, mira: Punto, ahora: number): void {
-    const parte = this.acumulado / MS_POR_PASO;
-    const x = Phaser.Math.Linear(u.xPrevio, u.x, parte);
-    const pies = Phaser.Math.Linear(u.yPrevio, u.y, parte) + PIES_BAJO_CAMINO;
+    const { parte } = this.cadencia;
+    const empuje = this.efectos.desvio(u.id);
+    const suelo = this.enCurva(u, {
+      x: Phaser.Math.Linear(u.xPrevio, u.x, parte),
+      y: Phaser.Math.Linear(u.yPrevio, u.y, parte),
+    });
+    const x = suelo.x + empuje.x;
+    const pies = suelo.y + empuje.y + PIES_BAJO_CAMINO;
     const paso = { x: u.x - u.xPrevio, y: u.y - u.yPrevio };
     const avance = Math.hypot(paso.x, paso.y) > 0.01 ? paso : null;
     const enPuerta = 'formado' in u && !u.formado;
     let soldado = this.soldados.get(u.id);
-    if (!soldado) {
+    if (!soldado || soldado.unidad !== unidad) {
       const inicial = avance ?? mira;
+      const reemplaza = soldado !== undefined;
+      soldado?.dibujo.destroy();
       soldado = new Caminante(this, unidad, vistaHacia(inicial.x, inicial.y) ?? 'sur', u.id);
       this.soldados.set(u.id, soldado);
-      if (enPuerta) this.aparecer(soldado.dibujo);
+      if (!reemplaza && (enPuerta || this.mision.estado === 'preparacion')) this.aparecer(soldado.dibujo);
     }
-    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora });
-    dibujarSombra(this.sombras, x, pies, soldado.dibujo.alpha);
-    if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima);
+    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora, ataca: this.efectos.ataca(u.id) });
+    if (this.nivel.agua && 'tramo' in u) {
+      soldado.dibujo.setAlpha(Math.min(1, u.distanciaRecorrida / PX_FUNDIDO_ENEMIGO));
+    }
+    const hundido = this.hondura(x);
+    soldado.hundir(hundido);
+    const { alpha } = soldado.dibujo;
+    if (hundido > 0) dibujarOnda(this.marcas, x, pies - hundido, this.ambiente.segundos + u.id * 0.37, alpha);
+    else dibujarSombra(this.sombras, x, pies, alpha);
+    if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima, 'tramo' in u);
+  }
+
+  private hondura(x: number): number {
+    const { agua } = this.nivel;
+    if (!agua || x >= agua.hastaX) return 0;
+    return AGUA.hondura * Math.min(1, (agua.hastaX - x) / AGUA.pxHastaLaOrilla);
+  }
+
+  private enCurva(u: Tropa | Enemigo, en: Punto): Punto {
+    if (!('tramo' in u)) return en;
+    let meta = { x: 0, y: 0 };
+    if (u.enCamino) {
+      const { x: dx, y: dy } = u.desplazamiento;
+      const centro = { x: en.x - dx, y: en.y - dy };
+      const suave = this.curvas.suavizar(u, centro);
+      meta = hacia(centro, suave);
+    }
+    const antes = this.desvios.get(u.id) ?? meta;
+    const falta = hacia(antes, meta);
+    const largo = Math.hypot(falta.x, falta.y);
+    const parte = largo > 0 ? Math.min(1, this.pasoDeCurva / largo) : 1;
+    const desvio = { x: antes.x + falta.x * parte, y: antes.y + falta.y * parte };
+    this.desvios.set(u.id, desvio);
+    return { x: en.x + desvio.x, y: en.y + desvio.y };
   }
 
   private aparecer(targets: Dibujo): void {
@@ -511,37 +793,42 @@ export class EscenaMision extends Phaser.Scene {
     this.desvanecidos = this.desvanecidos.filter((d) => d.resta > 0);
   }
 
-  private dibujarDisparos(delta: number): void {
-    const alPecho = PIES_BAJO_CAMINO - 38;
-    this.marcas.lineStyle(3, COLOR.tinta, 0.7);
-    for (const d of this.disparos) {
-      this.marcas.lineBetween(d.desde.x, d.desde.y + alPecho, d.hasta.x, d.hasta.y + alPecho);
-      d.resta -= delta;
-    }
-    this.disparos = this.disparos.filter((d) => d.resta > 0);
-  }
-
   private actualizarTextos(delta: number): void {
     const { mision, barra } = this;
-    barra.mostrar('filtrados', textos.mision.filtrados(mision.filtrados, incursion.limiteFiltrados));
-    for (const r of RECURSOS) barra.mostrar(r, String(mision.recursos[r]));
-    barra.mostrar('oleada', textos.mision.oleada(mision.oleada, mision.definicion.oleadas.length));
+    barra.mostrar('filtrados', textos.mision.filtrados(mision.filtrados, this.nivel.limiteFiltrados));
+    for (const r of this.nivel.recursos) barra.mostrar(r, String(mision.recursos[r]));
+    const { oleada, oleadaConNombre } = textos.mision;
+    const textoOleada = this.nivel.recursos.length > 0 ? oleadaConNombre : oleada;
+    barra.mostrar('oleada', textoOleada(mision.oleada, mision.definicion.oleadas.length));
 
     for (const pabellon of mision.pabellones) {
       const { puesto } = pabellon;
       const dotacion = mision.dotacion(pabellon);
       const presentes = this.presentes(puesto);
-      this.puestos[puesto]?.mostrarCartel(presentes < dotacion ? `${presentes}/${dotacion}` : '');
+      this.puestos[puesto]?.mostrarCartel(presentes < dotacion && !this.quema ? `${presentes}/${dotacion}` : '');
     }
 
     this.menu?.vista.actualizar();
     this.aviso.resta -= delta;
     let texto = '';
-    if (this.menu) texto = this.menu.texto();
+    if (this.quema) texto = '';
+    else if (this.menu) texto = this.menu.texto();
+    else if (this.cartas.aLaVista) texto = '';
     else if (this.aviso.resta > 0) texto = this.aviso.texto;
-    else if (this.pausada) texto = textos.enPausa;
-    else if (mision.oleada === 0) texto = textos.ayudaInicial(Math.ceil(mision.segundosParaEmpezar));
+    else if (this.pausada) texto = this.nivel.tropaPrestada ? textos.prestada.enPausa : textos.enPausa;
+    else if (mision.estado === 'preparacion') texto = this.ayudaPreparacion();
+    else if (mision.estado === 'entre-oleadas') {
+      texto = mision.oleada === 0 ? textos.entreOleadas.primera : textos.entreOleadas.superada;
+    } else if (mision.segundosHastaOleada > 0) {
+      texto = textos.entreOleadas.llegan(Math.ceil(mision.segundosHastaOleada));
+    }
     this.mensaje.mostrar(texto);
+  }
+
+  private ayudaPreparacion(): string {
+    const { colocar, mover, listo } = textos.prestada;
+    if (this.grupoElegido !== null) return mover;
+    return this.mision.gruposPorColocar > 0 ? colocar(this.mision.gruposPorColocar) : listo;
   }
 
   private presentes(puesto: number): number {
@@ -554,17 +841,34 @@ export class EscenaMision extends Phaser.Scene {
 
   private terminar(): void {
     this.cerrarMenu();
+    const { quema } = this.nivel;
+    if (this.mision.estado !== 'victoria' || !quema) {
+      this.mostrarResultado();
+      return;
+    }
+    const retirados = this.mision.tropas.flatMap(({ id, x, y }) => {
+      const caminante = this.soldados.get(id);
+      return caminante ? [{ caminante, x, y }] : [];
+    });
+    this.quema = new QuemaDelPuente(this, this.nivel, quema, retirados, () => this.mostrarResultado());
+  }
+
+  private mostrarResultado(): void {
     const { estado, filtrados } = this.mision;
     const gano = estado === 'victoria';
-    const { limiteFiltrados } = incursion;
+    const { limiteFiltrados, placa, siguiente } = this.nivel;
+    const reiniciar = { texto: textos.mision.reiniciar, alTocar: () => this.scene.restart({ nivel: this.nivel }) };
+    const seguir = { texto: textos.siguiente, alTocar: () => this.scene.restart({ nivel: buscarNivel(siguiente ?? null) }) };
+    this.game.canvas.dataset.resultado = estado;
     abrirRecuadro(this, {
       titulo: gano ? textos.victoria : textos.derrota,
       detalle: gano
         ? textos.mision.detalleVictoria(filtrados, limiteFiltrados)
         : textos.mision.detalleDerrota(filtrados, limiteFiltrados),
+      ...(gano && placa && { placa: placa.texto }),
       filas: [
         [
-          { tipo: 'principal', texto: textos.mision.reiniciar, alTocar: () => this.scene.restart() },
+          { tipo: 'principal', ...(gano && siguiente ? seguir : reiniciar) },
           { tipo: 'secundario', texto: textos.alInicio, alTocar: () => this.scene.start('inicio') },
         ],
       ],
@@ -574,9 +878,18 @@ export class EscenaMision extends Phaser.Scene {
   private publicarEstado(): void {
     const { dataset } = this.game.canvas;
     dataset.estado = this.pausada ? 'pausa' : this.mision.estado;
+    dataset.nivel = this.nivel.id;
+    dataset.carta = this.cartas.abierta;
+    dataset.renglones = String(this.cartas.renglones);
     dataset.filtrados = String(this.mision.filtrados);
+    dataset.grupos = this.mision.grupos.map((g) => g + 1).join(',');
     dataset.pabellones = String(this.mision.pabellones.length);
+    dataset.tropas = this.mision.pabellones.map((p) => p.tipo).join(',');
     dataset.niveles = this.mision.pabellones.map((p) => p.nivel).join(',');
+    dataset.anclas = this.mision.pabellones
+      .map((p) => this.mision.puntoDelAncla(p))
+      .map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`)
+      .join(' ');
     dataset.productores = String(this.mision.productores.length);
     dataset.danados = String(this.mision.productores.filter((p) => p.danado).length);
   }

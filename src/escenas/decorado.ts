@@ -1,22 +1,28 @@
 import * as Phaser from 'phaser';
-import { incursion } from '../datos/batallas/incursion';
-import { decorado, imagenesDecorado } from '../datos/batallas/incursion-decorado';
+import type { Nivel } from '../datos/batallas/nivel';
+import type { PiezaMecida } from './ambiente';
 
-const clave = (nombre: string) => `incursion-${nombre}`;
+export const claveDecorado = ({ id }: Nivel, nombre: string) => `${id}-${nombre}`;
 
-export function cargarDecorado(escena: Phaser.Scene): void {
-  escena.load.image(clave('fondo'), incursion.fondo);
-  for (const nombre of imagenesDecorado) {
-    escena.load.image(clave(nombre), `assets/mapas/incursion/${nombre}.png`);
+export function cargarDecorado(escena: Phaser.Scene, nivel: Nivel): void {
+  const cargar = (nombre: string, archivo: string) => {
+    if (!escena.textures.exists(claveDecorado(nivel, nombre))) escena.load.image(claveDecorado(nivel, nombre), archivo);
+  };
+  cargar('fondo', nivel.fondo);
+  const quemado = nivel.quema ? [nivel.quema.quemado.imagen] : [];
+  for (const nombre of new Set([...nivel.decorado.map((d) => d.imagen), ...quemado])) {
+    cargar(nombre, `assets/mapas/${nivel.id}/${nombre}.png`);
   }
 }
 
-export function dibujarDecorado(escena: Phaser.Scene): void {
-  escena.add.image(0, 0, clave('fondo')).setOrigin(0, 0).setDepth(-1);
-  for (const pieza of decorado) {
-    escena.add
-      .image(pieza.x, pieza.base, clave(pieza.imagen))
-      .setOrigin(0, 1)
-      .setDepth(pieza.profundidad);
+export function dibujarDecorado(escena: Phaser.Scene, nivel: Nivel): PiezaMecida[] {
+  const mecidas: PiezaMecida[] = [];
+  escena.add.image(0, 0, claveDecorado(nivel, 'fondo')).setOrigin(0, 0).setDepth(-1);
+  for (const { imagen, x, base, profundidad, espejado = false, mecido } of nivel.decorado) {
+    const pieza = escena.add.image(x, base, claveDecorado(nivel, imagen));
+    pieza.setOrigin(0.5, 1).setX(x + pieza.width / 2);
+    pieza.setDepth(profundidad).setFlipX(espejado);
+    if (mecido) mecidas.push({ imagen: pieza, base });
   }
+  return mecidas;
 }

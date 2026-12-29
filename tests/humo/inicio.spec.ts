@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
 const lienzo = (page: Page) => page.locator('#juego canvas');
 const estado = (page: Page, valor: string) => expect(lienzo(page)).toHaveAttribute('data-estado', valor);
 
@@ -17,7 +19,7 @@ async function abrir(page: Page): Promise<string[]> {
   return errores;
 }
 
-test('la portada entra sola, con su letra, y abre Opciones', async ({ page }, info) => {
+test('la portada entra sola, con su letra, y abre Opciones', { tag: '@fundamental' }, async ({ page }, info) => {
   const pedidos: string[] = [];
   page.on('request', (r) => pedidos.push(r.url()));
   const errores = await abrir(page);
@@ -41,10 +43,10 @@ test('la portada entra sola, con su letra, y abre Opciones', async ({ page }, in
   await tocar(page, 482, 394);
   await page.waitForTimeout(100);
   await page.screenshot({ path: `capturas/opciones-${info.project.name}.png` });
-  await tocar(page, 640, 506);
+  await tocar(page, 798, 506);
   await estado(page, 'inicio');
   await tocar(page, 560, 654);
-  await estado(page, 'en-curso');
+  await estado(page, 'preparacion');
   expect(errores).toEqual([]);
 });
 
@@ -78,7 +80,7 @@ test('si el dedo sale del botón antes de soltar, no pasa nada', async ({ page }
   await page.waitForTimeout(300);
   await estado(page, 'inicio');
   await tocar(page, 420, 608);
-  await estado(page, 'en-curso');
+  await estado(page, 'preparacion');
 });
 
 test('la portada se usa con teclado', async ({ page }, info) => {
@@ -94,10 +96,10 @@ test('la portada se usa con teclado', async ({ page }, info) => {
   await estado(page, 'inicio');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Space');
-  await estado(page, 'en-curso');
+  await estado(page, 'preparacion');
 });
 
-test('en vertical pide girar el teléfono', async ({ page }, info) => {
+test('en vertical pide girar el teléfono', { tag: '@fundamental' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'celular', 'El aviso es solo para pantallas táctiles');
   const aviso = page.locator('#girar');
 

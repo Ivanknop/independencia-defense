@@ -1,9 +1,9 @@
 import type * as Phaser from 'phaser';
-import type { Mision } from '../datos/batallas/incursion';
+import type { Nivel } from '../datos/batallas/nivel';
 import { textos } from '../datos/textos/es';
 import { letra, PAPEL, PROFUNDIDAD, TAMANO, TINTA } from '../ui/estilo';
 
-export function crearDepuracion(escena: Phaser.Scene, mision: Mision): Phaser.GameObjects.Container {
+export function crearDepuracion(escena: Phaser.Scene, mision: Nivel): Phaser.GameObjects.Container {
   const g = escena.add.graphics();
   const piezas: Phaser.GameObjects.GameObject[] = [g];
   const rotulo = (x: number, y: number, texto: string) =>

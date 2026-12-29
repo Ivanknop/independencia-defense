@@ -1,23 +1,4 @@
-export interface Decorado {
-  readonly imagen: string;
-  readonly x: number;
-  readonly base: number;
-  readonly profundidad: number;
-}
-
-export const imagenesDecorado = [
-  'aljibe',
-  'casa_azotea',
-  'casa_rosada',
-  'casa_teja',
-  'casa_teja_angosta',
-  'iglesia',
-  'muro_norte',
-  'muro_sur',
-  'naranjo',
-  'ombu',
-  'torre',
-] as const;
+import type { Decorado } from './nivel';
 
 export const decorado: readonly Decorado[] = [
   { imagen: 'muro_norte', x: 1088, base: 258, profundidad: 0 },

@@ -19,7 +19,9 @@ const EMISION = {
 } as const satisfies Record<Clase, object>;
 
 /** El tinte de Phaser solo anda en WebGL; en Canvas el color tiene que venir en la textura. */
-const HUMOS = { humo: ['humo-gris', '140, 140, 140'], humoNegro: ['humo-negro', '28, 24, 21'] } as const;
+const HUMOS = { humo: ['humo-gris', '140, 140, 140'], humoNegro: ['humo-negro', '28, 24, 21'], polvora: ['humo-polvora', '245, 243, 236'] } as const;
+export const HUMO_NEGRO = HUMOS.humoNegro[0];
+export const HUMO_POLVORA = HUMOS.polvora[0];
 const GRAVEDAD = 150;
 const CHIMENEA_DESDE_IZQUIERDA = 72;
 const ALTURA_SIERRA = 24;
@@ -39,6 +41,7 @@ export function prepararSenales(escena: Phaser.Scene): void {
     const pincel = textura.context;
     const difuso = pincel.createRadialGradient(lado / 2, lado / 2, 0, lado / 2, lado / 2, lado / 2);
     difuso.addColorStop(0, `rgba(${color}, 1)`);
+    if (clave === HUMO_POLVORA) difuso.addColorStop(0.55, `rgba(${color}, 0.85)`);
     difuso.addColorStop(1, `rgba(${color}, 0)`);
     pincel.fillStyle = difuso;
     pincel.fillRect(0, 0, lado, lado);
@@ -160,7 +163,7 @@ export class Senales {
   }
 }
 
-function dibujarMartillo(escena: Phaser.Scene, x: number, y: number): Phaser.GameObjects.Container {
+export function dibujarMartillo(escena: Phaser.Scene, x: number, y: number): Phaser.GameObjects.Container {
   const redondel = escena.add.circle(0, 0, 24, COLOR.papel).setStrokeStyle(3, COLOR.tinta);
   const mango = escena.add.rectangle(0, 5, 6, 26, 0x8a5a2b).setStrokeStyle(1.5, COLOR.tinta);
   const cabeza = escena.add.rectangle(0, -9, 24, 11, 0x6f7377).setStrokeStyle(2, COLOR.tinta);

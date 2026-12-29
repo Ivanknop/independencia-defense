@@ -6,7 +6,11 @@ const RADIO = 104;
 const MITAD = RADIO + TACTIL / 2;
 const ALTO_ROTULO_SUPERIOR = 40;
 
-type Pieza = Phaser.GameObjects.Image | Phaser.GameObjects.Graphics | Phaser.GameObjects.Text;
+type Pieza =
+  | Phaser.GameObjects.Image
+  | Phaser.GameObjects.Graphics
+  | Phaser.GameObjects.Text
+  | Phaser.GameObjects.Container;
 
 export interface OpcionMenu<T> {
   valor: T;
@@ -14,6 +18,7 @@ export interface OpcionMenu<T> {
   etiqueta: () => string;
   disponible: () => boolean;
   soloInforma?: boolean;
+  sinConfirmar?: boolean;
 }
 
 export interface OpcionesMenu<T> {
@@ -101,7 +106,7 @@ export class MenuCircular<T> {
       this.o.alElegir(opcion.valor);
       return;
     }
-    if (this.elegida === opcion && opcion.disponible()) {
+    if ((this.elegida === opcion || opcion.sinConfirmar) && opcion.disponible()) {
       this.o.alConfirmar(opcion.valor);
       return;
     }

@@ -1,11 +1,11 @@
-import type { TipoProduccion, TipoTropa } from '../sim/tipos';
+import type { TipoEntrenable, TipoProduccion } from '../sim/tipos';
 
-export type TipoPabellon = TipoTropa | 'artilleria';
+export type TipoPabellon = TipoEntrenable | 'artilleria';
 export type TipoEdificio = TipoPabellon | TipoProduccion;
 
 export const imagenesEdificios: Record<TipoEdificio, string> = {
-  infanteria: 'assets/mapas/incursion/pabellon-infanteria.png',
-  cazadores: 'assets/mapas/incursion/pabellon-cazadores.png',
+  milicianos: 'assets/mapas/incursion/pabellon-milicianos.png',
+  patricios: 'assets/mapas/incursion/pabellon-infanteria.png',
   artilleria: 'assets/mapas/incursion/pabellon-artilleria.png',
   estancia: 'assets/mapas/incursion/estancia.png',
   aserradero: 'assets/mapas/incursion/aserradero.png',
@@ -25,8 +25,8 @@ export const BANDERIN = {
 } as const;
 
 export const techosPabellones: Record<TipoPabellon, { bordeIzquierdo: number; bajada: number }> = {
-  infanteria: { bordeIzquierdo: 7, bajada: 0 },
-  cazadores: { bordeIzquierdo: 13, bajada: 28 },
+  milicianos: { bordeIzquierdo: 13, bajada: 28 },
+  patricios: { bordeIzquierdo: 7, bajada: 0 },
   artilleria: { bordeIzquierdo: 6, bajada: 0 },
 };
 

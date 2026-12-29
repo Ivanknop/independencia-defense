@@ -4,11 +4,11 @@ import { textos } from '../datos/textos/es';
 import { letra, TAMANO, TINTA } from '../ui/estilo';
 import { cargarSprites, crearSprite, ESCALA_BATALLA, usarFiltroPixelArt, VISTAS } from './sprites';
 
-const AMPLIACION = 5;
+const AMPLIACION_MAXIMA = 5;
+const ANCHO_FIGURA = 27;
 const PIES_AMPLIADO = 420;
 const PIES_BATALLA = 610;
-const SEPARACION_AMPLIADO = 72;
-const SEPARACION_BATALLA = 28;
+const SEPARACION_BATALLA = 56;
 
 export class EscenaMuestra extends Phaser.Scene {
   constructor() {
@@ -22,13 +22,15 @@ export class EscenaMuestra extends Phaser.Scene {
   create(): void {
     usarFiltroPixelArt(this);
     const columna = this.scale.width / VISTAS.length;
+    const separacion = (columna * 0.92) / sprites.length;
+    const ampliacion = Math.min(AMPLIACION_MAXIMA, separacion / ANCHO_FIGURA);
     const estilo = letra(TAMANO.muestra, TINTA);
 
     VISTAS.forEach((vista, i) => {
       const centro = columna * (i + 0.5);
       sprites.forEach((unidad, j) => {
-        const lado = j === 0 ? -1 : 1;
-        crearSprite(this, unidad, vista, centro + lado * SEPARACION_AMPLIADO, PIES_AMPLIADO, AMPLIACION);
+        const lado = j - (sprites.length - 1) / 2;
+        crearSprite(this, unidad, vista, centro + lado * separacion, PIES_AMPLIADO, ampliacion);
         crearSprite(this, unidad, vista, centro + lado * SEPARACION_BATALLA, PIES_BATALLA, ESCALA_BATALLA);
       });
       this.add.text(centro, PIES_AMPLIADO + 40, textos.muestra.vistas[vista], estilo).setOrigin(0.5);
