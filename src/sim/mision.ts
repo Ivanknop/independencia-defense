@@ -7,6 +7,8 @@ import {
   type Catalogo,
   type DefArma,
   type DefEnemigo,
+  type DefHeroe,
+  type IdHeroe,
   type Punto,
   type Recurso,
   type Recursos,
@@ -48,6 +50,8 @@ export interface DefMapa extends DefRecorrido {
   /** Índices de `puestos`. Sin dato, en el mapa no hay cañones. */
   readonly puestosDeCanon?: readonly number[];
   readonly retaguardia: readonly Punto[];
+  /** Puntos de la calle donde se puede levantar un muro. */
+  readonly muros?: readonly Punto[];
 }
 
 export interface DefMision extends DefMapa {
@@ -56,6 +60,8 @@ export interface DefMision extends DefMapa {
   readonly pabellones: readonly TipoEntrenable[];
   readonly conversiones?: readonly TipoEntrenable[];
   readonly retiradaFingida?: boolean;
+  readonly fortificable?: boolean;
+  readonly heroe?: IdHeroe;
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
   readonly filtradosDanan?: boolean;
@@ -106,6 +112,7 @@ export interface Enemigo extends Unidad {
   falta: number;
   frenadoPor: number | null;
   enCamino: boolean;
+  anteMuro: { readonly id: number; readonly golpea: boolean } | null;
 }
 
 export interface GrupoPorVenir {
@@ -146,6 +153,11 @@ export interface Canon extends Edificio, Blanco {
   pasosParaTirar: number;
 }
 
+export interface Muro extends Edificio, Blanco {
+  readonly punto: number;
+  readonly ubicacion: Ubicacion;
+}
+
 interface Retirada {
   readonly puesto: number;
   readonly reunion: Punto;
@@ -164,6 +176,8 @@ export type Orden =
   | { tipo: 'emplazar'; puesto: number }
   | { tipo: 'reparar-canon'; puesto: number }
   | { tipo: 'fingir-retirada'; puesto: number }
+  | { tipo: 'levantar-muro' | 'mejorar-muro' | 'reparar-muro'; punto: number }
+  | { tipo: 'alentar' }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
   | { tipo: 'convertir'; puesto: number }
@@ -191,6 +205,14 @@ export type MotivoRechazo =
   | 'lote-sano'
   | 'retirada-usada'
   | 'nadie-los-sigue'
+  | 'punto-inexistente'
+  | 'muro-levantado'
+  | 'sin-muro'
+  | 'muro-roto'
+  | 'muro-atacado'
+  | 'heroe-gastado'
+  | 'heroe-alentando'
+  | 'sin-combate'
   | 'faltan-recursos';
 
 export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
@@ -238,6 +260,8 @@ export class Mision {
   readonly canones: Canon[] = [];
   retirada: Retirada | null = null;
   retiradaUsada = false;
+  readonly muros: Muro[] = [];
+  alientosUsados = 0;
 
   private readonly recorrido: Recorrido;
   private readonly metas: ReadonlySet<string>;
@@ -246,6 +270,8 @@ export class Mision {
   private readonly azar: Azar;
   private salidas: Salida[] = [];
   private oleadasLanzadas = 0;
+  private pasoFinDeOleada = 0;
+  private pasosDeAliento = 0;
   private canonesGratis: number;
   private proximoId = 1;
   private eventos: EventoMision[] = [];
@@ -270,6 +296,27 @@ export class Mision {
   get segundosHastaOleada(): number {
     if (this.oleada === this.oleadasLanzadas) return 0;
     return ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
+  }
+
+  /** Lo que falta para que termine la oleada, si el objetivo es resistir. */
+  get segundosDeOleada(): number | null {
+    const { objetivo } = this.definicion;
+    if (objetivo?.tipo !== 'resistir') return null;
+    const pasos = this.estado === 'entre-oleadas' ? enPasos(objetivo.segundosPorOleada) : this.pasoFinDeOleada - this.paso;
+    return Math.max(0, pasos) / PASOS_POR_SEGUNDO;
+  }
+
+  get heroe(): DefHeroe | null {
+    const { heroe } = this.definicion;
+    return heroe ? this.catalogo.heroes[heroe] : null;
+  }
+
+  get alientosLibres(): number {
+    return (this.heroe?.usos ?? 0) - this.alientosUsados;
+  }
+
+  get segundosDeAliento(): number {
+    return this.pasosDeAliento / PASOS_POR_SEGUNDO;
   }
 
   /** Cuántos entran por cada ingreso en la próxima oleada, hasta que sale el primero. */
@@ -305,6 +352,13 @@ export class Mision {
     if (orden.tipo === 'construir') return this.construir(orden);
     if (orden.tipo === 'emplazar') return this.emplazar(orden.puesto);
     if (orden.tipo === 'producir') return this.producir(orden);
+    if (orden.tipo === 'alentar') return this.alentar();
+    if ('punto' in orden) {
+      if (orden.tipo === 'levantar-muro') return this.levantarMuro(orden.punto);
+      const muro = this.muros.find((m) => m.punto === orden.punto);
+      if (!muro) return { ok: false, motivo: 'sin-muro' };
+      return orden.tipo === 'mejorar-muro' ? this.mejorarMuro(muro) : this.repararMuro(muro);
+    }
     if (orden.tipo === 'mejorar-lote' || orden.tipo === 'vender-lote' || orden.tipo === 'reparar-lote') {
       const productor = this.productores.find((p) => p.lote === orden.lote);
       if (!productor) return { ok: false, motivo: 'lote-vacio' };
@@ -354,8 +408,11 @@ export class Mision {
   private lanzarOleada(): void {
     const tandas = this.definicion.oleadas[this.oleadasLanzadas] ?? [];
     this.oleadasLanzadas++;
-    this.salidas = programar(tandas, this.primerIngreso, this.ajustes.segundosHastaOleada, this.paso);
+    const nuevas = programar(tandas, this.primerIngreso, this.ajustes.segundosHastaOleada, this.paso);
+    this.salidas = [...this.salidas, ...nuevas].sort((a, b) => a.paso - b.paso);
     this.estado = 'en-curso';
+    const { objetivo } = this.definicion;
+    if (objetivo?.tipo === 'resistir') this.pasoFinDeOleada = this.paso + enPasos(objetivo.segundosPorOleada);
   }
 
   private formarGrupo(puesto: number, { tipo, soldadosPorGrupo }: TropaPrestada): void {
@@ -617,6 +674,134 @@ export class Mision {
     return { ok: true };
   }
 
+  private levantarMuro(punto: number): Respuesta {
+    const { fortificable, muros = [] } = this.definicion;
+    if (!fortificable) return { ok: false, motivo: 'no-disponible' };
+    const lugar = muros[punto];
+    if (!lugar) return { ok: false, motivo: 'punto-inexistente' };
+    if (this.muros.some((m) => m.punto === punto)) return { ok: false, motivo: 'muro-levantado' };
+    const { costoPorNivel, vidaPorNivel } = this.catalogo.muro;
+    const costo = costoPorNivel[0]!;
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+    this.pagar(costo);
+    const vida = vidaPorNivel[0]!;
+    this.muros.push({
+      id: this.proximoId++,
+      punto,
+      ubicacion: this.recorrido.ubicarMasCercano(lugar),
+      x: lugar.x,
+      y: lugar.y,
+      nivel: 1,
+      gastado: costo,
+      vida,
+      vidaMaxima: vida,
+    });
+    return { ok: true };
+  }
+
+  costoMejorarMuro({ nivel }: Muro): Partial<Recursos> | null {
+    return this.catalogo.muro.costoPorNivel[nivel] ?? null;
+  }
+
+  private mejorarMuro(muro: Muro): Respuesta {
+    if (muro.vida <= 0) return { ok: false, motivo: 'muro-roto' };
+    const costo = this.costoMejorarMuro(muro);
+    if (!costo) return { ok: false, motivo: 'nivel-maximo' };
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+    this.pagar(costo);
+    muro.gastado = sumar(muro.gastado, costo);
+    const vidaMaxima = this.catalogo.muro.vidaPorNivel[muro.nivel]!;
+    muro.vida += vidaMaxima - muro.vidaMaxima;
+    muro.vidaMaxima = vidaMaxima;
+    muro.nivel++;
+    return { ok: true };
+  }
+
+  /** En proporción al daño: roto del todo, una parte de lo que costó. */
+  costoRepararMuro({ gastado, vida, vidaMaxima }: Muro): Partial<Recursos> {
+    const veces = this.catalogo.reglas.fraccionReparacion * (1 - Math.max(0, vida) / vidaMaxima);
+    return Object.fromEntries(Object.entries(gastado).map(([r, n]) => [r, Math.ceil(n * veces)]));
+  }
+
+  atacado(muro: Muro): boolean {
+    return this.enemigos.some((e) => e.frenadoPor === null && e.anteMuro?.golpea && e.anteMuro.id === muro.id);
+  }
+
+  private repararMuro(muro: Muro): Respuesta {
+    if (muro.vida >= muro.vidaMaxima) return { ok: false, motivo: 'lote-sano' };
+    if (this.atacado(muro)) return { ok: false, motivo: 'muro-atacado' };
+    const costo = this.costoRepararMuro(muro);
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+    this.pagar(costo);
+    muro.vida = muro.vidaMaxima;
+    return { ok: true };
+  }
+
+  /** El muro en pie que le corta el paso, si ya no tiene por dónde esquivarlo. */
+  private muroAdelante({ tramo, avanceEnTramo }: Enemigo): { muro: Muro; px: number } | null {
+    const enPie = this.muros.filter((m) => m.vida > 0);
+    if (enPie.length === 0) return null;
+    const { enemigos, distancia: primera, separacion } = this.catalogo.muro.fila;
+    const lejos = primera + separacion * Math.ceil(this.enemigos.length / enemigos);
+    let actual: Tramo | null = tramo;
+    let recorrido = -avanceEnTramo;
+    while (actual && recorrido <= lejos) {
+      const [cerca] = enPie
+        .filter((m) => m.ubicacion.tramo === actual && recorrido + m.ubicacion.avance >= 0)
+        .sort((a, b) => a.ubicacion.avance - b.ubicacion.avance);
+      if (cerca) return { muro: cerca, px: recorrido + cerca.ubicacion.avance };
+      recorrido += actual.largo;
+      actual = this.recorrido.unicaSalida(actual.hasta);
+    }
+    return null;
+  }
+
+  /** Hasta dónde puede caminar cada uno sin chocar el muro ni a los de la fila de adelante. */
+  private formarAnteMuros(): ReadonlyMap<number, number> {
+    const libres = new Map<number, number>();
+    for (const e of this.enemigos) e.anteMuro = null;
+    if (this.muros.length === 0) return libres;
+    const { enemigos: porFila, distancia: primera, separacion, queGolpean } = this.catalogo.muro.fila;
+    const colas = new Map<Muro, { e: Enemigo; px: number }[]>();
+    for (const e of this.enemigos) {
+      if (e.frenadoPor !== null || !e.enCamino) continue;
+      const adelante = this.muroAdelante(e);
+      if (!adelante) continue;
+      const cola = colas.get(adelante.muro) ?? [];
+      cola.push({ e, px: adelante.px });
+      colas.set(adelante.muro, cola);
+    }
+    for (const [{ id }, cola] of colas) {
+      cola.sort((a, b) => a.px - b.px || a.e.id - b.e.id);
+      cola.forEach(({ e, px }, i) => {
+        const fila = Math.floor(i / porFila);
+        const libre = px - primera - fila * separacion;
+        libres.set(e.id, Math.max(0, libre));
+        if (libre <= 0) e.anteMuro = { id, golpea: fila < queGolpean };
+      });
+    }
+    return libres;
+  }
+
+  private hayMuroEntre(enemigo: Enemigo, tropa: Tropa): boolean {
+    const adelante = this.muroAdelante(enemigo);
+    if (!adelante) return false;
+    const desde = { tramo: enemigo.tramo, avance: enemigo.avanceEnTramo };
+    const hasta = this.recorrido.haciaAdelante(desde, this.recorrido.ubicarMasCercano(tropa), PX_QUE_ADELANTA_PELEANDO);
+    return hasta !== null && hasta >= adelante.px;
+  }
+
+  private alentar(): Respuesta {
+    const { heroe } = this;
+    if (!heroe) return { ok: false, motivo: 'no-disponible' };
+    if (this.estado !== 'en-curso') return { ok: false, motivo: 'sin-combate' };
+    if (this.pasosDeAliento > 0) return { ok: false, motivo: 'heroe-alentando' };
+    if (this.alientosLibres <= 0) return { ok: false, motivo: 'heroe-gastado' };
+    this.alientosUsados++;
+    this.pasosDeAliento = enPasos(heroe.segundos);
+    return { ok: true };
+  }
+
   puedeFingirRetirada({ puesto }: Pabellon): boolean {
     return this.estado === 'en-curso' && this.quienesSeguirian(puesto).length > 0;
   }
@@ -682,6 +867,7 @@ export class Mision {
       u.pasosParaTirar = Math.max(0, u.pasosParaTirar - 1);
     }
 
+    this.pasosDeAliento = Math.max(0, this.pasosDeAliento - 1);
     this.sostenerRetirada();
     this.moverEnemigos();
     this.sacarEnemigos();
@@ -718,6 +904,7 @@ export class Mision {
         falta: this.faltaPorCaminar({ tramo, avance: 0 }),
         frenadoPor: null,
         enCamino: true,
+        anteMuro: null,
         vida,
         vidaMaxima: vida,
         ...listo(),
@@ -734,6 +921,7 @@ export class Mision {
   }
 
   private moverEnemigos(): void {
+    const libres = this.formarAnteMuros();
     for (const e of [...this.enemigos]) {
       const { velocidad } = this.defEnemigo(e.unidad);
       const rival = this.tropas.find((t) => t.id === e.frenadoPor);
@@ -751,7 +939,7 @@ export class Mision {
         this.volverAlCamino(e, velocidad);
         continue;
       }
-      const pasos = velocidad / PASOS_POR_SEGUNDO;
+      const pasos = Math.min(velocidad / PASOS_POR_SEGUNDO, libres.get(e.id) ?? Infinity);
       e.avanceEnTramo += pasos;
       e.distanciaRecorrida += pasos;
 
@@ -904,6 +1092,7 @@ export class Mision {
   private responderAlTiro(tropa: Tropa, enemigo: Enemigo, herido: 'tropa' | 'enemigo'): void {
     if (tropa.frenaA !== null || enemigo.frenadoPor !== null || !tropa.formado) return;
     if ((herido === 'tropa' ? tropa : enemigo).vida <= 0) return;
+    if (this.hayMuroEntre(enemigo, tropa)) return;
     if (this.recorrido.porCalle(tropa, enemigo).largo > this.catalogo.reglas.alcancePersecucion) return;
     this.trabar(tropa, enemigo, herido);
   }
@@ -983,10 +1172,21 @@ export class Mision {
           .filter((b) => b.vida > 0 && this.aTiro(enemigo, b, arma))
           .sort((a, b) => distancia(a, enemigo) - distancia(b, enemigo) || a.id - b.id)[0];
       const elegir = () => masCerca(this.tropas.filter((t) => t.formado)) ?? masCerca(this.canones);
-      this.tirar(enemigo, arma, def.dano, [...this.tropas, ...this.canones], elegir, (blanco) => {
+      const apuntando = this.tirar(enemigo, arma, def.dano, [...this.tropas, ...this.canones], elegir, (blanco) => {
         if ('frenaA' in blanco) this.responderAlTiro(blanco, enemigo, 'tropa');
       });
+      if (!apuntando) this.golpearMuro(enemigo, def);
     }
+  }
+
+  private golpearMuro(enemigo: Enemigo, { dano, segundosEntreAtaques }: DefEnemigo): void {
+    const { anteMuro } = enemigo;
+    if (!anteMuro?.golpea || enemigo.frenadoPor !== null || enemigo.pasosParaAtacar > 0) return;
+    const muro = this.muros.find((m) => m.id === anteMuro.id);
+    if (!muro || muro.vida <= 0) return;
+    this.danar(muro, dano * this.catalogo.muro.vecesDano);
+    enemigo.pasosParaAtacar = enPasos(segundosEntreAtaques);
+    this.eventos.push({ tipo: 'golpe', id: enemigo.id, ...entre(enemigo, muro) });
   }
 
   alcanceCanon({ nivel }: Canon): number {
@@ -1000,6 +1200,7 @@ export class Mision {
       (e) =>
         e.vida > 0 &&
         e.frenadoPor === null &&
+        e.anteMuro === null &&
         !this.retirada?.seguidores.has(e.id) &&
         distancia(e, canon) <= distanciaHostigado,
     );
@@ -1071,7 +1272,8 @@ export class Mision {
 
   private danoTropa({ tipo, puesto }: Tropa): number {
     const nivel = this.pabellones.find((p) => p.puesto === puesto)?.nivel ?? 1;
-    return this.catalogo.tropas[tipo].dano * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoDano);
+    const aliento = this.pasosDeAliento > 0 ? this.heroe!.vecesDano : 1;
+    return aliento * this.catalogo.tropas[tipo].dano * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoDano);
   }
 
   private retirarBajas(): void {
@@ -1113,10 +1315,12 @@ export class Mision {
       limiteFiltrados,
       quedanEnemigos: this.salidas.length > 0 || this.enemigos.length > 0,
       quedanOleadas: this.oleadasLanzadas < oleadas.length,
+      vencioElTiempo: this.paso >= this.pasoFinDeOleada,
     });
     if (avance === 'sigue') return;
     if (avance === 'oleada-superada') {
       this.cerrarOleada();
+      if (objetivo.tipo === 'resistir') this.lanzarOleada();
       return;
     }
     this.estado = avance;
@@ -1156,7 +1360,8 @@ export class Mision {
   }
 
   private danar(blanco: Blanco, dano: number): void {
-    blanco.vida -= dano * (1 + (this.azar() * 2 - 1) * this.catalogo.reglas.variacionDano);
+    const aguante = 'formado' in blanco && this.pasosDeAliento > 0 ? this.heroe!.vecesVida : 1;
+    blanco.vida -= (dano / aguante) * (1 + (this.azar() * 2 - 1) * this.catalogo.reglas.variacionDano);
   }
 
   private masAdelantado(cumple: (e: Enemigo) => boolean): Enemigo | undefined {
@@ -1219,6 +1424,11 @@ export class Mision {
     const reunion = this.pabellones.find((p) => p.puesto === puesto)?.ancla ?? this.reuniones[puesto];
     if (!reunion) throw new Error(`No existe el puesto ${puesto}.`);
     return reunion;
+  }
+
+  /** Hacia dónde se camina por ese punto de la calle. */
+  rumboEn(p: Punto): Punto {
+    return this.recorrido.ubicarMasCercano(p).tramo.direccion;
   }
 
   frente(puesto: number): Punto {

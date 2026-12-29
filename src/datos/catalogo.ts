@@ -16,6 +16,7 @@ const infanteriaDeLinea: DefEnemigo = {
   segundosEntreAtaques: 1.2,
   velocidad: 42,
 };
+const milicianoParaguayo: DefEnemigo = { ...infanteriaDeLinea, arma: 'lanza', vida: 100, dano: 12, velocidad: 52 };
 
 export const catalogo: Catalogo = {
   armas: {
@@ -32,6 +33,8 @@ export const catalogo: Catalogo = {
   enemigos: {
     linea_realista: infanteriaDeLinea,
     linea_britanica: infanteriaDeLinea,
+    miliciano_paraguayo: milicianoParaguayo,
+    fusilero_paraguayo: { ...milicianoParaguayo, arma: 'fusil' },
   },
   pabellones: {
     milicianos: {
@@ -76,6 +79,15 @@ export const catalogo: Catalogo = {
     dano: 310,
     segundosRecargaPorNivel: [5, 4, 4],
     resistencia: 150,
+  },
+  muro: {
+    costoPorNivel: [{ madera: 30 }, { madera: 30 }, { madera: 40 }],
+    vidaPorNivel: [300, 600, 900],
+    vecesDano: 0.4,
+    fila: { enemigos: 4, distancia: 20, separacion: 16, queGolpean: 1 },
+  },
+  heroes: {
+    tambor: { usos: 3, segundos: 12, vecesDano: 2, vecesVida: 2 },
   },
   reglas: {
     variacionDano: 0.2,

@@ -65,6 +65,32 @@ export interface DefArtilleria {
   readonly resistencia: number;
 }
 
+export interface DefMuro {
+  /** Lo que cuesta levantarlo y cada mejora. */
+  readonly costoPorNivel: readonly Partial<Recursos>[];
+  readonly vidaPorNivel: readonly number[];
+  /** Qué parte de su daño le hace un arma de mano. */
+  readonly vecesDano: number;
+  /** Ante el muro se amontonan en filas; solo las primeras llegan a golpearlo. */
+  readonly fila: {
+    readonly enemigos: number;
+    readonly distancia: number;
+    readonly separacion: number;
+    readonly queGolpean: number;
+  };
+}
+
+export type IdHeroe = 'tambor';
+
+/** Un personaje que alienta a toda la tropa por un rato, pocas veces por batalla. No pelea ni recibe daño. */
+export interface DefHeroe {
+  readonly usos: number;
+  readonly segundos: number;
+  readonly vecesDano: number;
+  /** Cuántas veces más aguanta la tropa mientras dura. */
+  readonly vecesVida: number;
+}
+
 export interface Reglas {
   readonly variacionDano: number;
   readonly desvioMaximo: number;
@@ -95,6 +121,8 @@ export interface Catalogo {
   readonly pabellones: Readonly<Record<TipoEntrenable, DefPabellon>>;
   readonly produccion: Readonly<Record<TipoProduccion, DefProduccion>>;
   readonly artilleria: DefArtilleria;
+  readonly muro: DefMuro;
+  readonly heroes: Readonly<Record<IdHeroe, DefHeroe>>;
   readonly reglas: Reglas;
 }
 
