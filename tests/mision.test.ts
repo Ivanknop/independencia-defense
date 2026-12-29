@@ -459,7 +459,7 @@ describe('combate', () => {
     expect(eventos.filter((e) => e.tipo === 'filtrado')).toHaveLength(m.filtrados);
   });
 
-  it('nadie pisa los muros: enemigos y tropa formada quedan enteros en la calle', () => {
+  it.each(['IIIIIIIIII', 'CCCCCCCCCC', 'ICICICICIC', 'CICICICICI'])('nadie pisa los muros con %s', (tipos) => {
     const calles = incursion.tramos.map(({ desde, hasta }) => {
       const [a, b] = [incursion.nodos[desde]!, incursion.nodos[hasta]!];
       return {
@@ -471,25 +471,23 @@ describe('combate', () => {
     });
     const adentro = (x: number, y: number) =>
       calles.some((c) => x >= c.izq && x <= c.der && y >= c.arriba && y <= c.abajo);
-    for (const tipos of ['IIIIIIIIII', 'CCCCCCCCCC', 'ICICICICIC', 'CICICICICI']) {
-      const defensa = [...tipos].map((t, i) => `${i + 1}${t}`).join(' ');
-      const m = defender(crear({ limiteFiltrados: 1000 }, 7, { recursos: muchos }), defensa);
-      for (const { puesto } of m.pabellones) for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
-      const afuera = new Set<string>();
-      while (sigue(m)) {
-        avanzar(m);
-        for (const u of [...m.enemigos, ...m.tropas.filter((t) => t.formado)]) {
-          for (const dx of [-14, 14]) {
-            for (const dy of [-4.5, 4.5]) {
-              if (!adentro(u.x + dx, u.y + PIES_BAJO_CAMINO + dy)) {
-                afuera.add(`${'tipo' in u ? `${u.tipo} ${u.puesto + 1}` : 'enemigo'} ${Math.round(u.x)},${Math.round(u.y)}`);
-              }
+    const defensa = [...tipos].map((t, i) => `${i + 1}${t}`).join(' ');
+    const m = defender(crear({ limiteFiltrados: 1000 }, 7, { recursos: muchos }), defensa);
+    for (const { puesto } of m.pabellones) for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
+    const afuera = new Set<string>();
+    while (sigue(m)) {
+      avanzar(m);
+      for (const u of [...m.enemigos, ...m.tropas.filter((t) => t.formado)]) {
+        for (const dx of [-14, 14]) {
+          for (const dy of [-4.5, 4.5]) {
+            if (!adentro(u.x + dx, u.y + PIES_BAJO_CAMINO + dy)) {
+              afuera.add(`${'tipo' in u ? `${u.tipo} ${u.puesto + 1}` : 'enemigo'} ${Math.round(u.x)},${Math.round(u.y)}`);
             }
           }
         }
       }
-      expect([...afuera].slice(0, 5)).toEqual([]);
     }
+    expect([...afuera].slice(0, 5)).toEqual([]);
   });
 });
 

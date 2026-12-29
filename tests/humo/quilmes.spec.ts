@@ -70,6 +70,14 @@ test('en Quilmes se colocan tres grupos, se mueve uno y se empieza', async ({ pa
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'victoria');
   await page.clock.runFor(100);
   await captura('victoria');
+  await tocar(page, 482, 450);
+  await esperarEstado(page, 'entre-oleadas');
+  await expect(lienzo(page)).toHaveAttribute('data-nivel', 'galvez');
+  await expect(lienzo(page)).toHaveAttribute('data-tutorial', 'recursos');
+  await tocar(page, 824, 640);
+  await expect(lienzo(page)).toHaveAttribute('data-tutorial', '');
+  await page.clock.runFor(300);
+  await expect(lienzo(page)).toHaveAttribute('data-tutorial', '');
   expect(errores).toEqual([]);
 });
 

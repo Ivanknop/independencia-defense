@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { galvez } from '../src/datos/batallas/galvez';
 import { niveles } from '../src/datos/batallas/niveles';
 import { catalogo } from '../src/datos/catalogo';
+import { placas } from '../src/datos/textos/placas';
 import { crearAzar } from '../src/sim/azar';
 import { Mision, type Orden } from '../src/sim/mision';
 import type { Recurso } from '../src/sim/tipos';
+import { TARJETA_TUTORIAL } from '../src/ui/posiciones';
 
 const crear = (semilla = 1806, limiteFiltrados = galvez.limiteFiltrados) =>
   new Mision({ ...galvez, limiteFiltrados }, catalogo, galvez.ajustes, semilla);
@@ -108,6 +110,65 @@ describe('puente de Gálvez', () => {
     const victorias = (p: Orden[]) => semillas.filter((s) => jugar(s, p) === 'victoria').length;
     expect(victorias([])).toBe(0);
     expect(victorias(plan)).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('tutorial de Gálvez', () => {
+  const pasos = galvez.tutorial ?? [];
+  const seMuestra = (id: string, m: Mision) => {
+    const paso = pasos.find((p) => p.id === id)!;
+    return paso.desde(m) && !paso.cumplido?.(m);
+  };
+  const jugarOleada = (m: Mision) => {
+    m.ordenar({ tipo: 'seguir' });
+    while (m.estado === 'en-curso') m.avanzar();
+  };
+
+  it('cada paso aparece cuando corresponde', () => {
+    const m = crear(1, 1000);
+    expect(pasos.filter((p) => seMuestra(p.id, m)).map((p) => p.id)).toEqual(['recursos', 'barraca', 'produccion']);
+    m.ordenar({ tipo: 'construir', puesto: 2, pabellon: 'infanteria' });
+    expect(seMuestra('barraca', m)).toBe(false);
+    m.ordenar({ tipo: 'producir', lote: 0, edificio: 'aserradero' });
+    expect(seMuestra('produccion', m)).toBe(false);
+    jugarOleada(m);
+    expect(pasos.filter((p) => seMuestra(p.id, m)).map((p) => p.id)).toEqual(['entrega', 'vado']);
+    m.recursos.armas = 0;
+    m.tropas.forEach((t) => (t.vida = 0));
+    m.ordenar({ tipo: 'seguir' });
+    correr(m, 1);
+    expect(seMuestra('sinArmas', m)).toBe(true);
+  });
+
+  it('sin edificios de producción no habla de su entrega', () => {
+    const m = crear(1, 1000);
+    jugarOleada(m);
+    expect(seMuestra('entrega', m)).toBe(false);
+    expect(seMuestra('vado', m)).toBe(true);
+  });
+
+  it('la tarjeta nunca tapa lo iluminado', () => {
+    const { x, ancho, alto } = TARJETA_TUTORIAL;
+    for (const { luz, tarjeta } of pasos) {
+      const y = TARJETA_TUTORIAL[tarjeta];
+      const separadas =
+        luz.x >= x + ancho / 2 || luz.x + luz.ancho <= x - ancho / 2 || luz.y >= y + alto / 2 || luz.y + luz.alto <= y - alto / 2;
+      expect(separadas).toBe(true);
+    }
+  });
+});
+
+describe('orden de los niveles', () => {
+  it('después de Quilmes viene Gálvez', () => {
+    expect(niveles.find((n) => n.id === 'quilmes')?.siguiente).toBe('galvez');
+    for (const { siguiente } of niveles) if (siguiente) expect(niveles.map((n) => n.id)).toContain(siguiente);
+  });
+
+  it('cada placa lleva su fuente', () => {
+    for (const { texto, fuente } of Object.values(placas)) {
+      expect(texto).not.toBe('');
+      expect(fuente?.length).toBeGreaterThan(0);
+    }
   });
 });
 

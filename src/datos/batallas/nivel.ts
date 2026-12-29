@@ -1,4 +1,4 @@
-import type { Ajustes, DefMision } from '../../sim/mision';
+import type { Ajustes, DefMision, Mision } from '../../sim/mision';
 import type { Punto, Recurso } from '../../sim/tipos';
 
 export interface Decorado {
@@ -8,6 +8,35 @@ export interface Decorado {
   readonly profundidad: number;
   readonly espejado?: true;
   readonly mecido?: true;
+}
+
+export interface Rectangulo {
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
+}
+
+export type IdPasoTutorial = 'recursos' | 'barraca' | 'produccion' | 'entrega' | 'vado' | 'sinArmas';
+
+export interface PasoTutorial {
+  readonly id: IdPasoTutorial;
+  readonly desde: (m: Mision) => boolean;
+  readonly cumplido?: (m: Mision) => boolean;
+  readonly demora?: number;
+  readonly luz: Rectangulo;
+  readonly tarjeta: 'arriba' | 'abajo';
+}
+
+export interface DefQuema {
+  readonly quemado: { readonly imagen: string; readonly x: number; readonly y: number };
+  readonly fuego: Rectangulo;
+  readonly caminoY: number;
+}
+
+export interface Placa {
+  readonly texto: string;
+  readonly fuente: readonly string[] | null;
 }
 
 export interface Nivel extends DefMision {
@@ -20,4 +49,8 @@ export interface Nivel extends DefMision {
   readonly azoteas: readonly Punto[];
   readonly recursos: readonly Recurso[];
   readonly ajustes: Ajustes;
+  readonly tutorial?: readonly PasoTutorial[];
+  readonly quema?: DefQuema;
+  readonly placa?: Placa;
+  readonly siguiente?: string;
 }

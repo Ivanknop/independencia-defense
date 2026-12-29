@@ -16,6 +16,7 @@ export const TAMANO = {
   barra: 28,
   ayuda: 30,
   detalle: 32,
+  placa: 29,
   muestra: 34,
   cerrar: 34,
   titulo: 68,
@@ -68,6 +69,7 @@ export const PROFUNDIDAD = {
   lluvia: 850,
   depuracion: 900,
   barra: 1000,
+  tutorial: 1500,
   menu: 2000,
   recuadro: 3000,
 } as const;

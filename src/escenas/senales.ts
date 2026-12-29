@@ -20,6 +20,7 @@ const EMISION = {
 
 /** El tinte de Phaser solo anda en WebGL; en Canvas el color tiene que venir en la textura. */
 const HUMOS = { humo: ['humo-gris', '140, 140, 140'], humoNegro: ['humo-negro', '28, 24, 21'] } as const;
+export const HUMO_NEGRO = HUMOS.humoNegro[0];
 const GRAVEDAD = 150;
 const CHIMENEA_DESDE_IZQUIERDA = 72;
 const ALTURA_SIERRA = 24;
