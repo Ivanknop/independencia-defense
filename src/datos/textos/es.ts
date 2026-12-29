@@ -23,17 +23,28 @@ export const textos = {
   },
   jugar: 'Jugar',
   episodios: {
-    titulo: 'Episodios',
+    titulo: 'Campaña',
     nombres: {
       quilmes: 'Desembarco en Quilmes',
       galvez: 'Puente de Gálvez',
       incursion: 'La Defensa de Buenos Aires',
     } as Record<string, string>,
+    fechas: {
+      quilmes: '25 y 26 de junio de 1806',
+      galvez: '26 y 27 de junio de 1806',
+      incursion: '5 de julio de 1807',
+    } as Record<string, string>,
     fila: (numero: number, nombre: string) => `${numero}. ${nombre}`,
     ganado: 'Ganado',
     disponible: 'Disponible',
-    bloqueado: 'Ganá el anterior',
+    bloqueado: 'Bloqueado',
+    bloqueadoPor: (anterior: string) => `Para jugarlo, ganá ${anterior}.`,
     volver: 'Volver',
+  },
+  campana: {
+    titulo: 'Primera parte',
+    fechas: '1806 y 1807',
+    fin: 'Fin de la primera parte',
   },
   opciones: {
     titulo: 'Opciones',
@@ -45,7 +56,6 @@ export const textos = {
     tutorialListo: 'Se repetirá',
     cerrar: 'Cerrar',
   },
-  alInicio: 'Al inicio',
   pausa: 'Pausa',
   velocidad: (n: number) => `x${n}`,
   prestada: {
@@ -60,6 +70,13 @@ export const textos = {
   enPausa: 'En pausa. Podés construir igual.',
   seguir: 'Seguir',
   salir: 'Salir',
+  alMapa: 'Al mapa',
+  alInicio: 'Al inicio',
+  dejarBatalla: {
+    titulo: '¿Salir al mapa?',
+    detalle: 'Vas a perder lo que hiciste en esta batalla.',
+    quedarse: 'Quedarme',
+  },
   cerrar: 'X',
   confirmar: 'Confirmar',
   tropas: { miliciano: 'Milicianos', patricio: 'Patricios' } satisfies Record<TipoTropa, string>,
@@ -146,7 +163,6 @@ export const textos = {
     numero: (orden: number, total: number) => `${orden} de ${total}`,
     saltear: 'Saltear tutorial',
   },
-  siguiente: 'Siguiente',
   victoria: 'Victoria',
   derrota: 'Derrota',
 };

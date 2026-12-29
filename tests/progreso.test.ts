@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { niveles } from '../src/datos/batallas/niveles';
 import { textos } from '../src/datos/textos/es';
-import { episodiosLiberados } from '../src/registro/episodios';
+import { episodiosLiberados } from '../src/registro/campana';
 import { crearProgreso, crearProgresoHastaRecargar, VERSION_ESQUEMA } from '../src/registro/progreso';
 
 function almacen(contenido: string | null = null) {

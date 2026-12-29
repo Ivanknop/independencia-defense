@@ -127,6 +127,9 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
   await captura('placa');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
+  await esperar('campana');
+  await expect(lienzo(page)).toHaveAttribute('data-elegido', 'incursion');
+  await tocar(page, 1096, 640);
   await esperar('entre-oleadas');
   await expect(lienzo(page)).toHaveAttribute('data-nivel', 'incursion');
   await expect(lienzo(page)).toHaveAttribute('data-placa', 'placa-previa');
