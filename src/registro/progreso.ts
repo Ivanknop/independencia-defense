@@ -18,16 +18,23 @@ const clave = (nivel: string, paso: string) => `${nivel}/${paso}`;
 const textosDe = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.filter((v): v is string => typeof v === 'string') : [];
 
-function recuperar(almacen: Almacen): { pasos: string[]; ganados: string[] } {
+interface Recuperado {
+  readonly pasos: string[];
+  readonly ganados: string[];
+  readonly esDeVersionPosterior?: boolean;
+}
+
+function recuperar(almacen: Almacen): Recuperado {
   try {
     const guardado = JSON.parse(almacen.leer() ?? '{}') as Record<string, unknown>;
     if (guardado.versionEsquema === VERSION_ESQUEMA) {
       return { pasos: textosDe(guardado.pasos), ganados: textosDe(guardado.ganados) };
     }
+    const esDeVersionPosterior = Number(guardado.versionEsquema) > VERSION_ESQUEMA;
+    return { pasos: [], ganados: [], esDeVersionPosterior };
   } catch {
     return { pasos: [], ganados: [] };
   }
-  return { pasos: [], ganados: [] };
 }
 
 export function crearProgreso(almacen: Almacen): Progreso {
@@ -35,6 +42,7 @@ export function crearProgreso(almacen: Almacen): Progreso {
   const pasos = new Set(inicial.pasos);
   const ganados = new Set(inicial.ganados);
   const guardar = () => {
+    if (inicial.esDeVersionPosterior) return;
     const contenido = { versionEsquema: VERSION_ESQUEMA, pasos: [...pasos], ganados: [...ganados] };
     try {
       almacen.escribir(JSON.stringify(contenido));

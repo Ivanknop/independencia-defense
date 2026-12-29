@@ -41,6 +41,21 @@ describe('progreso guardado', () => {
     },
   );
 
+  it('no pisa lo guardado por una versión más nueva, y se sigue jugando', () => {
+    const contenido = '{"versionEsquema":2,"ganados":["quilmes"]}';
+    const guardado = almacen(contenido);
+    const progreso = crearProgreso(guardado);
+    progreso.marcarGanado('quilmes');
+    expect(progreso.ganado('quilmes')).toBe(true);
+    expect(guardado.contenido).toBe(contenido);
+  });
+
+  it('un guardado dañado se reemplaza al primer avance', () => {
+    const guardado = almacen('no es json');
+    crearProgreso(guardado).marcarGanado('quilmes');
+    expect(crearProgreso(guardado).ganado('quilmes')).toBe(true);
+  });
+
   it('si el navegador no deja guardar, se sigue jugando', () => {
     const negar = () => {
       throw new Error('bloqueado');
