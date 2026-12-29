@@ -20,7 +20,10 @@ export const textosMayo = {
       titulo: 'La Primera Junta',
       texto:
         'El 25 de mayo asume un gobierno propio, que todavía jura por Fernando VII. Córdoba, Montevideo y Asunción no lo reconocen.',
-      fuente: ['https://www.memoriachilena.gob.cl/602/w3-article-96494.html'],
+      fuente: [
+        'https://www.memoriachilena.gob.cl/602/w3-article-96494.html',
+        'https://elhistoriador.com.ar/el-25-de-mayo-de-1810-el-primer-gobierno-patrio/',
+      ],
     },
     {
       titulo: 'Hacia el norte',
