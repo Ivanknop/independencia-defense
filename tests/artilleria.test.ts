@@ -94,10 +94,7 @@ describe('el cañón en la batalla', () => {
     expect(m.alcanceCanon(canon)).toBe(alcancePorNivel[2]);
     const { desde, hasta } = hastaCanonazo(m);
     expect(Math.hypot(hasta.x - desde.x, hasta.y - desde.y)).toBeGreaterThan(alcancePorNivel[0]!);
-    const primero = m.paso;
-    hastaCanonazo(m);
-    expect(m.paso - primero).toBeGreaterThanOrEqual(segundosRecargaPorNivel[2]! * 20);
-    expect(m.paso - primero).toBeLessThan(segundosRecargaPorNivel[0]! * 20);
+    expect(canon.pasosParaTirar).toBe(segundosRecargaPorNivel[2]! * 20);
   });
 
   it('con un enemigo encima y sin tropa no tira; si la tropa lo cubre, sí', () => {
@@ -169,6 +166,21 @@ describe('el cañón en la batalla', () => {
       }
     }
     expect(apuntaron.size).toBeGreaterThan(0);
+  });
+});
+
+describe('cubrir el cañón', () => {
+  it('deja de tirar solo por un enemigo cerca que nadie frena', () => {
+    const { m, canon } = conCanon();
+    while (m.enemigos.length < 1) m.avanzar();
+    const e = m.enemigos[0]!;
+    const a = (px: number, frenadoPor: number | null) => {
+      Object.assign(e, { x: canon.x + px, y: canon.y, frenadoPor });
+      return m.hostigado(canon);
+    };
+    expect(a(artilleria.distanciaHostigado, null)).toBe(true);
+    expect(a(artilleria.distanciaHostigado, 1)).toBe(false);
+    expect(a(artilleria.distanciaHostigado + 1, null)).toBe(false);
   });
 });
 

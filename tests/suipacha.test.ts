@@ -59,7 +59,7 @@ describe('ventaja elegida en Mayo', () => {
     expect(conEleccion()).toEqual(suipacha.ajustes);
     expect(conEleccion('otra')).toEqual(suipacha.ajustes);
     expect(conEleccion('armas').recursos).toEqual({ ...recursos, armas: recursos.armas + 60 });
-    expect(conEleccion('madera').recursos).toEqual({ ...recursos, madera: recursos.madera + 80 });
+    expect(conEleccion('madera').recursos).toEqual({ ...recursos, madera: recursos.madera + 20 });
     expect(conEleccion('canon')).toMatchObject({ recursos, canonesGratis: 1 });
   });
 });
@@ -72,13 +72,14 @@ describe('la artillería cambia la batalla', () => {
   const producir = (lote: number, edificio: 'aserradero' | 'armeria'): Orden => ({ tipo: 'producir', lote, edificio });
   const [madera, armas, masMadera] = [producir(0, 'aserradero'), producir(1, 'armeria'), producir(2, 'aserradero')] as const;
 
-  function victorias(plan: readonly Orden[]): number {
+  function victorias(plan: readonly Orden[], ajustes = suipacha.ajustes): number {
     return [1, 2, 3, 4, 5, 6, 7, 8].filter((semilla) => {
-      const m = new Mision(suipacha, catalogo, suipacha.ajustes, semilla);
+      const m = new Mision(suipacha, catalogo, ajustes, semilla);
       const cola = [...plan];
       let pausa = 0;
       while (m.estado === 'en-curso' || m.estado === 'entre-oleadas') {
         while (m.paso % 10 === 0 && cola[0] && m.ordenar(cola[0]).ok) cola.shift();
+        for (const { puesto, vida } of m.canones) if (vida <= 0) m.ordenar({ tipo: 'reparar-canon', puesto });
         if (m.estado === 'entre-oleadas' && ++pausa % 100 === 0) m.ordenar({ tipo: 'seguir' });
         m.avanzar();
       }
@@ -86,13 +87,25 @@ describe('la artillería cambia la batalla', () => {
     }).length;
   }
 
-  it('tropa con un cañón gana; solo tropa o solo cañones, casi nunca', () => {
-    const primeros = [mil(3), madera];
-    const conCanon = [...primeros, canon(2), armas, conv(3), masMadera, mil(5), conv(5), mil(1), conv(1), mejorar(3), mejorar(2)];
-    const sinCanon = [...primeros, armas, conv(3), masMadera, mil(5), conv(5), mil(1), conv(1), mejorar(3), mil(2), conv(2), mejorar(5)];
-    const soloCanones = [canon(4), madera, armas, canon(3), masMadera, canon(2), mejorar(4), mejorar(3)];
-    expect(victorias(conCanon)).toBeGreaterThanOrEqual(6);
-    expect(victorias(sinCanon)).toBeLessThanOrEqual(2);
+  const primeros = [mil(5), madera];
+  const conCanon = [
+    ...primeros, canon(4), armas, conv(5), masMadera, mil(3), conv(3), mil(1), conv(1),
+    mejorar(5), mejorar(4), mil(2), conv(2), mejorar(3),
+  ];
+  const sinCanon = [
+    ...primeros, armas, conv(5), masMadera, mil(3), conv(3), mil(4), conv(4),
+    mejorar(5), mil(1), conv(1), mil(2), conv(2), mejorar(3),
+  ];
+  const soloCanones = [canon(4), madera, armas, canon(3), masMadera, canon(2), mejorar(4), mejorar(3)];
+
+  it('una buena defensa con un cañón gana', () => {
+    expect(victorias(conCanon)).toBeGreaterThanOrEqual(7);
+  }, 30_000);
+
+  it('sin construir, con solo tropa o con solo cañones se pierde, también con madera de más', () => {
+    expect(victorias([])).toBe(0);
+    expect(victorias(sinCanon)).toBe(0);
+    expect(victorias(sinCanon, conEleccion('madera'))).toBe(0);
     expect(victorias(soloCanones)).toBe(0);
   }, 30_000);
 });
