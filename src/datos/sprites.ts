@@ -29,19 +29,24 @@ export interface PoseDeAtaque {
 /** En píxeles de `ataque-<vista>.png`. Una unidad sin poses ataca con la imagen quieta. */
 export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeAtaque>>> = {
   patricio: {
-    este: { centroDelCuerpo: 48, punta: { x: 83, y: 22 } },
-    sur: { centroDelCuerpo: 48, punta: { x: 68, y: 32 } },
-    norte: { centroDelCuerpo: 48, punta: { x: 23, y: 21 } },
+    este: { centroDelCuerpo: 48, punta: { x: 83, y: 21 } },
+    sur: { centroDelCuerpo: 48, punta: { x: 68, y: 31 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 23, y: 20 } },
+  },
+  linea_realista: {
+    este: { centroDelCuerpo: 48, punta: { x: 80, y: 23 } },
+    sur: { centroDelCuerpo: 44, punta: { x: 61, y: 41 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 24, y: 21 } },
   },
   linea_britanica: {
-    este: { centroDelCuerpo: 48, punta: { x: 81, y: 19 } },
-    sur: { centroDelCuerpo: 48, punta: { x: 62, y: 26 } },
-    norte: { centroDelCuerpo: 48, punta: { x: 22, y: 19 } },
+    este: { centroDelCuerpo: 48, punta: { x: 79, y: 17 } },
+    sur: { centroDelCuerpo: 48, punta: { x: 61, y: 24 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 22, y: 17 } },
   },
   miliciano: {
-    este: { centroDelCuerpo: 48, punta: { x: 85, y: 24 } },
-    sur: { centroDelCuerpo: 40, punta: { x: 59, y: 45 } },
-    norte: { centroDelCuerpo: 48, punta: { x: 21, y: 24 } },
+    este: { centroDelCuerpo: 48, punta: { x: 85, y: 23 } },
+    sur: { centroDelCuerpo: 40, punta: { x: 59, y: 43 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 21, y: 23 } },
   },
 };
 
