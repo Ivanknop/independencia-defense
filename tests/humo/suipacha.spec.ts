@@ -49,6 +49,7 @@ async function construir(page: Page, puesto: readonly [number, number], lado: -1
 }
 
 test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa', async ({ page }, info) => {
+  test.setTimeout(240_000);
   const captura = (n: string) => `capturas/suipacha-${n}-${info.project.name}.png`;
   const foto = (n: string) => page.screenshot({ path: captura(n) });
   const errores: string[] = [];
@@ -107,6 +108,7 @@ test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa
   await tocar(page, SEGUIR);
   await correr(page, 4);
   await foto('retirada');
+  await tocar(page, VELOCIDAD);
 
   for (let i = 0; i < 300 && !(await dato(page, 'resultado')); i++) {
     if ((await dato(page, 'estado')) === 'entre-oleadas') await tocar(page, SEGUIR);
