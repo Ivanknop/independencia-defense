@@ -4,6 +4,8 @@ export interface Progreso {
   olvidarPasos(): void;
   ganado(nivel: string): boolean;
   marcarGanado(nivel: string): void;
+  decision(interludio: string): string | undefined;
+  decidir(interludio: string, opcion: string): void;
 }
 
 export interface Almacen {
@@ -18,9 +20,15 @@ const clave = (nivel: string, paso: string) => `${nivel}/${paso}`;
 const textosDe = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.filter((v): v is string => typeof v === 'string') : [];
 
+const decisionesDe = (valor: unknown): [string, string][] =>
+  valor && typeof valor === 'object' && !Array.isArray(valor)
+    ? Object.entries(valor).filter((d): d is [string, string] => typeof d[1] === 'string')
+    : [];
+
 interface Recuperado {
   readonly pasos: string[];
   readonly ganados: string[];
+  readonly decisiones?: [string, string][];
   readonly esDeVersionPosterior?: boolean;
 }
 
@@ -28,7 +36,11 @@ function recuperar(almacen: Almacen): Recuperado {
   try {
     const guardado = JSON.parse(almacen.leer() ?? '{}') as Record<string, unknown>;
     if (guardado.versionEsquema === VERSION_ESQUEMA) {
-      return { pasos: textosDe(guardado.pasos), ganados: textosDe(guardado.ganados) };
+      return {
+        pasos: textosDe(guardado.pasos),
+        ganados: textosDe(guardado.ganados),
+        decisiones: decisionesDe(guardado.decisiones),
+      };
     }
     const esDeVersionPosterior = Number(guardado.versionEsquema) > VERSION_ESQUEMA;
     return { pasos: [], ganados: [], esDeVersionPosterior };
@@ -41,9 +53,15 @@ export function crearProgreso(almacen: Almacen): Progreso {
   const inicial = recuperar(almacen);
   const pasos = new Set(inicial.pasos);
   const ganados = new Set(inicial.ganados);
+  const decisiones = new Map(inicial.decisiones);
   const guardar = () => {
     if (inicial.esDeVersionPosterior) return;
-    const contenido = { versionEsquema: VERSION_ESQUEMA, pasos: [...pasos], ganados: [...ganados] };
+    const contenido = {
+      versionEsquema: VERSION_ESQUEMA,
+      pasos: [...pasos],
+      ganados: [...ganados],
+      ...(decisiones.size > 0 && { decisiones: Object.fromEntries(decisiones) }),
+    };
     try {
       almacen.escribir(JSON.stringify(contenido));
     } catch {
@@ -64,6 +82,11 @@ export function crearProgreso(almacen: Almacen): Progreso {
     },
     ganado: (nivel) => ganados.has(nivel),
     marcarGanado: (nivel) => sumar(ganados, nivel),
+    decision: (interludio) => decisiones.get(interludio),
+    decidir: (interludio, opcion) => {
+      decisiones.set(interludio, opcion);
+      guardar();
+    },
   };
 }
 
