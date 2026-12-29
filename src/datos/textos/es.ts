@@ -1,4 +1,5 @@
 import type { MotivoRechazo } from '../../sim/mision';
+import type { Objetivo } from '../../sim/objetivo';
 import type { Recurso, Recursos, TipoProduccion, TipoTropa } from '../../sim/tipos';
 
 const recursos: Record<Recurso, string> = {
@@ -127,10 +128,14 @@ export const textos = {
     oleada: (n: number, total: number) => `${n} / ${total}`,
     oleadaConNombre: (n: number, total: number) => `Oleada ${n} / ${total}`,
     reiniciar: 'Reiniciar',
-    detalleVictoria: (n: number, limite: number) => `Pasaron ${n}. El límite era ${limite}.`,
-    detalleDerrota: (n: number, limite: number) => `Pasaron ${n}. Solo podían pasar ${limite}.`,
     leyenda: 'Línea: camino. Círculo: puesto. Barra: muro. Triángulo: azotea. Cuadrado: reunión.',
   },
+  objetivos: {
+    'no-dejar-pasar': {
+      victoria: (n: number, limite: number) => `Pasaron ${n}. El límite era ${limite}.`,
+      derrota: (n: number, limite: number) => `Pasaron ${n}. Solo podían pasar ${limite}.`,
+    },
+  } satisfies Record<Objetivo['tipo'], unknown>,
   muestra: {
     marcha: 'Muestra: la marcha de cada unidad',
     pabellones: 'Muestra: niveles 1, 2 y 3',

@@ -14,6 +14,7 @@ export const incursion: Nivel = {
   decorado,
   ingreso: 'ingreso',
   llegada: 'porton',
+  objetivo: { tipo: 'no-dejar-pasar' },
   limiteFiltrados: 20,
   nodos: {
     ingreso: { x: -40, y: 360 },

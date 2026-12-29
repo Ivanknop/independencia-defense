@@ -888,15 +888,13 @@ export class EscenaMision extends Phaser.Scene {
   private mostrarResultado(): void {
     const { estado, filtrados } = this.mision;
     const gano = estado === 'victoria';
-    const { limiteFiltrados, placa, siguiente } = this.nivel;
+    const { limiteFiltrados, objetivo, placa, siguiente } = this.nivel;
     const reiniciar = { texto: textos.mision.reiniciar, alTocar: () => this.scene.restart({ nivel: this.nivel }) };
     const seguir = { texto: textos.siguiente, alTocar: () => this.scene.restart({ nivel: buscarNivel(siguiente ?? null) }) };
     this.game.canvas.dataset.resultado = estado;
     abrirRecuadro(this, {
       titulo: gano ? textos.victoria : textos.derrota,
-      detalle: gano
-        ? textos.mision.detalleVictoria(filtrados, limiteFiltrados)
-        : textos.mision.detalleDerrota(filtrados, limiteFiltrados),
+      detalle: textos.objetivos[objetivo.tipo][gano ? 'victoria' : 'derrota'](filtrados, limiteFiltrados),
       ...(gano && placa && { placa: placa.texto }),
       filas: [
         [

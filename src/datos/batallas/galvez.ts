@@ -16,6 +16,7 @@ export const galvez: Nivel = {
   ],
   ingreso: 'ingreso',
   llegada: 'salida',
+  objetivo: { tipo: 'no-dejar-pasar' },
   limiteFiltrados: 12,
   nodos: {
     ingreso: { x: -40, y: 360 },
