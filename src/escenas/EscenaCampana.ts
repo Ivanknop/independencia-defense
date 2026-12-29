@@ -7,12 +7,12 @@ import { alLlegarAlMapa, episodiosLiberados, estadoDe, type Llegada } from '../r
 import { progreso } from '../registro/progreso';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { letra, PESO, TAMANO, TINTA } from '../ui/estilo';
-import { crearMarcoColonial } from '../ui/marcoColonial';
 import { BOTON_JUGAR_NIVEL, BOTON_VOLVER, PANEL_NIVEL, TITULO_CAMPANA } from '../ui/posiciones';
 import { cargarSellos, crearSelloNivel, type SelloNivel } from '../ui/selloNivel';
 import { usarTeclado } from '../ui/teclado';
 
 const FONDO = 'fondo-campana-1';
+const PANEL = 'panel-campana';
 
 export type LlegadaAlMapa = Llegada<Nivel>;
 
@@ -35,6 +35,7 @@ export class EscenaCampana extends Phaser.Scene {
 
   preload(): void {
     if (!this.textures.exists(FONDO)) this.load.image(FONDO, primeraParte.fondo);
+    if (!this.textures.exists(PANEL)) this.load.image(PANEL, 'assets/ui/panel-campana.png');
     cargarBotonesColoniales(this);
     cargarSellos(this);
   }
@@ -75,8 +76,8 @@ export class EscenaCampana extends Phaser.Scene {
   }
 
   private crearPanel(): BotonColonial {
-    const { x, y, ancho, alto, textoX } = PANEL_NIVEL;
-    crearMarcoColonial(this, { x, y, ancho, alto, esquina: 17, filete: 7 });
+    const { x, y, textoX } = PANEL_NIVEL;
+    this.add.image(x, y, PANEL);
     this.nombre = this.add.text(textoX, y - 22, '', letra(TAMANO.muestra, TINTA, PESO.titulo)).setOrigin(0, 0.5);
     this.detalle = this.add.text(textoX, y + 24, '', letra(TAMANO.ayuda, TINTA)).setOrigin(0, 0.5);
     this.botonJugar = crearBotonColonial(this, {

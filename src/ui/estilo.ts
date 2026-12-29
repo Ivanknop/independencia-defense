@@ -23,6 +23,7 @@ export const TAMANO = {
   muestra: 34,
   cerrar: 34,
   titulo: 68,
+  sello: 60,
   bajada: 29,
   fechas: 30,
   botonColonial: 35,
@@ -35,13 +36,11 @@ export const COLOR = {
   camino: 0xb89f6d,
   apagado: 0x8d7f66,
   episodioLiberado: 0xfffdf6,
-  episodioBloqueado: 0x9d9a94,
   velo: 0x1c1208,
   aro: 0xb3271f,
   aroFondo: 0xfbeecb,
   resaltado: 0xf7c948,
   foco: 0xe3c98d,
-  filete: 0xb08a5e,
   alcance: 0x2f6fe0,
   fogonazo: 0xffb13c,
   fogonazoCentro: 0xfff4c4,
@@ -55,6 +54,12 @@ export const TINTA = '#2b2118';
 export const PAPEL = '#f0e2c0';
 
 export const FALTA = { sobrePapel: '#b3201a', sobreTinta: PAPEL } as const;
+
+export const COLOR_SELLO = {
+  ganado: { numero: PAPEL, relieve: '#5a0f0c' },
+  disponible: { numero: TINTA, relieve: '#f3d690' },
+  bloqueado: { numero: PAPEL, relieve: '#3a2f28' },
+} as const;
 
 export const COLOR_PORTADA = {
   tinta: 0x33261c,
