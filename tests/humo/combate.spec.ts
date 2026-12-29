@@ -46,17 +46,38 @@ test('en Quilmes los británicos tiran y los milicianos les responden', async ({
   await capturarDisparos(page, `combate-quilmes-${info.project.name}`);
 });
 
-test('en la plaza los patricios tiran desde su lugar', async ({ page }, info) => {
+test('en la plaza el rancho se convierte y los patricios tiran desde su lugar', async ({ page }, info) => {
   test.setTimeout(90_000);
+  const captura = (n: string) => page.screenshot({ path: `capturas/plaza-${n}-${info.project.name}.png` });
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
   await page.clock.install();
   await page.goto('/?nivel=incursion&semilla=1806');
   await esperar(page, 'estado', 'inicio');
   await tocar(page, 560, 654);
-  await esperar(page, 'estado', 'entre-oleadas');
-  await tocar(page, 286, 394);
-  await tocar(page, 286 - 62, 394 - 84);
-  await tocar(page, 286 - 62, 394 - 84);
+  await esperar(page, 'placa', 'placa-previa');
+  await page.clock.runFor(200);
+  await captura('placa-previa');
+  await tocar(page, 640, 514);
+  await expect(lienzo(page)).not.toHaveAttribute('data-placa');
+
+  const [x, y] = [286, 394];
+  await tocar(page, x, y);
+  await captura('construir');
+  await tocar(page, x - 62, y - 84);
+  await tocar(page, x - 62, y - 84);
+  await expect(lienzo(page)).toHaveAttribute('data-tropas', 'milicianos');
   for (let i = 0; i < 180; i++) await page.clock.fastForward(100);
+  await tocar(page, x, y);
+  await captura('menu');
+  await tocar(page, x - 73, y + 73);
+  await captura('convertir');
+  await tocar(page, x - 73, y + 73);
+  await expect(lienzo(page)).toHaveAttribute('data-tropas', 'patricios');
+  await page.clock.runFor(1500);
+  await captura('cuartel');
   await tocar(page, 1214, 51);
   await capturarDisparos(page, `combate-plaza-${info.project.name}`);
+  expect(errores).toEqual([]);
 });

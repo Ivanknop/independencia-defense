@@ -29,7 +29,7 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
     texto: () => 'Con madera se construye. Con armas se forman soldados.',
     boton: 'Seguir',
   },
-  barraca: { titulo: 'Cubrí el puente', texto: () => 'Construí una barraca para cubrir el puente.' },
+  rancho: { titulo: 'Cubrí el puente', texto: () => 'Construí un rancho de milicianos para cubrir el puente.' },
   produccion: { titulo: 'Producí', texto: () => 'Construí un aserradero o una armería.' },
   entrega: {
     titulo: 'Llega la entrega',

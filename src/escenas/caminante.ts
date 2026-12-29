@@ -23,7 +23,7 @@ export class Caminante {
 
   constructor(
     escena: Phaser.Scene,
-    unidad: string,
+    readonly unidad: string,
     vista: Vista,
     private readonly id = 0,
   ) {

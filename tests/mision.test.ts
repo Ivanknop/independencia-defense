@@ -8,14 +8,14 @@ import { Recorrido } from '../src/sim/recorrido';
 import { distancia, type TipoProduccion } from '../src/sim/tipos';
 
 const oleada = (cantidad: number, segundosEntreUnidades = 0.5): Oleada => [
-  { unidad: 'linea_realista', cantidad, segundosEntreUnidades },
+  { unidad: 'linea_britanica', cantidad, segundosEntreUnidades },
 ];
 const crear = (cambios: Partial<DefMision> = {}, semilla = 1806, otros: Partial<Ajustes> = {}) =>
   new Mision({ ...incursion, ...cambios }, catalogo, { ...ajustes, ...otros }, semilla);
 
 function defender(m: Mision, defensa: string): Mision {
   for (const parte of defensa.split(' ').filter(Boolean)) {
-    expect(m.ordenar({ tipo: 'construir', puesto: parseInt(parte) - 1, pabellon: 'infanteria' })).toEqual({ ok: true });
+    expect(m.ordenar({ tipo: 'construir', puesto: parseInt(parte) - 1, pabellon: 'milicianos' })).toEqual({ ok: true });
   }
   return m;
 }
@@ -76,7 +76,7 @@ describe('marcha', () => {
     const e = m.enemigos[0]!;
     const { x, y } = e;
     for (let i = 0; i < 20; i++) m.avanzar();
-    expect(e.x - x).toBeCloseTo(catalogo.enemigos.linea_realista!.velocidad);
+    expect(e.x - x).toBeCloseTo(catalogo.enemigos.linea_britanica!.velocidad);
     expect(e.y).toBeCloseTo(y);
   });
 
@@ -135,7 +135,7 @@ describe('construcción', () => {
   it('cobra el pabellón y rechaza lo que no corresponde', () => {
     const m = defender(crear(), '1I');
     expect(m.recursos).toMatchObject({ madera: 100 });
-    const pedir = (puesto: number) => m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' });
+    const pedir = (puesto: number) => m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' });
     expect(pedir(0)).toEqual({ ok: false, motivo: 'puesto-ocupado' });
     expect(pedir(10)).toEqual({ ok: false, motivo: 'puesto-inexistente' });
     defender(m, '2I');
@@ -240,7 +240,7 @@ describe('mejorar y vender', () => {
   it('cada nivel suma vida y un soldado', () => {
     const m = defender(crear({}, 1, { recursos: muchos }), '1I');
     correr(m, 30);
-    const porNivel = (n: number) => catalogo.tropas.infanteria.vida * (1 + (n - 1) * catalogo.reglas.mejora.aumentoVida);
+    const porNivel = (n: number) => catalogo.tropas.miliciano.vida * (1 + (n - 1) * catalogo.reglas.mejora.aumentoVida);
     m.tropas[0]!.vida -= 10;
     mejorar(m, 0);
     expect(m.tropas[0]).toMatchObject({
@@ -438,7 +438,7 @@ describe('combate', () => {
     expect(eventos.filter((e) => e.tipo === 'filtrado')).toHaveLength(m.filtrados);
   });
 
-  it.each(['infanteria', 'miliciano'] as const)('nadie pisa los muros con %s', (tropa) => {
+  it.each(['miliciano', 'patricio'] as const)('nadie pisa los muros con %s', (tropa) => {
     const calles = incursion.tramos.map(({ desde, hasta }) => {
       const [a, b] = [incursion.nodos[desde]!, incursion.nodos[hasta]!];
       return {
@@ -451,8 +451,11 @@ describe('combate', () => {
     const adentro = (x: number, y: number) =>
       calles.some((c) => x >= c.izq && x <= c.der && y >= c.arriba && y <= c.abajo);
     const defensa = incursion.puestos.map((_, i) => `${i + 1}I`).join(' ');
-    const m = defender(crear({ limiteFiltrados: 1000, tropaDePabellon: { infanteria: tropa } }, 7, { recursos: muchos }), defensa);
-    for (const { puesto } of m.pabellones) for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
+    const m = defender(crear({ limiteFiltrados: 1000 }, 7, { recursos: muchos }), defensa);
+    for (const { puesto } of m.pabellones) {
+      for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
+      if (tropa === 'patricio') expect(m.ordenar({ tipo: 'convertir', puesto })).toEqual({ ok: true });
+    }
     const afuera = new Set<string>();
     while (sigue(m)) {
       avanzar(m);
@@ -485,7 +488,7 @@ describe('final', () => {
     const { paso } = m;
     expect(m.avanzar()).toEqual([]);
     expect(m.paso).toBe(paso);
-    expect(m.ordenar({ tipo: 'construir', puesto: 0, pabellon: 'infanteria' })).toEqual({
+    expect(m.ordenar({ tipo: 'construir', puesto: 0, pabellon: 'milicianos' })).toEqual({
       ok: false,
       motivo: 'mision-terminada',
     });
@@ -507,7 +510,7 @@ describe('balance de la incursión', () => {
           : ({
               tipo: 'construir',
               puesto: parseInt(pedido) - 1,
-              pabellon: 'infanteria',
+              pabellon: 'milicianos',
             } as const);
         if (!m.ordenar(orden).ok) break;
         pendientes.shift();

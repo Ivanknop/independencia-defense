@@ -1,5 +1,5 @@
 export const spritePorUnidad = {
-  infanteria: 'patricio',
+  patricio: 'patricio',
   linea_realista: 'linea_realista',
   miliciano: 'miliciano',
   linea_britanica: 'linea_britanica',

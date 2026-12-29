@@ -34,7 +34,7 @@ export type IdCarta =
   | 'camino'
   | 'tropas'
   | 'recursos'
-  | 'barraca'
+  | 'rancho'
   | 'produccion'
   | 'entrega'
   | 'vado'
@@ -62,6 +62,11 @@ export interface Placa {
   readonly fuente: readonly string[] | null;
 }
 
+export interface PlacaPrevia extends Placa {
+  readonly titulo: string;
+  readonly detalle: string;
+}
+
 export interface Nivel extends DefMision {
   readonly id: string;
   readonly fondo: string;
@@ -75,5 +80,6 @@ export interface Nivel extends DefMision {
   readonly cartas?: readonly Carta[];
   readonly quema?: DefQuema;
   readonly placa?: Placa;
+  readonly placaPrevia?: PlacaPrevia;
   readonly siguiente?: string;
 }

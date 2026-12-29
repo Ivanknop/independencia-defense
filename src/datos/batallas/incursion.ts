@@ -1,4 +1,5 @@
 import { ajustes } from '../ajustes';
+import { placas } from '../textos/placas';
 import { decorado } from './incursion-decorado';
 import type { Nivel } from './nivel';
 
@@ -81,17 +82,19 @@ export const incursion: Nivel = {
     { x: 1200, y: 460 },
     { x: 1200, y: 562 },
   ],
-  pabellones: ['infanteria'],
+  pabellones: ['milicianos'],
+  conversiones: ['patricios'],
   produccion: ['aserradero', 'armeria'],
   filtradosDanan: true,
   oleadas: [
-    [{ unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 2.5 }],
-    [{ unidad: 'linea_realista', cantidad: 8, segundosEntreUnidades: 2.2 }],
-    [{ unidad: 'linea_realista', cantidad: 10, segundosEntreUnidades: 2 }],
-    [{ unidad: 'linea_realista', cantidad: 14, segundosEntreUnidades: 1.8 }],
-    [{ unidad: 'linea_realista', cantidad: 20, segundosEntreUnidades: 1.5 }],
+    [{ unidad: 'linea_britanica', cantidad: 6, segundosEntreUnidades: 2.5 }],
+    [{ unidad: 'linea_britanica', cantidad: 8, segundosEntreUnidades: 2.2 }],
+    [{ unidad: 'linea_britanica', cantidad: 10, segundosEntreUnidades: 2 }],
+    [{ unidad: 'linea_britanica', cantidad: 14, segundosEntreUnidades: 1.8 }],
+    [{ unidad: 'linea_britanica', cantidad: 20, segundosEntreUnidades: 1.5 }],
   ],
   recursos: ['madera', 'armas'],
   ajustes,
+  placaPrevia: placas.defensa,
 };
 

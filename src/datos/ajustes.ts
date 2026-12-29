@@ -8,6 +8,6 @@ export const ajustes: Ajustes = {
 export const PIES_BAJO_CAMINO = 24;
 
 export const oleadasCortas: readonly Oleada[] = [
-  [{ unidad: 'linea_realista', cantidad: 4, segundosEntreUnidades: 1.5 }],
-  [{ unidad: 'linea_realista', cantidad: 6, segundosEntreUnidades: 1.2 }],
+  [{ unidad: 'linea_britanica', cantidad: 4, segundosEntreUnidades: 1.5 }],
+  [{ unidad: 'linea_britanica', cantidad: 6, segundosEntreUnidades: 1.2 }],
 ];

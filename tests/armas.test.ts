@@ -63,7 +63,7 @@ describe('ataque según el arma', () => {
     );
     for (const puesto of [0, 1, 2]) {
       m.ordenar({ tipo: 'colocar', puesto });
-      m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' });
+      m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' });
     }
     m.ordenar({ tipo: 'empezar' });
     const armaDe = new Map<number, 'lanza' | 'fusil'>();
@@ -93,7 +93,7 @@ describe('ataque según el arma', () => {
   });
 
   it('el fusil se detiene, apunta, dispara y recarga mientras camina', () => {
-    const m = empezar(calleRecta('infanteria'));
+    const m = empezar(calleRecta('patricio'));
     const tropa = m.tropas[0]!;
     tropa.vida = 1e6;
     tropa.pasosParaTirar = 1e6;
@@ -135,7 +135,7 @@ describe('responder al tiro', () => {
   });
 
   it('el enemigo herido va hacia el patricio y después retoma su camino', () => {
-    const m = empezar(calleRecta('infanteria'));
+    const m = empezar(calleRecta('patricio'));
     const tropa = m.tropas[0]!;
     hasta(m, tira(tropa.id));
     const enemigo = m.enemigos[0]!;
@@ -201,7 +201,7 @@ describe('caminar por la calle', () => {
       const m = new Mision({ ...nivel, limiteFiltrados: 1000 }, catalogo, nivel.ajustes, 7);
       for (const puesto of [0, 1, 2]) {
         m.ordenar({ tipo: 'colocar', puesto });
-        m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' });
+        m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' });
       }
       m.ordenar({ tipo: 'empezar' });
       while (m.estado === 'en-curso' || m.estado === 'entre-oleadas') {

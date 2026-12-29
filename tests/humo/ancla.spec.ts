@@ -37,6 +37,8 @@ test('la tropa se mueve con el ancla, también en combate y en pausa', async ({ 
   await esperarEstado(page, 'inicio');
   await tocar(page, 560, 654);
   await esperarEstado(page, 'entre-oleadas');
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(100);
 
   const [x, y] = [286, 394];
   await tocar(page, x, y);
@@ -48,11 +50,11 @@ test('la tropa se mueve con el ancla, también en combate y en pausa', async ({ 
 
   const abrirMover = async () => {
     await tocar(page, x, y);
-    await tocar(page, x, y + 104);
+    await tocar(page, x + 73, y + 73);
   };
   await tocar(page, x, y);
   await captura('menu');
-  await tocar(page, x, y + 104);
+  await tocar(page, x + 73, y + 73);
   await captura('circulo');
 
   await tocar(page, 900, 360);

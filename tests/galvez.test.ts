@@ -39,17 +39,17 @@ describe('puente de Gálvez', () => {
     }
   });
 
-  it('la barraca forma milicianos', () => {
+  it('el rancho forma milicianos', () => {
     const m = crear();
-    expect(m.ordenar({ tipo: 'construir', puesto: 2, pabellon: 'infanteria' })).toEqual({ ok: true });
+    expect(m.ordenar({ tipo: 'construir', puesto: 2, pabellon: 'milicianos' })).toEqual({ ok: true });
     correr(m, 20);
     expect(m.tropas.map((t) => t.tipo)).toEqual(Array(4).fill('miliciano'));
   });
 
-  it('alcanza para una barraca y un edificio de producción antes de empezar', () => {
+  it('alcanza para un rancho y un edificio de producción antes de empezar', () => {
     for (const edificio of galvez.produccion) {
       const m = crear();
-      expect(m.ordenar({ tipo: 'construir', puesto: 2, pabellon: 'infanteria' })).toEqual({ ok: true });
+      expect(m.ordenar({ tipo: 'construir', puesto: 2, pabellon: 'milicianos' })).toEqual({ ok: true });
       expect(m.ordenar({ tipo: 'producir', lote: 0, edificio })).toEqual({ ok: true });
     }
   });
@@ -62,7 +62,7 @@ describe('puente de Gálvez', () => {
       const m = crear(semilla, 1000);
       while (sigue(m)) {
         const ordenes: Orden[] = [
-          { tipo: 'construir', puesto: uno(6), pabellon: 'infanteria' },
+          { tipo: 'construir', puesto: uno(6), pabellon: 'milicianos' },
           { tipo: 'mejorar', puesto: uno(6) },
           { tipo: 'producir', lote: uno(3), edificio: galvez.produccion[uno(2)]! },
           { tipo: 'mejorar-lote', lote: uno(3) },
@@ -101,7 +101,7 @@ describe('puente de Gálvez', () => {
 
   it('con aserradero, armería y tropa se gana', () => {
     const tropa = (...puestos: number[]) =>
-      puestos.map((puesto) => ({ tipo: 'construir', puesto, pabellon: 'infanteria' }) as const);
+      puestos.map((puesto) => ({ tipo: 'construir', puesto, pabellon: 'milicianos' }) as const);
     const plan: Orden[] = [
       ...tropa(2),
       { tipo: 'producir', lote: 0, edificio: 'armeria' },

@@ -34,7 +34,7 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
       await cerrarAvisoDeArmas();
     }
   };
-  const barraca = async (x: number, y: number, total: number) => {
+  const rancho = async (x: number, y: number, total: number) => {
     await tocar(page, x, y);
     const centro = Math.min(464, Math.max(285, y));
     await tocar(page, x - 62, centro - 84);
@@ -78,9 +78,9 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
   await tocar(page, 950, 250);
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'entre-oleadas');
   await tocar(page, 626, 358);
-  await carta('barraca');
+  await carta('rancho');
 
-  await barraca(810, 250, 1);
+  await rancho(810, 250, 1);
   await carta('produccion');
   await producir(490, 528, 1);
   await carta('');
@@ -104,11 +104,11 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
   await correr(page, 11);
   await captura('combate');
   await cerrarAvisoDeArmas();
-  await barraca(810, 475, 2);
+  await rancho(810, 475, 2);
   await terminarOleada();
   await expect(lienzo(page)).toHaveAttribute('data-danados', '0');
 
-  await barraca(950, 250, 3);
+  await rancho(950, 250, 3);
   await correr(page, 10);
   await seguir();
   await correr(page, 13);
@@ -126,5 +126,10 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
   await expect(lienzo(page)).toHaveAttribute('data-resultado', 'victoria');
   await page.clock.runFor(100);
   await captura('placa');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await esperar('entre-oleadas');
+  await expect(lienzo(page)).toHaveAttribute('data-nivel', 'incursion');
+  await expect(lienzo(page)).toHaveAttribute('data-placa', 'placa-previa');
   expect(errores).toEqual([]);
 });

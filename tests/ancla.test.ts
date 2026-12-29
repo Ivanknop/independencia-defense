@@ -35,7 +35,7 @@ const correr = (m: Mision, segundos: number) => {
 const quietos = (m: Mision) => m.tropas.length > 0 && m.tropas.every((t) => t.formado && !t.enMarcha);
 
 function reunirTropa(m: Mision, puesto: number): void {
-  expect(m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' }).ok).toBe(true);
+  expect(m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' }).ok).toBe(true);
   for (let i = 0; i < 20 * 60 && !(quietos(m) && m.tropas.length === 4); i++) m.avanzar();
   expect(quietos(m)).toBe(true);
 }
@@ -45,7 +45,7 @@ describe('mover la tropa', () => {
     const m = crear(nivel);
     const recorrido = new Recorrido(nivel);
     const azar = crearAzar(7);
-    nivel.puestos.forEach((_p, puesto) => m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' }));
+    nivel.puestos.forEach((_p, puesto) => m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' }));
     let [aceptadas, rechazadas] = [0, 0];
     for (let i = 0; i < 1500; i++) {
       const pabellon = m.pabellones[Math.floor(azar() * m.pabellones.length)]!;
@@ -138,7 +138,7 @@ describe('mover la tropa', () => {
 
   it('dos anclas en el mismo lugar se separan', () => {
     const m = crear(galvez);
-    for (const puesto of [2, 3]) m.ordenar({ tipo: 'construir', puesto, pabellon: 'infanteria' });
+    for (const puesto of [2, 3]) m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' });
     const a = { x: 880, y: 340 };
     for (const puesto of [2, 3]) expect(m.ordenar({ tipo: 'mover-tropa', puesto, a }).ok).toBe(true);
     const [una, otra] = m.pabellones.map((p) => m.puntoDelAncla(p));

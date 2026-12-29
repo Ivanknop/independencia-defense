@@ -62,8 +62,7 @@ export const galvez: Nivel = {
     { x: 1180, y: 490 },
     { x: 1180, y: 610 },
   ],
-  pabellones: ['infanteria'],
-  tropaDePabellon: { infanteria: 'miliciano' },
+  pabellones: ['milicianos'],
   produccion: ['aserradero', 'armeria'],
   oleadas: [
     [{ unidad: 'linea_britanica', cantidad: 8, segundosEntreUnidades: 2.2, evitaNodo: VADO }],
@@ -82,4 +81,5 @@ export const galvez: Nivel = {
     caminoY: 360,
   },
   placa: placas.galvez,
+  siguiente: 'incursion',
 };

@@ -5,7 +5,7 @@ const antesDeOleada = (n: number) => (m: Mision) => m.estado === 'entre-oleadas'
 const MS_DE_OBRA = 1100;
 const MS_HASTA_QUE_EL_RECURSO_LLEGA = 2000;
 const RECURSOS: Zona = { forma: 'rectangulo', x: 186, y: 5, ancho: 250, alto: 64 };
-const JUNTO_A_LA_BARRA = { x: 110, y: 200 } as const;
+const BAJO_LA_BARRA = { x: 110, y: 200 } as const;
 const ABAJO = { x: 330, y: 480 } as const;
 
 export const cartasDeGalvez: readonly Carta[] = [
@@ -13,12 +13,12 @@ export const cartasDeGalvez: readonly Carta[] = [
     id: 'recursos',
     tanda: 1,
     desde: antesDeOleada(1),
-    ...JUNTO_A_LA_BARRA,
+    ...BAJO_LA_BARRA,
     zonas: [RECURSOS],
     flechas: [{ x: 311, y: 134, angulo: -90 }],
   },
   {
-    id: 'barraca',
+    id: 'rancho',
     tanda: 1,
     desde: antesDeOleada(1),
     cumplida: (m) => m.pabellones.length > 0,
@@ -44,7 +44,7 @@ export const cartasDeGalvez: readonly Carta[] = [
     tanda: 2,
     desde: (m) => antesDeOleada(2)(m) && m.productores.length > 0,
     demora: MS_HASTA_QUE_EL_RECURSO_LLEGA,
-    ...JUNTO_A_LA_BARRA,
+    ...BAJO_LA_BARRA,
     zonas: [RECURSOS],
     flechas: [{ x: 311, y: 134, angulo: -90 }],
   },
@@ -61,7 +61,7 @@ export const cartasDeGalvez: readonly Carta[] = [
     id: 'sinArmas',
     tanda: 3,
     desde: (m) => m.estado === 'en-curso' && m.pabellones.some((p) => p.sinRecursos),
-    ...JUNTO_A_LA_BARRA,
+    ...BAJO_LA_BARRA,
     zonas: [{ forma: 'rectangulo', x: 316, y: 5, ancho: 120, alto: 64 }],
     flechas: [{ x: 376, y: 134, angulo: -90 }],
   },

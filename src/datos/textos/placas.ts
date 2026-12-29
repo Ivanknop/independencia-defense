@@ -1,4 +1,4 @@
-import type { Placa } from '../batallas/nivel';
+import type { Placa, PlacaPrevia } from '../batallas/nivel';
 
 export const placas = {
   galvez: {
@@ -9,4 +9,11 @@ export const placas = {
       'https://es.wikipedia.org/wiki/Invasiones_inglesas',
     ],
   },
-} satisfies Record<string, Placa>;
+  defensa: {
+    titulo: 'La Defensa',
+    detalle: 'Buenos Aires, 5 de julio de 1807',
+    texto:
+      'El 12 de agosto de 1806, Liniers reconquistó la ciudad. En septiembre llamó a los vecinos a formar cuerpos, y nació el de Patricios. Ahora los británicos vuelven.',
+    fuente: ['https://es.wikipedia.org/wiki/Invasiones_inglesas'],
+  },
+} satisfies Record<string, Placa | PlacaPrevia>;

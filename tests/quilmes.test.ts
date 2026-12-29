@@ -64,9 +64,9 @@ describe('tropa prestada', () => {
 });
 
 describe('qué se puede hacer en cada nivel', () => {
-  it('en Quilmes no hay barracas ni producción', () => {
+  it('en Quilmes no hay ranchos ni producción', () => {
     const m = crear();
-    expect(ordenar(m, { tipo: 'construir', puesto: 0, pabellon: 'infanteria' })).toEqual(rechazo('no-disponible'));
+    expect(ordenar(m, { tipo: 'construir', puesto: 0, pabellon: 'milicianos' })).toEqual(rechazo('no-disponible'));
     expect(ordenar(m, { tipo: 'producir', lote: 0, edificio: 'armeria' })).toEqual(rechazo('no-disponible'));
   });
 

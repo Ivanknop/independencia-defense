@@ -80,8 +80,8 @@ describe('cartas del tutorial', () => {
     correr(5000);
     expect(foto(mision)).toBe(antes);
     cartas.seguir();
-    hasta('barraca');
-    ordenar({ tipo: 'construir', puesto: 2, pabellon: 'infanteria' });
+    hasta('rancho');
+    ordenar({ tipo: 'construir', puesto: 2, pabellon: 'milicianos' });
     hasta('produccion');
     ordenar({ tipo: 'producir', lote: 0, edificio: 'aserradero' });
     correr(20_000);

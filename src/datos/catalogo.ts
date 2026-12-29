@@ -1,6 +1,6 @@
 import type { Catalogo, DefEnemigo, DefTropa } from '../sim/tipos';
 
-const infanteria: DefTropa = {
+const patricio: DefTropa = {
   arma: 'fusil',
   vida: 180,
   dano: 14,
@@ -25,17 +25,26 @@ export const catalogo: Catalogo = {
     },
   },
   tropas: {
-    infanteria,
-    miliciano: { ...infanteria, arma: 'lanza', radioBloqueo: 80 },
+    patricio,
+    miliciano: { ...patricio, arma: 'lanza', radioBloqueo: 80 },
   },
   enemigos: {
     linea_realista: infanteriaDeLinea,
     linea_britanica: infanteriaDeLinea,
   },
   pabellones: {
-    infanteria: {
+    milicianos: {
+      tropa: 'miliciano',
+      conversion: { a: 'patricios', costo: { madera: 40, armas: 20 } },
       costo: { madera: 60 },
       costoSoldado: { armas: 5 },
+      dotacion: 4,
+      segundosEntrenamiento: 3,
+    },
+    patricios: {
+      tropa: 'patricio',
+      costo: { madera: 60 },
+      costoSoldado: { armas: 8 },
       dotacion: 4,
       segundosEntrenamiento: 3,
     },

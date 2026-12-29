@@ -3,8 +3,8 @@ export interface Punto {
   readonly y: number;
 }
 
-export type TipoEntrenable = 'infanteria';
-export type TipoTropa = TipoEntrenable | 'miliciano';
+export type TipoEntrenable = 'milicianos' | 'patricios';
+export type TipoTropa = 'miliciano' | 'patricio';
 export type TipoProduccion = 'estancia' | 'aserradero' | 'armeria' | 'tienda';
 export type Recurso = 'caudales' | 'madera' | 'armas' | 'vestuario';
 export type Recursos = Record<Recurso, number>;
@@ -36,6 +36,8 @@ export interface DefTropa extends DefCombatiente {
 export type DefEnemigo = DefCombatiente;
 
 export interface DefPabellon {
+  readonly tropa: TipoTropa;
+  readonly conversion?: { readonly a: TipoEntrenable; readonly costo: Partial<Recursos> };
   readonly costo: Partial<Recursos>;
   readonly costoSoldado: Partial<Recursos>;
   readonly dotacion: number;

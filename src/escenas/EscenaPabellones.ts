@@ -6,7 +6,7 @@ import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { cargarLotes, Lote } from './lotes';
 
-const TIPOS: readonly TipoPabellon[] = ['infanteria', 'artilleria'];
+const TIPOS: readonly TipoPabellon[] = ['milicianos', 'patricios', 'artilleria'];
 
 export class EscenaPabellones extends Phaser.Scene {
   private lotes: Lote[] = [];

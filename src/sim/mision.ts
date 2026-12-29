@@ -42,7 +42,7 @@ export interface DefMision extends DefRecorrido {
   readonly reuniones: readonly Punto[];
   readonly retaguardia: readonly Punto[];
   readonly pabellones: readonly TipoEntrenable[];
-  readonly tropaDePabellon?: Partial<Record<TipoEntrenable, TipoTropa>>;
+  readonly conversiones?: readonly TipoEntrenable[];
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
   readonly filtradosDanan?: boolean;
@@ -69,7 +69,7 @@ interface Unidad {
 }
 
 export interface Tropa extends Unidad {
-  readonly tipo: TipoTropa;
+  tipo: TipoTropa;
   readonly puesto: number;
   readonly lugarEnFormacion: number;
   formado: boolean;
@@ -101,7 +101,7 @@ interface Edificio {
 
 export interface Pabellon extends Edificio {
   readonly puesto: number;
-  readonly tipo: TipoEntrenable;
+  tipo: TipoEntrenable;
   ancla: Ubicacion;
   pasosParaSalir: number | null;
   sinRecursos: boolean;
@@ -124,6 +124,7 @@ export type Orden =
   | { tipo: 'construir'; puesto: number; pabellon: TipoEntrenable }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
+  | { tipo: 'convertir'; puesto: number }
   | { tipo: 'mover-tropa'; puesto: number; a: Punto }
   | { tipo: 'producir'; lote: number; edificio: TipoProduccion }
   | { tipo: 'mejorar-lote'; lote: number }
@@ -237,6 +238,7 @@ export class Mision {
     }
     const pabellon = this.pabellones.find((p) => p.puesto === orden.puesto);
     if (!pabellon) return { ok: false, motivo: 'puesto-vacio' };
+    if (orden.tipo === 'convertir') return this.convertir(pabellon);
     if (orden.tipo === 'mover-tropa') return this.moverTropa(pabellon, orden.a);
     return orden.tipo === 'mejorar' ? this.mejorar(pabellon) : this.vender(pabellon);
   }
@@ -314,7 +316,7 @@ export class Mision {
   }
 
   tropaDe(tipo: TipoEntrenable): TipoTropa {
-    return this.definicion.tropaDePabellon?.[tipo] ?? tipo;
+    return this.catalogo.pabellones[tipo].tropa;
   }
 
   dotacion({ tipo, nivel }: Pabellon): number {
@@ -347,8 +349,8 @@ export class Mision {
   private mejorar(pabellon: Pabellon): Respuesta {
     const respuesta = this.subirNivel(pabellon);
     if (!respuesta.ok) return respuesta;
-    const vida = this.vidaTropa(pabellon);
     for (const t of this.tropas.filter((t) => t.puesto === pabellon.puesto)) {
+      const vida = this.vidaTropa(t.tipo, pabellon.nivel);
       t.vida += vida - t.vidaMaxima;
       t.vidaMaxima = vida;
     }
@@ -361,6 +363,37 @@ export class Mision {
     this.retirarTropa(pabellon.puesto);
     this.soltarBloqueos();
     return { ok: true };
+  }
+
+  conversionDe({ tipo }: Pabellon): { a: TipoEntrenable; costo: Partial<Recursos> } | null {
+    const { conversion } = this.catalogo.pabellones[tipo];
+    return conversion && this.definicion.conversiones?.includes(conversion.a) ? conversion : null;
+  }
+
+  private convertir(pabellon: Pabellon): Respuesta {
+    const conversion = this.conversionDe(pabellon);
+    if (!conversion) return { ok: false, motivo: 'no-disponible' };
+    const { a, costo } = conversion;
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+    this.pagar(costo);
+    const { caudales = 0, madera = 0 } = costo;
+    pabellon.gastado = sumar(pabellon.gastado, { caudales, madera });
+    pabellon.tipo = a;
+    this.equiparConvertidos();
+    return { ok: true };
+  }
+
+  private equiparConvertidos(): void {
+    for (const { puesto, tipo, nivel } of this.pabellones) {
+      const nueva = this.tropaDe(tipo);
+      for (const t of this.tropas) {
+        if (t.puesto !== puesto || t.tipo === nueva || t.frenaA !== null) continue;
+        const vida = this.vidaTropa(nueva, nivel);
+        t.vida *= vida / t.vidaMaxima;
+        t.vidaMaxima = vida;
+        t.tipo = nueva;
+      }
+    }
   }
 
   radioDelAncla({ nivel }: Pabellon): number {
@@ -397,8 +430,8 @@ export class Mision {
     return libres.sort((a, b) => Math.abs(a - avance) - Math.abs(b - avance))[0] ?? avance;
   }
 
-  private vidaTropa({ tipo, nivel }: Pabellon): number {
-    return this.catalogo.tropas[this.tropaDe(tipo)].vida * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoVida);
+  private vidaTropa(tipo: TipoTropa, nivel: number): number {
+    return this.catalogo.tropas[tipo].vida * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoVida);
   }
 
   private producir({ lote, edificio }: Extract<Orden, { tipo: 'producir' }>): Respuesta {
@@ -458,6 +491,7 @@ export class Mision {
     this.sacarEnemigos();
     if (this.estado === 'en-curso') this.entregarPorTiempo();
     this.entrenar();
+    this.equiparConvertidos();
     this.asignarBloqueos();
     this.actuarTropas();
     this.actuarEnemigos();
@@ -585,7 +619,9 @@ export class Mision {
     const { x: xPuesto, y: yPuesto } = this.definicion.puestos[puesto]!;
     const { puertaDesdePuesto } = this.catalogo.reglas;
     const en = { x: xPuesto + puertaDesdePuesto.x, y: yPuesto + puertaDesdePuesto.y };
-    this.agregarTropa({ tipo: this.tropaDe(tipo), puesto, lugarEnFormacion: lugar, vida: this.vidaTropa(pabellon), en });
+    const tropa = this.tropaDe(tipo);
+    const vida = this.vidaTropa(tropa, pabellon.nivel);
+    this.agregarTropa({ tipo: tropa, puesto, lugarEnFormacion: lugar, vida, en });
   }
 
   private agregarTropa({

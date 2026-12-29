@@ -24,6 +24,13 @@ async function esperarEstado(page: Page, estado: string): Promise<void> {
     .toBe(estado);
 }
 
+async function cerrarPlacaPrevia(page: Page): Promise<void> {
+  await expect(lienzo(page)).toHaveAttribute('data-placa', 'placa-previa');
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(100);
+  await expect(lienzo(page)).not.toHaveAttribute('data-placa');
+}
+
 async function empezar(page: Page, direccion: string): Promise<string[]> {
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
@@ -34,6 +41,7 @@ async function empezar(page: Page, direccion: string): Promise<string[]> {
   await esperarEstado(page, 'inicio');
   await tocar(page, 560, 654);
   await esperarEstado(page, 'entre-oleadas');
+  await cerrarPlacaPrevia(page);
   return errores;
 }
 
