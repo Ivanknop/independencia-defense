@@ -37,16 +37,19 @@ async function empezar(page: Page, direccion: string): Promise<string[]> {
   return errores;
 }
 
-type Pabellon = 'infanteria' | 'cazadores';
-
 function opcionArriba(x: number, y: number, lado: -1 | 1) {
   const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
   return [entre(x, 148, 1132) + lado * 90, entre(y, 285, 464) - 52] as const;
 }
 
-async function construir(page: Page, x: number, y: number, tipo: Pabellon): Promise<void> {
+function opcionConstruir(x: number, y: number) {
+  const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+  return [entre(x, 148, 1132) - 62, entre(y, 285, 608) - 84] as const;
+}
+
+async function construir(page: Page, x: number, y: number): Promise<void> {
   await tocar(page, x, y);
-  const opcion = opcionArriba(x, y, tipo === 'infanteria' ? -1 : 1);
+  const opcion = opcionConstruir(x, y);
   await tocar(page, ...opcion);
   await tocar(page, ...opcion);
 }
@@ -144,13 +147,13 @@ test('un pabellón se mejora y se vende; la artillería no se elige', async ({ p
   const [x, y] = [474, 500];
 
   await tocar(page, x, y);
-  await tocar(page, x, 464 + 104);
+  await tocar(page, x + 62, y - 84);
   await captura('artilleria');
-  await tocar(page, x, 464 + 104);
+  await tocar(page, x + 62, y - 84);
   await expect(lienzo(page)).toHaveAttribute('data-pabellones', '0');
-  await tocar(page, x, 464);
+  await tocar(page, x, y);
 
-  await construir(page, x, y, 'infanteria');
+  await construir(page, x, y);
   await page.clock.runFor(350);
   await captura('obra');
   await page.clock.runFor(1200);
@@ -182,7 +185,7 @@ test('un edificio de producción se mejora y se vende, y lo que no alcanza queda
   await captura('menu-edificio');
   await tocar(page, ...opcionArriba(1200, 460, -1));
   await tocar(page, ...opcionArriba(1200, 460, -1));
-  await construir(page, 286, 394, 'infanteria');
+  await construir(page, 286, 394);
   await expect(lienzo(page)).toHaveAttribute('data-pabellones', '1');
   await producir(page, 266, 'armeria');
   await expect(lienzo(page)).toHaveAttribute('data-productores', '2');
@@ -206,7 +209,7 @@ test('se construye entre oleadas y en pausa, y se gana produciendo', async ({ pa
 
   await producir(page, 164, 'aserradero');
   await producir(page, 266, 'armeria');
-  await construir(page, 1018, 270, 'infanteria');
+  await construir(page, 1018, 270);
   await pabellones(1);
   await correr(page, 15);
   await acelerar(page);
@@ -218,9 +221,9 @@ test('se construye entre oleadas y en pausa, y se gana produciendo', async ({ pa
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'pausa');
   await captura('pausa');
   await tocar(page, 1018, 450);
-  await tocar(page, 1018 + 90, 398);
+  await tocar(page, 1018 - 62, 450 - 84);
   await captura('menu');
-  await tocar(page, 1018 + 90, 398);
+  await tocar(page, 1018 - 62, 450 - 84);
   await pabellones(2);
   await alternarPausa(page);
   await correr(page, 10);

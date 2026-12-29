@@ -3,6 +3,7 @@ import { puntoEnTramo, Recorrido, type DefRecorrido, type Tramo, type Ubicacion 
 import {
   distancia,
   type Catalogo,
+  type DefArma,
   type DefEnemigo,
   type Punto,
   type Recurso,
@@ -13,8 +14,8 @@ import {
 } from './tipos';
 
 export const PASOS_POR_SEGUNDO = 20;
-const CAZADORES_POR_FILA = 3;
 const INFANTES_EN_CUADRO = 4;
+const PX_EN_LINEA_RECTA = 40;
 
 const enPasos = (segundos: number) => Math.round(segundos * PASOS_POR_SEGUNDO);
 
@@ -62,6 +63,9 @@ interface Unidad {
   xPrevio: number;
   yPrevio: number;
   pasosParaAtacar: number;
+  pasosParaTirar: number;
+  apunta: { readonly blanco: number; pasos: number } | null;
+  sale: boolean;
 }
 
 export interface Tropa extends Unidad {
@@ -80,6 +84,7 @@ export interface Enemigo extends Unidad {
   avanceEnTramo: number;
   distanciaRecorrida: number;
   frenadoPor: number | null;
+  enCamino: boolean;
 }
 
 interface Salida {
@@ -141,7 +146,8 @@ export type MotivoRechazo =
 export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
 
 export type EventoMision =
-  | { tipo: 'disparo'; desde: Punto; hasta: Punto }
+  | { tipo: 'disparo'; id: number; desde: Punto; hasta: Punto }
+  | { tipo: 'golpe'; id: number; desde: Punto; hasta: Punto }
   | { tipo: 'baja'; id: number; bando: 'propio' | 'enemigo' }
   | { tipo: 'filtrado'; id: number }
   | { tipo: 'produccion'; lote: number; recurso: Recurso; cantidad: number }
@@ -405,6 +411,7 @@ export class Mision {
       u.xPrevio = u.x;
       u.yPrevio = u.y;
       u.pasosParaAtacar = Math.max(0, u.pasosParaAtacar - 1);
+      u.pasosParaTirar = Math.max(0, u.pasosParaTirar - 1);
     }
 
     this.moverEnemigos();
@@ -413,7 +420,7 @@ export class Mision {
     this.entrenar();
     this.asignarBloqueos();
     this.actuarTropas();
-    this.atacarEnemigos();
+    this.actuarEnemigos();
     this.retirarBajas();
     if (this.estado === 'en-curso') this.revisarOleada();
     return this.eventos;
@@ -438,9 +445,10 @@ export class Mision {
         avanceEnTramo: 0,
         distanciaRecorrida: 0,
         frenadoPor: null,
+        enCamino: true,
         vida,
         vidaMaxima: vida,
-        pasosParaAtacar: 0,
+        ...listo(),
         x,
         y,
         xPrevio: x,
@@ -451,8 +459,18 @@ export class Mision {
 
   private moverEnemigos(): void {
     for (const e of [...this.enemigos]) {
-      if (e.frenadoPor !== null) continue;
-      const pasos = this.defEnemigo(e.unidad).velocidad / PASOS_POR_SEGUNDO;
+      const { velocidad } = this.defEnemigo(e.unidad);
+      const rival = this.tropas.find((t) => t.id === e.frenadoPor);
+      if (rival) {
+        if (e.sale) this.perseguir(e, rival, velocidad);
+        continue;
+      }
+      if (e.apunta) continue;
+      if (!e.enCamino) {
+        this.volverAlCamino(e, velocidad);
+        continue;
+      }
+      const pasos = velocidad / PASOS_POR_SEGUNDO;
       e.avanceEnTramo += pasos;
       e.distanciaRecorrida += pasos;
 
@@ -546,7 +564,7 @@ export class Mision {
       frenaA: null,
       vida,
       vidaMaxima: vida,
-      pasosParaAtacar: 0,
+      ...listo(),
       x,
       y,
       xPrevio: x,
@@ -556,65 +574,154 @@ export class Mision {
     return tropa;
   }
 
+  private volverAlCamino(e: Enemigo, velocidad: number): void {
+    const { tramo, avance } = this.recorrido.ubicarMasCercano(e);
+    const adelante = tramo === e.tramo && avance > e.avanceEnTramo;
+    const enElSiguiente = tramo.desde === e.tramo.hasta && tramo.hasta !== e.evitaNodo;
+    if (adelante || enElSiguiente) {
+      e.distanciaRecorrida += avance - e.avanceEnTramo + (adelante ? 0 : e.tramo.largo);
+      e.tramo = tramo;
+      e.avanceEnTramo = avance;
+    }
+    const { x, y } = puntoEnTramo(e.tramo, e.avanceEnTramo);
+    e.enCamino = this.caminar(e, { x: x + e.desplazamiento.x, y: y + e.desplazamiento.y }, velocidad);
+  }
+
+  private caminar(u: Unidad, destino: Punto, velocidad: number): boolean {
+    if (distancia(u, destino) > PX_EN_LINEA_RECTA) {
+      const nodo = this.recorrido.porCalle(u, destino).nodos.find((n) => distancia(u, n) > 0.01);
+      if (nodo) {
+        acercar(u, nodo, velocidad);
+        return false;
+      }
+    }
+    return acercar(u, destino, velocidad);
+  }
+
+  private perseguir(u: Unidad, rival: Unidad, velocidad: number): void {
+    if (distancia(u, rival) > this.contacto) this.caminar(u, rival, velocidad);
+  }
+
+  private trabar(tropa: Tropa, enemigo: Enemigo, sale: 'tropa' | 'enemigo'): void {
+    tropa.frenaA = enemigo.id;
+    enemigo.frenadoPor = tropa.id;
+    tropa.sale = sale === 'tropa';
+    enemigo.sale = sale === 'enemigo';
+    (tropa.sale ? tropa : enemigo).apunta = null;
+    if (enemigo.sale) enemigo.enCamino = false;
+  }
+
+  private responderAlTiro(tropa: Tropa, enemigo: Enemigo, herido: 'tropa' | 'enemigo'): void {
+    if (tropa.frenaA !== null || enemigo.frenadoPor !== null || !tropa.formado) return;
+    if ((herido === 'tropa' ? tropa : enemigo).vida <= 0) return;
+    if (this.recorrido.porCalle(tropa, enemigo).largo > this.catalogo.reglas.alcancePersecucion) return;
+    this.trabar(tropa, enemigo, herido);
+  }
+
   private asignarBloqueos(): void {
     for (const tropa of this.tropas) {
+      if (tropa.frenaA !== null || !tropa.formado) continue;
       const { radioBloqueo } = this.catalogo.tropas[tropa.tipo];
-      if (radioBloqueo === null || tropa.frenaA !== null || !tropa.formado) continue;
       const lugar = this.lugarDe(tropa);
       const calle = this.reunion(tropa.puesto).tramo;
       const enemigo = this.masAdelantado(
         (e) => e.frenadoPor === null && e.tramo === calle && distancia(lugar, e) <= radioBloqueo,
       );
-      if (!enemigo) continue;
-      tropa.frenaA = enemigo.id;
-      enemigo.frenadoPor = tropa.id;
+      if (enemigo) this.trabar(tropa, enemigo, 'tropa');
     }
   }
 
   private actuarTropas(): void {
     for (const tropa of this.tropas) {
       const def = this.catalogo.tropas[tropa.tipo];
+      const arma = this.catalogo.armas[def.arma];
       const golpe = { dano: this.danoTropa(tropa), segundosEntreAtaques: def.segundosEntreAtaques };
+      const rival = this.enemigos.find((e) => e.id === tropa.frenaA);
 
-      if (tropa.frenaA !== null) {
-        const enemigo = this.enemigos.find((e) => e.id === tropa.frenaA);
-        if (!enemigo) continue;
-        if (distancia(tropa, enemigo) > def.alcance) acercar(tropa, enemigo, def.velocidad);
-        else if (tropa.pasosParaAtacar === 0) this.golpear(tropa, enemigo, golpe);
+      if (rival) {
+        if (tropa.sale) this.perseguir(tropa, rival, def.velocidad);
+        this.pelear(tropa, rival, arma, golpe);
         continue;
       }
-
-      const llego = acercar(tropa, this.lugarDe(tropa), def.velocidad);
-      if (llego) tropa.formado = true;
-      if (def.radioBloqueo !== null || tropa.pasosParaAtacar > 0 || !tropa.formado) continue;
-      const blanco = this.masAdelantado((e) => e.vida > 0 && distancia(tropa, e) <= def.alcance);
-      if (!blanco) continue;
-      this.golpear(tropa, blanco, golpe);
-      this.eventos.push({
-        tipo: 'disparo',
-        desde: { x: tropa.x, y: tropa.y },
-        hasta: { x: blanco.x, y: blanco.y },
-      });
+      if (!tropa.formado) {
+        tropa.formado = acercar(tropa, this.lugarDe(tropa), def.velocidad);
+        continue;
+      }
+      const elegir = () =>
+        this.masAdelantado((e) => e.vida > 0 && this.aTiro(tropa, e, arma));
+      const apuntando = this.tirar(tropa, arma, golpe.dano, this.enemigos, elegir, (e) =>
+        this.responderAlTiro(tropa, e, 'enemigo'),
+      );
+      if (!apuntando) this.caminar(tropa, this.lugarDe(tropa), def.velocidad);
     }
+  }
+
+  private actuarEnemigos(): void {
+    for (const enemigo of this.enemigos) {
+      const def = this.defEnemigo(enemigo.unidad);
+      const arma = this.catalogo.armas[def.arma];
+      const rival = this.tropas.find((t) => t.id === enemigo.frenadoPor);
+      if (rival) {
+        this.pelear(enemigo, rival, arma, def);
+        continue;
+      }
+      const elegir = () =>
+        this.tropas
+          .filter((t) => t.vida > 0 && t.formado && this.aTiro(enemigo, t, arma))
+          .sort((a, b) => distancia(a, enemigo) - distancia(b, enemigo) || a.id - b.id)[0];
+      this.tirar(enemigo, arma, def.dano, this.tropas, elegir, (t) => this.responderAlTiro(t, enemigo, 'tropa'));
+    }
+  }
+
+  private aTiro(u: Unidad, blanco: Unidad, { alcance, disparo }: DefArma): boolean {
+    const lejos = distancia(u, blanco);
+    return disparo !== null && lejos > alcance && lejos <= disparo.alcance;
+  }
+
+  private pelear(u: Unidad, rival: Unidad, arma: DefArma, golpe: { dano: number; segundosEntreAtaques: number }): void {
+    if (distancia(u, rival) <= arma.alcance) {
+      u.apunta = null;
+      if (u.pasosParaAtacar > 0) return;
+      this.danar(rival, golpe.dano);
+      u.pasosParaAtacar = enPasos(golpe.segundosEntreAtaques);
+      this.eventos.push({ tipo: 'golpe', id: u.id, ...entre(u, rival) });
+    } else if (!u.sale) this.tirar(u, arma, golpe.dano, [rival], () => rival);
+  }
+
+  private tirar<T extends Unidad>(
+    u: Unidad,
+    arma: DefArma,
+    dano: number,
+    posibles: readonly T[],
+    elegir: () => T | undefined,
+    alAcertar?: (blanco: T) => void,
+  ): boolean {
+    const { disparo } = arma;
+    if (!disparo) return false;
+    if (!u.apunta) {
+      const blanco = u.pasosParaTirar === 0 ? elegir() : undefined;
+      if (!blanco || !this.aTiro(u, blanco, arma)) return false;
+      u.apunta = { blanco: blanco.id, pasos: enPasos(disparo.segundosApuntar) };
+      return true;
+    }
+    const blanco = posibles.find((p) => p.id === u.apunta!.blanco);
+    if (!blanco || blanco.vida <= 0 || !this.aTiro(u, blanco, arma)) {
+      u.apunta = null;
+      return false;
+    }
+    u.apunta.pasos--;
+    if (u.apunta.pasos > 0) return true;
+    u.apunta = null;
+    u.pasosParaTirar = enPasos(disparo.segundosRecarga);
+    this.danar(blanco, dano * disparo.vecesDano);
+    this.eventos.push({ tipo: 'disparo', id: u.id, ...entre(u, blanco) });
+    alAcertar?.(blanco);
+    return true;
   }
 
   private danoTropa({ tipo, puesto }: Tropa): number {
     const nivel = this.pabellones.find((p) => p.puesto === puesto)?.nivel ?? 1;
     return this.catalogo.tropas[tipo].dano * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoDano);
-  }
-
-  private atacarEnemigos(): void {
-    for (const enemigo of this.enemigos) {
-      if (enemigo.pasosParaAtacar > 0) continue;
-      const def = this.defEnemigo(enemigo.unidad);
-      const blanco =
-        enemigo.frenadoPor !== null
-          ? this.tropas.find((t) => t.id === enemigo.frenadoPor)
-          : this.tropas
-              .filter((t) => t.vida > 0 && t.formado && this.catalogo.tropas[t.tipo].radioBloqueo === null)
-              .sort((a, b) => distancia(a, enemigo) - distancia(b, enemigo) || a.id - b.id)[0];
-      if (blanco && distancia(blanco, enemigo) <= def.alcance) this.golpear(enemigo, blanco, def);
-    }
   }
 
   private retirarBajas(): void {
@@ -636,10 +743,16 @@ export class Mision {
 
   private soltarBloqueos(): void {
     for (const tropa of this.tropas) {
-      if (!this.enemigos.some((e) => e.id === tropa.frenaA)) tropa.frenaA = null;
+      if (!this.enemigos.some((e) => e.id === tropa.frenaA)) {
+        tropa.frenaA = null;
+        tropa.sale = false;
+      }
     }
     for (const enemigo of this.enemigos) {
-      if (!this.tropas.some((t) => t.id === enemigo.frenadoPor)) enemigo.frenadoPor = null;
+      if (!this.tropas.some((t) => t.id === enemigo.frenadoPor)) {
+        enemigo.frenadoPor = null;
+        enemigo.sale = false;
+      }
     }
   }
 
@@ -672,10 +785,8 @@ export class Mision {
     for (const r of Object.keys(costo) as Recurso[]) this.recursos[r] -= costo[r] ?? 0;
   }
 
-  private golpear(atacante: Unidad, blanco: Unidad, golpe: { dano: number; segundosEntreAtaques: number }): void {
-    const variacion = (this.azar() * 2 - 1) * this.catalogo.reglas.variacionDano;
-    blanco.vida -= golpe.dano * (1 + variacion);
-    atacante.pasosParaAtacar = enPasos(golpe.segundosEntreAtaques);
+  private danar(blanco: Unidad, dano: number): void {
+    blanco.vida -= dano * (1 + (this.azar() * 2 - 1) * this.catalogo.reglas.variacionDano);
   }
 
   private masAdelantado(cumple: (e: Enemigo) => boolean): Enemigo | undefined {
@@ -693,10 +804,10 @@ export class Mision {
   }
 
   private sortearDesvio(): Punto {
-    const { desvioMaximo, margenesCalle } = this.catalogo.reglas;
+    const { desvioMaximo, desvioMaximoAbajo } = this.catalogo.reglas;
     const angulo = this.azar() * Math.PI * 2;
     const radio = Math.sqrt(this.azar()) * desvioMaximo;
-    return { x: Math.cos(angulo) * radio, y: Math.min(margenesCalle.abajo, Math.sin(angulo) * radio) };
+    return { x: Math.cos(angulo) * radio, y: Math.min(desvioMaximoAbajo, Math.sin(angulo) * radio) };
   }
 
   private separarReuniones(): Ubicacion[] {
@@ -718,6 +829,10 @@ export class Mision {
     return reuniones;
   }
 
+  private get contacto(): number {
+    return Math.min(...Object.values(this.catalogo.armas).map((a) => a.alcance));
+  }
+
   private reunion(puesto: number): Ubicacion {
     const reunion = this.reuniones[puesto];
     if (!reunion) throw new Error(`No existe el puesto ${puesto}.`);
@@ -729,13 +844,8 @@ export class Mision {
     return { x: -x, y: -y };
   }
 
-  private lugarDe({ tipo, puesto, lugarEnFormacion }: Tropa): Punto {
-    const { separacionInfantes, separacionCazadores } = this.catalogo.reglas;
-    if (this.catalogo.tropas[tipo].radioBloqueo === null) {
-      const vaEnHueco = lugarEnFormacion >= CAZADORES_POR_FILA;
-      const corrimiento = vaEnHueco ? lugarEnFormacion - CAZADORES_POR_FILA : lugarEnFormacion - 0.5;
-      return this.bordeDeCalle(puesto, corrimiento * separacionCazadores);
-    }
+  private lugarDe({ puesto, lugarEnFormacion }: Tropa): Punto {
+    const { separacionInfantes } = this.catalogo.reglas;
     const { tramo, avance } = this.reunion(puesto);
     const enCuadro = lugarEnFormacion < INFANTES_EN_CUADRO;
     const columna = enCuadro ? lugarEnFormacion % 2 : 2;
@@ -744,23 +854,18 @@ export class Mision {
     const aLoAncho = (fila - 0.5) * separacionInfantes.y;
     return { x: centro.x - tramo.direccion.y * aLoAncho, y: centro.y + tramo.direccion.x * aLoAncho };
   }
-
-  private bordeDeCalle(puesto: number, corrimiento: number): Punto {
-    const { tramo, avance } = this.reunion(puesto);
-    const { lado, arriba, abajo } = this.catalogo.reglas.margenesCalle;
-    const { x, y } = puntoEnTramo(tramo, avance + corrimiento);
-    const { x: xPuesto, y: yPuesto } = this.definicion.puestos[puesto]!;
-    if (tramo.direccion.x === 0) return { x: x + (xPuesto < x ? -lado : lado), y };
-    return { x, y: y + (yPuesto < y ? -arriba : abajo) };
-  }
 }
 
-function acercar(tropa: Tropa, destino: Punto, velocidad: number): boolean {
-  const falta = distancia(tropa, destino);
+const listo = () => ({ pasosParaAtacar: 0, pasosParaTirar: 0, apunta: null, sale: false });
+
+const entre = (u: Punto, blanco: Punto) => ({ desde: { x: u.x, y: u.y }, hasta: { x: blanco.x, y: blanco.y } });
+
+function acercar(u: Unidad, destino: Punto, velocidad: number): boolean {
+  const falta = distancia(u, destino);
   const avance = velocidad / PASOS_POR_SEGUNDO;
   const parte = falta <= avance ? 1 : avance / falta;
-  tropa.x += (destino.x - tropa.x) * parte;
-  tropa.y += (destino.y - tropa.y) * parte;
+  u.x += (destino.x - u.x) * parte;
+  u.y += (destino.y - u.y) * parte;
   return parte === 1;
 }
 

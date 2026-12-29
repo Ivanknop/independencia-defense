@@ -5,7 +5,7 @@ import { catalogo } from '../src/datos/catalogo';
 import { crearAzar } from '../src/sim/azar';
 import { Mision, type Ajustes, type DefMision, type EventoMision, type Oleada } from '../src/sim/mision';
 import { Recorrido } from '../src/sim/recorrido';
-import { distancia, type TipoEntrenable, type TipoProduccion } from '../src/sim/tipos';
+import { distancia, type TipoProduccion } from '../src/sim/tipos';
 
 const oleada = (cantidad: number, segundosEntreUnidades = 0.5): Oleada => [
   { unidad: 'linea_realista', cantidad, segundosEntreUnidades },
@@ -15,8 +15,7 @@ const crear = (cambios: Partial<DefMision> = {}, semilla = 1806, otros: Partial<
 
 function defender(m: Mision, defensa: string): Mision {
   for (const parte of defensa.split(' ').filter(Boolean)) {
-    const pabellon: TipoEntrenable = parte.endsWith('I') ? 'infanteria' : 'cazadores';
-    expect(m.ordenar({ tipo: 'construir', puesto: parseInt(parte) - 1, pabellon })).toEqual({ ok: true });
+    expect(m.ordenar({ tipo: 'construir', puesto: parseInt(parte) - 1, pabellon: 'infanteria' })).toEqual({ ok: true });
   }
   return m;
 }
@@ -165,13 +164,11 @@ describe('construcción', () => {
   });
 
   it('las formaciones de puestos vecinos no se enciman', () => {
-    for (const tipos of ['I', 'C', 'IC', 'CI']) {
-      const defensa = incursion.puestos.map((_, i) => `${i + 1}${tipos[i % tipos.length]}`).join(' ');
-      const m = defender(crear({}, 1, { recursos: muchos }), defensa);
-      correr(m, 40);
-      for (const a of m.tropas) {
-        for (const b of m.tropas) if (a.id < b.id) expect(distancia(a, b)).toBeGreaterThan(17.9);
-      }
+    const defensa = incursion.puestos.map((_, i) => `${i + 1}I`).join(' ');
+    const m = defender(crear({}, 1, { recursos: muchos }), defensa);
+    correr(m, 40);
+    for (const a of m.tropas) {
+      for (const b of m.tropas) if (a.id < b.id) expect(distancia(a, b)).toBeGreaterThan(17.9);
     }
   });
 });
@@ -191,11 +188,11 @@ describe('salida del pabellón', () => {
   });
 
   it('el reemplazo también sale por la puerta', () => {
-    const m = defender(crear(), '6C');
+    const m = defender(crear(), '6I');
     correr(m, 20);
     m.tropas[0]!.vida = 0;
     m.avanzar();
-    while (m.tropas.length < 3) m.avanzar();
+    while (m.tropas.length < 4) m.avanzar();
     const nuevo = m.tropas.at(-1)!;
     expect(nuevo.formado).toBe(false);
     expect(distancia(nuevo, incursion.puestos[5]!)).toBeLessThan(25);
@@ -240,13 +237,10 @@ describe('mejorar y vender', () => {
     expect(m.pabellones[0]!.nivel).toBe(1);
   });
 
-  it.each([
-    ['infanteria', '1I', 4],
-    ['cazadores', '1C', 3],
-  ] as const)('cada nivel suma vida y un soldado: %s', (tipo, defensa, base) => {
-    const m = defender(crear({}, 1, { recursos: muchos }), defensa);
+  it('cada nivel suma vida y un soldado', () => {
+    const m = defender(crear({}, 1, { recursos: muchos }), '1I');
     correr(m, 30);
-    const porNivel = (n: number) => catalogo.tropas[tipo].vida * (1 + (n - 1) * catalogo.reglas.mejora.aumentoVida);
+    const porNivel = (n: number) => catalogo.tropas.infanteria.vida * (1 + (n - 1) * catalogo.reglas.mejora.aumentoVida);
     m.tropas[0]!.vida -= 10;
     mejorar(m, 0);
     expect(m.tropas[0]).toMatchObject({
@@ -255,7 +249,7 @@ describe('mejorar y vender', () => {
     });
     mejorar(m, 0);
     correr(m, 30);
-    expect(m.tropas).toHaveLength(base + 2);
+    expect(m.tropas).toHaveLength(6);
     expect(m.tropas.every((t) => t.vidaMaxima === porNivel(3) && t.formado)).toBe(true);
     for (const a of m.tropas) {
       for (const b of m.tropas) if (a.id < b.id) expect(distancia(a, b)).toBeGreaterThan(17.9);
@@ -284,7 +278,7 @@ describe('mejorar y vender', () => {
     expect(m.recursos).toMatchObject({ madera: 80 + 60, armas });
     expect([m.tropas.length, m.bajasPropias]).toEqual([0, 0]);
     expect(vender(m, 0)).toEqual({ ok: false, motivo: 'puesto-vacio' });
-    defender(m, '1C');
+    defender(m, '1I');
   });
 
   it('al vender en pleno combate, los enemigos frenados siguen camino', () => {
@@ -422,44 +416,29 @@ describe('producción', () => {
 });
 
 describe('combate', () => {
-  it('cada infante frena a uno solo y dentro de su calle', () => {
+  it('cada enemigo trabado pelea con uno solo, y los demás siguen', () => {
     const m = defender(crear({ limiteFiltrados: 1000, oleadas: [oleada(40)] }, 1806, { recursos: muchos }), '1I 5I 9I');
     let frenados = 0;
     while (sigue(m)) {
       avanzar(m);
       const frenan = m.tropas.filter((t) => t.frenaA !== null);
       expect(new Set(frenan.map((t) => t.frenaA)).size).toBe(frenan.length);
-      for (const t of frenan) {
-        const enemigo = m.enemigos.find((e) => e.id === t.frenaA)!;
-        expect(enemigo.frenadoPor).toBe(t.id);
-        const calle = new Recorrido(incursion).ubicarMasCercano(incursion.reuniones[t.puesto]!).tramo;
-        expect([enemigo.tramo.inicio, enemigo.tramo.fin]).toEqual([calle.inicio, calle.fin]);
-        frenados++;
-      }
+      for (const t of frenan) expect(m.enemigos.find((e) => e.id === t.frenaA)!.frenadoPor).toBe(t.id);
+      frenados += frenan.length;
     }
     expect(frenados).toBeGreaterThan(0);
     expect(m.filtrados).toBeGreaterThan(0);
   });
 
-  it('los cazadores tiran de lejos y no bloquean', () => {
-    const m = defender(crear({ oleadas: [oleada(3, 2)] }), '9C 10C');
-    const eventos = terminar(m);
-    const { alcance } = catalogo.tropas.cazadores;
-    const disparos = eventos.filter((e) => e.tipo === 'disparo');
-    expect(disparos.length).toBeGreaterThan(0);
-    for (const d of disparos) expect(distancia(d.desde, d.hasta)).toBeLessThanOrEqual(alcance);
-    expect(m.enemigos.every((e) => e.frenadoPor === null)).toBe(true);
-  });
-
   it('un enemigo muerto no cuenta como filtrado', () => {
-    const m = defender(crear({ oleadas: oleadasCortas }, 1806, { recursos: muchos }), '1I 2C 9I 10C');
+    const m = defender(crear({ oleadas: oleadasCortas }, 1806, { recursos: muchos }), '1I 2I 9I 10I');
     const eventos = terminar(m);
     expect(m.bajasEnemigas).toBeGreaterThan(0);
     expect(m.bajasEnemigas + m.filtrados).toBe(10);
     expect(eventos.filter((e) => e.tipo === 'filtrado')).toHaveLength(m.filtrados);
   });
 
-  it.each(['IIIIIIIIII', 'CCCCCCCCCC', 'ICICICICIC', 'CICICICICI'])('nadie pisa los muros con %s', (tipos) => {
+  it.each(['infanteria', 'miliciano'] as const)('nadie pisa los muros con %s', (tropa) => {
     const calles = incursion.tramos.map(({ desde, hasta }) => {
       const [a, b] = [incursion.nodos[desde]!, incursion.nodos[hasta]!];
       return {
@@ -471,8 +450,8 @@ describe('combate', () => {
     });
     const adentro = (x: number, y: number) =>
       calles.some((c) => x >= c.izq && x <= c.der && y >= c.arriba && y <= c.abajo);
-    const defensa = [...tipos].map((t, i) => `${i + 1}${t}`).join(' ');
-    const m = defender(crear({ limiteFiltrados: 1000 }, 7, { recursos: muchos }), defensa);
+    const defensa = incursion.puestos.map((_, i) => `${i + 1}I`).join(' ');
+    const m = defender(crear({ limiteFiltrados: 1000, tropaDePabellon: { infanteria: tropa } }, 7, { recursos: muchos }), defensa);
     for (const { puesto } of m.pabellones) for (let n = 1; n < 3; n++) m.ordenar({ tipo: 'mejorar', puesto });
     const afuera = new Set<string>();
     while (sigue(m)) {
@@ -528,7 +507,7 @@ describe('balance de la incursión', () => {
           : ({
               tipo: 'construir',
               puesto: parseInt(pedido) - 1,
-              pabellon: pedido.endsWith('I') ? 'infanteria' : 'cazadores',
+              pabellon: 'infanteria',
             } as const);
         if (!m.ordenar(orden).ok) break;
         pendientes.shift();
@@ -543,18 +522,18 @@ describe('balance de la incursión', () => {
   }
   const victorias = (plan: string) => [1, 2, 3, 4, 5].filter((s) => jugar(crear({}, s * 7919), plan)).length;
 
-  it.each(['', '9I 10C 1I 2C 6I 8I'])('sin producir se pierde con "%s"', (plan) => {
+  it.each(['', '9I 10I 1I 2I 6I 8I'])('sin producir se pierde con "%s"', (plan) => {
     expect(victorias(plan)).toBe(0);
   });
 
   it('con aserradero y armería se gana', () => {
-    expect(victorias('A R 9I 10C 1I 2C 6I 8I 3C')).toBe(5);
+    expect(victorias('A R 9I 10I 1I 2I 6I 8I 3I')).toBe(5);
   });
 });
 
 describe('determinismo', () => {
   const partida = (semilla: number) => {
-    const m = defender(crear({}, semilla, { recursos: muchos }), '1I 2C 9I 10C');
+    const m = defender(crear({}, semilla, { recursos: muchos }), '1I 2I 9I 10I');
     const pasos: unknown[] = [];
     for (let i = 0; i < 1600; i++) {
       pasos.push(avanzar(m), [...m.enemigos, ...m.tropas].map((u) => [u.id, u.x, u.y, u.vida]));

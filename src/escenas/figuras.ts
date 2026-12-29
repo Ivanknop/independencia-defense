@@ -5,15 +5,6 @@ export const ALTO_FIGURA = 74;
 
 type Lapiz = Phaser.GameObjects.Graphics;
 
-export function dibujarCazador(g: Lapiz): void {
-  const { tinta } = COLOR;
-  g.fillStyle(tinta).fillRect(-8, -20, 6, 20).fillRect(2, -20, 6, 20);
-  g.fillStyle(0x2f6b3a).fillRect(-11, -46, 22, 28);
-  g.fillStyle(0xe0b48c).fillRect(-7, -58, 14, 12);
-  g.fillStyle(tinta).fillRect(-16, -62, 32, 6).fillTriangle(-10, -62, 10, -62, 0, -74);
-  g.fillRect(-16, -40, 32, 5);
-}
-
 export function dibujarSombra(g: Lapiz, x: number, pies: number, alfa = 1): void {
   g.fillStyle(COLOR.tinta, 0.28 * alfa).fillEllipse(x, pies, 28, 9);
 }

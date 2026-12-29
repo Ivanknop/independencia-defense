@@ -4,6 +4,7 @@ import type { Nivel } from '../datos/batallas/nivel';
 import { buscarNivel } from '../datos/batallas/niveles';
 import { catalogo } from '../datos/catalogo';
 import { RECORTE_CANON } from '../datos/edificios';
+import { EFECTOS } from '../datos/efectos';
 import { textos } from '../datos/textos/es';
 import {
   alcanza,
@@ -32,6 +33,7 @@ import { Caminante } from './caminante';
 import { Curvas } from './curvas';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
+import { EfectosCombate } from './efectosCombate';
 import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
@@ -53,7 +55,6 @@ interface Accion {
 }
 
 const DURACION_DESVANECIDO = 600;
-const DURACION_DISPARO = 120;
 const DURACION_FUNDIDO_PUERTA = 300;
 const PX_FUNDIDO_ENEMIGO = 20;
 const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
@@ -69,11 +70,13 @@ export class EscenaMision extends Phaser.Scene {
   private grupoElegido: number | null = null;
   private cadencia!: Cadencia;
   private reloj = 0;
+  private pasoDeCurva = 0;
   private velocidad = 1;
   private pausada = false;
   private soldados = new Map<number, Caminante>();
   private desvanecidos: { dibujo: Dibujo; resta: number }[] = [];
-  private disparos: { desde: Punto; hasta: Punto; resta: number }[] = [];
+  private efectos!: EfectosCombate;
+  private desvios = new Map<number, Punto>();
   private ambiente!: Ambiente;
   private curvas!: Curvas;
   private sombras!: Phaser.GameObjects.Graphics;
@@ -81,6 +84,7 @@ export class EscenaMision extends Phaser.Scene {
   private puestos: Lote[] = [];
   private retaguardia: Lote[] = [];
   private producciones = 0;
+  private disparos = 0;
   private barra!: BarraRecursos;
   private mensaje!: Mensaje;
   private aviso = { texto: '', resta: 0 };
@@ -118,11 +122,13 @@ export class EscenaMision extends Phaser.Scene {
     this.pausada = false;
     this.soldados = new Map();
     this.desvanecidos = [];
-    this.disparos = [];
+    this.desvios = new Map();
     this.aviso = { texto: '', resta: 0 };
     this.menu = null;
     this.vuelos = new Set();
     this.producciones = 0;
+    this.disparos = 0;
+    delete this.game.canvas.dataset.disparos;
     delete this.game.canvas.dataset.produjo;
     delete this.game.canvas.dataset.resultado;
   }
@@ -142,6 +148,7 @@ export class EscenaMision extends Phaser.Scene {
     this.ambiente = new Ambiente(this, this.nivel, dibujarDecorado(this, this.nivel));
     this.sombras = this.add.graphics().setDepth(PROFUNDIDAD.suelo);
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
+    this.efectos = new EfectosCombate(this, this.marcas);
     this.crearLotes();
     this.crearInterfaz();
     this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
@@ -161,6 +168,7 @@ export class EscenaMision extends Phaser.Scene {
     this.tweens.paused = detiene;
     const delta = detiene ? 0 : deltaReal;
     this.reloj += delta;
+    this.pasoDeCurva = (EFECTOS.pxPorSegundoDeCurva * delta * this.velocidad) / 1000;
     const ahora = this.reloj;
     const enMarcha = !this.pausada && this.corre() && !detiene;
     this.cadencia.avanzar(this.mision, delta, this.velocidad, !enMarcha).forEach((e) => this.atender(e));
@@ -177,7 +185,7 @@ export class EscenaMision extends Phaser.Scene {
       lote.actualizar(ahora, enMarcha ? delta : 0, danado);
     });
     this.desvanecer(this.pausada ? 0 : delta);
-    this.dibujarDisparos(this.pausada ? 0 : delta);
+    this.efectos.avanzar(this.pausada ? 0 : delta);
     this.actualizarTextos(delta);
   }
 
@@ -216,8 +224,9 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private atender(evento: EventoMision): void {
-    if (evento.tipo === 'disparo') {
-      this.disparos.push({ desde: evento.desde, hasta: evento.hasta, resta: DURACION_DISPARO });
+    if (evento.tipo === 'disparo' || evento.tipo === 'golpe') {
+      this.efectos.atacar(evento);
+      if (evento.tipo === 'disparo') this.game.canvas.dataset.disparos = String(++this.disparos);
       return;
     }
     if (evento.tipo === 'produccion') {
@@ -352,8 +361,7 @@ export class EscenaMision extends Phaser.Scene {
       this.abrirMenuPabellon(lote, pabellon);
       return;
     }
-    const ayuda = this.nivel.pabellones.includes('cazadores') ? textos.elegirPabellon : textos.elegirInfanteria;
-    this.abrirMenu(lote, () => ayuda, [
+    this.abrirMenu(lote, () => textos.elegirInfanteria, [
       ...this.nivel.pabellones.map((tipo) => {
         const { costo } = catalogo.pabellones[tipo];
         const tropa = this.mision.tropaDe(tipo);
@@ -572,6 +580,7 @@ export class EscenaMision extends Phaser.Scene {
     const soldado = this.soldados.get(id);
     this.soldados.delete(id);
     this.curvas.olvidar(id);
+    this.desvios.delete(id);
     if (!soldado) return;
     this.tweens.killTweensOf(soldado.dibujo);
     this.desvanecidos.push({ dibujo: soldado.dibujo, resta: DURACION_DESVANECIDO });
@@ -620,22 +629,24 @@ export class EscenaMision extends Phaser.Scene {
   private dibujarSoldados(ahora: number): void {
     const { tropas, enemigos } = this.mision;
     for (const t of tropas) {
-      const rival = enemigos.find((e) => e.id === t.frenaA);
+      const rival = enemigos.find((e) => e.id === (t.frenaA ?? t.apunta?.blanco));
       this.dibujarSoldado(t, t.tipo, rival ? hacia(t, rival) : this.mision.frente(t.puesto), ahora);
     }
     for (const e of enemigos) {
-      const rival = tropas.find((t) => t.id === e.frenadoPor);
+      const rival = tropas.find((t) => t.id === (e.frenadoPor ?? e.apunta?.blanco));
       this.dibujarSoldado(e, e.unidad, rival ? hacia(e, rival) : e.tramo.direccion, ahora);
     }
   }
 
   private dibujarSoldado(u: Tropa | Enemigo, unidad: string, mira: Punto, ahora: number): void {
     const { parte } = this.cadencia;
-    const { x, y } = this.enCurva(u, {
+    const empuje = this.efectos.desvio(u.id);
+    const suelo = this.enCurva(u, {
       x: Phaser.Math.Linear(u.xPrevio, u.x, parte),
       y: Phaser.Math.Linear(u.yPrevio, u.y, parte),
     });
-    const pies = y + PIES_BAJO_CAMINO;
+    const x = suelo.x + empuje.x;
+    const pies = suelo.y + empuje.y + PIES_BAJO_CAMINO;
     const paso = { x: u.x - u.xPrevio, y: u.y - u.yPrevio };
     const avance = Math.hypot(paso.x, paso.y) > 0.01 ? paso : null;
     const enPuerta = 'formado' in u && !u.formado;
@@ -646,7 +657,7 @@ export class EscenaMision extends Phaser.Scene {
       this.soldados.set(u.id, soldado);
       if (enPuerta || this.mision.estado === 'preparacion') this.aparecer(soldado.dibujo);
     }
-    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora });
+    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora, ataca: this.efectos.ataca(u.id) });
     if (this.nivel.agua && 'tramo' in u) {
       soldado.dibujo.setAlpha(Math.min(1, u.distanciaRecorrida / PX_FUNDIDO_ENEMIGO));
     }
@@ -666,9 +677,20 @@ export class EscenaMision extends Phaser.Scene {
 
   private enCurva(u: Tropa | Enemigo, en: Punto): Punto {
     if (!('tramo' in u)) return en;
-    const { x: dx, y: dy } = u.desplazamiento;
-    const centro = this.curvas.suavizar(u, { x: en.x - dx, y: en.y - dy });
-    return { x: centro.x + dx, y: centro.y + dy };
+    let meta = { x: 0, y: 0 };
+    if (u.enCamino) {
+      const { x: dx, y: dy } = u.desplazamiento;
+      const centro = { x: en.x - dx, y: en.y - dy };
+      const suave = this.curvas.suavizar(u, centro);
+      meta = hacia(centro, suave);
+    }
+    const antes = this.desvios.get(u.id) ?? meta;
+    const falta = hacia(antes, meta);
+    const largo = Math.hypot(falta.x, falta.y);
+    const parte = largo > 0 ? Math.min(1, this.pasoDeCurva / largo) : 1;
+    const desvio = { x: antes.x + falta.x * parte, y: antes.y + falta.y * parte };
+    this.desvios.set(u.id, desvio);
+    return { x: en.x + desvio.x, y: en.y + desvio.y };
   }
 
   private aparecer(targets: Dibujo): void {
@@ -684,16 +706,6 @@ export class EscenaMision extends Phaser.Scene {
       if (d.resta <= 0) d.dibujo.destroy();
     }
     this.desvanecidos = this.desvanecidos.filter((d) => d.resta > 0);
-  }
-
-  private dibujarDisparos(delta: number): void {
-    const alPecho = PIES_BAJO_CAMINO - 38;
-    this.marcas.lineStyle(3, COLOR.tinta, 0.7);
-    for (const d of this.disparos) {
-      this.marcas.lineBetween(d.desde.x, d.desde.y + alPecho, d.hasta.x, d.hasta.y + alPecho);
-      d.resta -= delta;
-    }
-    this.disparos = this.disparos.filter((d) => d.resta > 0);
   }
 
   private actualizarTextos(delta: number): void {

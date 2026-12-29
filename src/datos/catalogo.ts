@@ -1,20 +1,32 @@
 import type { Catalogo, DefEnemigo, DefTropa } from '../sim/tipos';
 
 const infanteria: DefTropa = {
+  arma: 'fusil',
   vida: 180,
   dano: 14,
   segundosEntreAtaques: 1,
-  alcance: 34,
   velocidad: 70,
-  radioBloqueo: 80,
+  radioBloqueo: 30,
 };
-const infanteriaDeLinea: DefEnemigo = { vida: 120, dano: 13, segundosEntreAtaques: 1.2, alcance: 84, velocidad: 42 };
+const infanteriaDeLinea: DefEnemigo = {
+  arma: 'fusil',
+  vida: 120,
+  dano: 13,
+  segundosEntreAtaques: 1.2,
+  velocidad: 42,
+};
 
 export const catalogo: Catalogo = {
+  armas: {
+    lanza: { alcance: 34, disparo: null },
+    fusil: {
+      alcance: 30,
+      disparo: { alcance: 120, segundosApuntar: 0.4, segundosRecarga: 2.5, vecesDano: 2 },
+    },
+  },
   tropas: {
     infanteria,
-    miliciano: infanteria,
-    cazadores: { vida: 40, dano: 12, segundosEntreAtaques: 1.8, alcance: 230, velocidad: 70, radioBloqueo: null },
+    miliciano: { ...infanteria, arma: 'lanza', radioBloqueo: 80 },
   },
   enemigos: {
     linea_realista: infanteriaDeLinea,
@@ -26,12 +38,6 @@ export const catalogo: Catalogo = {
       costoSoldado: { armas: 5 },
       dotacion: 4,
       segundosEntrenamiento: 3,
-    },
-    cazadores: {
-      costo: { madera: 70 },
-      costoSoldado: { armas: 8 },
-      dotacion: 3,
-      segundosEntrenamiento: 4,
     },
   },
   produccion: {
@@ -54,7 +60,7 @@ export const catalogo: Catalogo = {
     variacionDano: 0.2,
     desvioMaximo: 12,
     separacionInfantes: { x: 48, y: 20 },
-    separacionCazadores: 36,
+    alcancePersecucion: 160,
     separacionFormaciones: 24,
     puertaDesdePuesto: { x: 0, y: 18 },
     segundosEntreEntregas: 10,
@@ -62,6 +68,6 @@ export const catalogo: Catalogo = {
     fraccionDevuelta: 0.5,
     fraccionReparacion: 0.25,
     ayudaVecinos: { madera: 20 },
-    margenesCalle: { lado: 24, arriba: 40, abajo: 10 },
+    desvioMaximoAbajo: 10,
   },
 };

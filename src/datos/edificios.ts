@@ -5,7 +5,6 @@ export type TipoEdificio = TipoPabellon | TipoProduccion;
 
 export const imagenesEdificios: Record<TipoEdificio, string> = {
   infanteria: 'assets/mapas/incursion/pabellon-infanteria.png',
-  cazadores: 'assets/mapas/incursion/pabellon-cazadores.png',
   artilleria: 'assets/mapas/incursion/pabellon-artilleria.png',
   estancia: 'assets/mapas/incursion/estancia.png',
   aserradero: 'assets/mapas/incursion/aserradero.png',
@@ -26,7 +25,6 @@ export const BANDERIN = {
 
 export const techosPabellones: Record<TipoPabellon, { bordeIzquierdo: number; bajada: number }> = {
   infanteria: { bordeIzquierdo: 7, bajada: 0 },
-  cazadores: { bordeIzquierdo: 13, bajada: 28 },
   artilleria: { bordeIzquierdo: 6, bajada: 0 },
 };
 

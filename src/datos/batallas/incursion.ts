@@ -81,7 +81,7 @@ export const incursion: Nivel = {
     { x: 1200, y: 460 },
     { x: 1200, y: 562 },
   ],
-  pabellones: ['infanteria', 'cazadores'],
+  pabellones: ['infanteria'],
   produccion: ['aserradero', 'armeria'],
   filtradosDanan: true,
   oleadas: [

@@ -6,7 +6,7 @@ import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { cargarLotes, Lote } from './lotes';
 
-const TIPOS: readonly TipoPabellon[] = ['infanteria', 'cazadores', 'artilleria'];
+const TIPOS: readonly TipoPabellon[] = ['infanteria', 'artilleria'];
 
 export class EscenaPabellones extends Phaser.Scene {
   private lotes: Lote[] = [];
@@ -26,7 +26,7 @@ export class EscenaPabellones extends Phaser.Scene {
     this.lotes = incursion.puestos.map((centro, i) => {
       const lote = new Lote(this, centro, 'lote-tropa', () => {});
       const tipo = TIPOS[i % TIPOS.length]!;
-      if (i < 9) {
+      if (i < TIPOS.length * 3) {
         lote.construir(tipo);
         lote.mostrarNivel(tipo, Math.floor(i / TIPOS.length) + 1);
       }

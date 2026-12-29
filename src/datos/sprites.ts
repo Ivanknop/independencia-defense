@@ -1,19 +1,16 @@
 export const spritePorUnidad = {
   infanteria: 'patricio',
-  cazadores: null,
   linea_realista: 'linea_realista',
   miliciano: 'miliciano',
   linea_britanica: 'linea_britanica',
-} as const satisfies Record<string, string | null>;
+} as const satisfies Record<string, string>;
 
 export type Unidad = keyof typeof spritePorUnidad;
-export type IdSprite = NonNullable<(typeof spritePorUnidad)[Unidad]>;
+export type IdSprite = (typeof spritePorUnidad)[Unidad];
 
 export const esUnidad = (nombre: string): nombre is Unidad => nombre in spritePorUnidad;
 
-export const sprites: readonly IdSprite[] = [
-  ...new Set(Object.values(spritePorUnidad).filter((s) => s !== null)),
-];
+export const sprites: readonly IdSprite[] = [...new Set(Object.values(spritePorUnidad))];
 
 export type VistaPropia = 'sur' | 'este' | 'norte';
 
@@ -23,6 +20,9 @@ export const vistasConMarcha: Partial<Record<IdSprite, readonly VistaPropia[]>> 
   linea_britanica: ['sur', 'este', 'norte'],
   miliciano: ['sur', 'este', 'norte'],
 };
+
+/** Al sumar `ataque-este.png`, `ataque-sur.png` o `ataque-norte.png` a una unidad, se anota acá. */
+export const vistasConAtaque: Partial<Record<IdSprite, readonly VistaPropia[]>> = {};
 
 export const CUADROS_MARCHA = 8;
 
