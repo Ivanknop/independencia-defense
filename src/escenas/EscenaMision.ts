@@ -359,7 +359,7 @@ export class EscenaMision extends Phaser.Scene {
     this.msHeroeElegido = Math.max(0, this.msHeroeElegido - delta);
     const { segundosDeAliento, alientosLibres } = mision;
     this.botonHeroe?.actualizar({
-      visible: this.corre() && !this.cartas.aLaVista,
+      visible: this.corre() || this.cartas.aLaVista,
       quedan: alientosLibres,
       elegido: this.msHeroeElegido > 0,
       parteDeAliento: segundosDeAliento / (mision.heroe?.segundos ?? 1),
