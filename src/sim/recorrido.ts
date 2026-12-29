@@ -44,8 +44,8 @@ export class Recorrido {
     }
   }
 
-  sortearTramo(nodo: string, azar: Azar): Tramo | null {
-    const opciones = this.salidas.get(nodo) ?? [];
+  sortearTramo(nodo: string, azar: Azar, evita?: string): Tramo | null {
+    const opciones = (this.salidas.get(nodo) ?? []).filter((t) => t.hasta !== evita);
     if (opciones.length <= 1) return opciones[0] ?? null;
     let resto = azar() * opciones.reduce((suma, t) => suma + t.peso, 0);
     for (const tramo of opciones) {

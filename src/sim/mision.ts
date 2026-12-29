@@ -22,6 +22,7 @@ export interface Tanda {
   readonly unidad: string;
   readonly cantidad: number;
   readonly segundosEntreUnidades: number;
+  readonly evitaNodo?: string;
 }
 
 export type Oleada = readonly Tanda[];
@@ -40,6 +41,7 @@ export interface DefMision extends DefRecorrido {
   readonly reuniones: readonly Punto[];
   readonly retaguardia: readonly Punto[];
   readonly pabellones: readonly TipoEntrenable[];
+  readonly tropaDePabellon?: Partial<Record<TipoEntrenable, TipoTropa>>;
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
   readonly filtradosDanan?: boolean;
@@ -73,6 +75,7 @@ export interface Tropa extends Unidad {
 export interface Enemigo extends Unidad {
   readonly unidad: string;
   readonly desplazamiento: Punto;
+  readonly evitaNodo: string | undefined;
   tramo: Tramo;
   avanceEnTramo: number;
   distanciaRecorrida: number;
@@ -82,6 +85,7 @@ export interface Enemigo extends Unidad {
 interface Salida {
   readonly paso: number;
   readonly unidad: string;
+  readonly evitaNodo: string | undefined;
 }
 
 interface Edificio {
@@ -298,6 +302,10 @@ export class Mision {
     return this.catalogo.produccion[tipo].cantidadPorNivel[nivel - 1] ?? 0;
   }
 
+  tropaDe(tipo: TipoEntrenable): TipoTropa {
+    return this.definicion.tropaDePabellon?.[tipo] ?? tipo;
+  }
+
   dotacion({ tipo, nivel }: Pabellon): number {
     return this.catalogo.pabellones[tipo].dotacion + (nivel - 1) * this.catalogo.reglas.mejora.soldadosExtra;
   }
@@ -345,7 +353,7 @@ export class Mision {
   }
 
   private vidaTropa({ tipo, nivel }: Pabellon): number {
-    return this.catalogo.tropas[tipo].vida * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoVida);
+    return this.catalogo.tropas[this.tropaDe(tipo)].vida * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoVida);
   }
 
   private producir({ lote, edificio }: Extract<Orden, { tipo: 'producir' }>): Respuesta {
@@ -413,9 +421,9 @@ export class Mision {
 
   private sacarEnemigos(): void {
     while (this.salidas[0] && this.salidas[0].paso <= this.paso) {
-      const { unidad } = this.salidas.shift()!;
+      const { unidad, evitaNodo } = this.salidas.shift()!;
       this.oleada = this.oleadasLanzadas;
-      const tramo = this.recorrido.sortearTramo(this.definicion.ingreso, this.azar);
+      const tramo = this.recorrido.sortearTramo(this.definicion.ingreso, this.azar, evitaNodo);
       if (!tramo) throw new Error(`Desde ${this.definicion.ingreso} no sale ningún tramo.`);
       const desplazamiento = this.sortearDesvio();
       const x = tramo.inicio.x + desplazamiento.x;
@@ -425,6 +433,7 @@ export class Mision {
         id: this.proximoId++,
         unidad,
         desplazamiento,
+        evitaNodo,
         tramo,
         avanceEnTramo: 0,
         distanciaRecorrida: 0,
@@ -448,7 +457,7 @@ export class Mision {
       e.distanciaRecorrida += pasos;
 
       while (e.avanceEnTramo >= e.tramo.largo && e.tramo.hasta !== this.definicion.llegada) {
-        const siguiente = this.recorrido.sortearTramo(e.tramo.hasta, this.azar);
+        const siguiente = this.recorrido.sortearTramo(e.tramo.hasta, this.azar, e.evitaNodo);
         if (!siguiente) throw new Error(`Desde ${e.tramo.hasta} no sale ningún tramo.`);
         e.avanceEnTramo -= e.tramo.largo;
         e.tramo = siguiente;
@@ -518,7 +527,7 @@ export class Mision {
     const { x: xPuesto, y: yPuesto } = this.definicion.puestos[puesto]!;
     const { puertaDesdePuesto } = this.catalogo.reglas;
     const en = { x: xPuesto + puertaDesdePuesto.x, y: yPuesto + puertaDesdePuesto.y };
-    this.agregarTropa({ tipo, puesto, lugarEnFormacion: lugar, vida: this.vidaTropa(pabellon), en });
+    this.agregarTropa({ tipo: this.tropaDe(tipo), puesto, lugarEnFormacion: lugar, vida: this.vidaTropa(pabellon), en });
   }
 
   private agregarTropa({
@@ -757,10 +766,10 @@ function acercar(tropa: Tropa, destino: Punto, velocidad: number): boolean {
 
 function programar(tandas: Oleada, espera: number, desdePaso: number): Salida[] {
   let segundo = espera;
-  return tandas.flatMap(({ unidad, cantidad, segundosEntreUnidades }, t) =>
+  return tandas.flatMap(({ unidad, cantidad, segundosEntreUnidades, evitaNodo }, t) =>
     Array.from({ length: cantidad }, (_, n) => {
       if (t > 0 || n > 0) segundo += segundosEntreUnidades;
-      return { paso: desdePaso + enPasos(segundo), unidad };
+      return { paso: desdePaso + enPasos(segundo), unidad, evitaNodo };
     }),
   );
 }

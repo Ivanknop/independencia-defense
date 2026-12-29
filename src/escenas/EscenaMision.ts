@@ -323,11 +323,13 @@ export class EscenaMision extends Phaser.Scene {
       this.abrirMenuPabellon(lote, pabellon);
       return;
     }
-    this.abrirMenu(lote, () => textos.elegirPabellon, [
+    const ayuda = this.nivel.pabellones.includes('cazadores') ? textos.elegirPabellon : textos.elegirInfanteria;
+    this.abrirMenu(lote, () => ayuda, [
       ...this.nivel.pabellones.map((tipo) => {
         const { costo } = catalogo.pabellones[tipo];
-        return this.accionConCosto(textos.tropas[tipo], costo, {
-          dibujar: (c) => [new Caminante(this, tipo, 'sur').dibujo.setPosition(c.x, c.y + 36)],
+        const tropa = this.mision.tropaDe(tipo);
+        return this.accionConCosto(textos.tropas[tropa], costo, {
+          dibujar: (c) => [new Caminante(this, tropa, 'sur').dibujo.setPosition(c.x, c.y + 36)],
           orden: { tipo: 'construir', puesto, pabellon: tipo },
           alCumplir: () => {
             lote.construir(tipo);
@@ -347,10 +349,11 @@ export class EscenaMision extends Phaser.Scene {
   private abrirMenuPabellon(lote: Lote, pabellon: Pabellon): void {
     const { mision } = this;
     const { puesto, tipo } = pabellon;
+    const tropa = mision.tropaDe(tipo);
     const estado = () =>
       pabellon.sinRecursos
         ? textos.sinReemplazos
-        : textos.estadoTropa(textos.tropas[tipo], pabellon.nivel, this.presentes(puesto), mision.dotacion(pabellon));
+        : textos.estadoTropa(textos.tropas[tropa], pabellon.nivel, this.presentes(puesto), mision.dotacion(pabellon));
     this.abrirMenu(lote, estado, [
       this.accionMejorar(pabellon, { tipo: 'mejorar', puesto }, () => lote.mostrarNivel(tipo, pabellon.nivel)),
       this.accionVender(pabellon, { tipo: 'vender', puesto }, () => {
@@ -358,7 +361,7 @@ export class EscenaMision extends Phaser.Scene {
         this.retirarSoldados();
       }),
       {
-        dibujar: (c) => [new Caminante(this, tipo, 'sur').dibujo.setPosition(c.x, c.y + 36)],
+        dibujar: (c) => [new Caminante(this, tropa, 'sur').dibujo.setPosition(c.x, c.y + 36)],
         etiqueta: () => textos.tropa(this.presentes(puesto), mision.dotacion(pabellon)),
         mensajeAlTocar: estado,
         disponible: () => true,

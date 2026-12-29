@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { galvez } from '../src/datos/batallas/galvez';
+import type { Nivel } from '../src/datos/batallas/nivel';
 import { quilmes } from '../src/datos/batallas/quilmes';
 import { BOTON_EMPEZAR, BOTON_SALIR } from '../src/ui/posiciones';
+import type { Punto } from '../src/sim/tipos';
 import { leerOpacidad } from './png';
 
 const MEDIO_ANCHO_CAMINO = 42;
@@ -10,8 +13,8 @@ type Zona = { izq: number; der: number; arriba: number; abajo: number };
 const adentro = ({ izq, der, arriba, abajo }: Zona, x: number, y: number) =>
   x >= izq && x < der && y >= arriba && y < abajo;
 
-const camino: Zona[] = quilmes.tramos.map(({ desde, hasta }) => {
-  const [a, b] = [quilmes.nodos[desde]!, quilmes.nodos[hasta]!];
+const caminoDe = (nivel: Nivel): Zona[] => nivel.tramos.map(({ desde, hasta }) => {
+  const [a, b] = [nivel.nodos[desde]!, nivel.nodos[hasta]!];
   return {
     izq: Math.min(a.x, b.x) - MEDIO_ANCHO_CAMINO,
     der: Math.max(a.x, b.x) + MEDIO_ANCHO_CAMINO,
@@ -19,7 +22,7 @@ const camino: Zona[] = quilmes.tramos.map(({ desde, hasta }) => {
     abajo: Math.max(a.y, b.y) + MEDIO_ANCHO_CAMINO,
   };
 });
-const puestos: Zona[] = quilmes.puestos.map(({ x, y }) => ({
+const lotesEn = (centros: readonly Punto[]): Zona[] => centros.map(({ x, y }) => ({
   izq: x - PUESTO.izquierda,
   der: x - PUESTO.izquierda + PUESTO.lado,
   arriba: y - PUESTO.arriba,
@@ -30,17 +33,24 @@ const botones: Zona[] = [BOTON_SALIR, BOTON_EMPEZAR].map(({ tipo, x, y }) => {
   return { izq: x - ancho / 2, der: x + ancho / 2, arriba: y - alto / 2, abajo: y + alto / 2 };
 });
 
-describe('decorado de Quilmes', () => {
-  it.each(quilmes.decorado.map((d) => [`${d.imagen} ${d.x},${d.base}`, d] as const))(
-    '%s no pisa el camino, un puesto ni un botón',
-    (_, { imagen, x: izquierda, base, espejado }) => {
-      const { ancho, alto, opaco } = leerOpacidad(`public/assets/mapas/quilmes/${imagen}.png`);
+describe.each([
+  ['Quilmes', quilmes],
+  ['Gálvez', galvez],
+] as const)('decorado de %s', (_, nivel) => {
+  const camino = caminoDe(nivel);
+  const puestos = lotesEn(nivel.puestos);
+  const produccion = lotesEn(nivel.retaguardia);
+
+  it.each(nivel.decorado.map((d) => [`${d.imagen} ${d.x},${d.base}`, d] as const))(
+    '%s no pisa el camino, un puesto, un lote ni un botón',
+    (_nombre, { imagen, x: izquierda, base, espejado }) => {
+      const { ancho, alto, opaco } = leerOpacidad(`public/assets/mapas/${nivel.id}/${imagen}.png`);
       const pisados = new Set<string>();
       for (let j = 0; j < alto; j++) {
         for (let i = 0; i < ancho; i++) {
           if (!opaco(espejado ? ancho - 1 - i : i, j)) continue;
           const [x, y] = [izquierda + i, base - alto + j];
-          for (const [nombre, zonas] of Object.entries({ camino, puestos, botones })) {
+          for (const [nombre, zonas] of Object.entries({ camino, puestos, produccion, botones })) {
             if (zonas.some((z) => adentro(z, x, y))) pisados.add(nombre);
           }
         }
@@ -49,9 +59,9 @@ describe('decorado de Quilmes', () => {
     },
   );
 
-  it('los botones no tapan el camino ni un puesto', () => {
+  it('los botones no tapan el camino, un puesto ni un lote', () => {
     for (const b of botones) {
-      for (const z of [...camino, ...puestos]) {
+      for (const z of [...camino, ...puestos, ...produccion]) {
         expect(b.izq < z.der && b.der > z.izq && b.arriba < z.abajo && b.abajo > z.arriba).toBe(false);
       }
     }

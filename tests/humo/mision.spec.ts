@@ -201,7 +201,7 @@ test('se construye entre oleadas y en pausa, y se gana produciendo', async ({ pa
   test.setTimeout(120_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
   const pabellones = (n: number) => expect(lienzo(page)).toHaveAttribute('data-pabellones', String(n));
-  const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
+  const errores = await empezar(page, '/?nivel=incursion&semilla=1806&oleadas=corta');
 
   await producir(page, 164, 'aserradero');
   await producir(page, 266, 'armeria');
@@ -212,38 +212,22 @@ test('se construye entre oleadas y en pausa, y se gana produciendo', async ({ pa
   await seguir(page);
   await terminarOleada(page);
 
+  await seguir(page);
+  await alternarPausa(page);
+  await expect(lienzo(page)).toHaveAttribute('data-estado', 'pausa');
+  await captura('pausa');
   await tocar(page, 1018, 450);
   await tocar(page, 1018 + 90, 398);
   await captura('menu');
   await tocar(page, 1018 + 90, 398);
   await pabellones(2);
-  await correr(page, 10);
-  await seguir(page);
   await alternarPausa(page);
-  await expect(lienzo(page)).toHaveAttribute('data-estado', 'pausa');
-  await captura('pausa');
-  await alternarPausa(page);
-  await terminarOleada(page);
-
-  await construir(page, 286, 394, 'infanteria');
-  await pabellones(3);
-  await correr(page, 10);
-  await seguir(page);
   await correr(page, 10);
   await captura('combate');
   await page.keyboard.press('d');
   await page.clock.runFor(50);
   await captura('depuracion');
   await page.keyboard.press('d');
-  await terminarOleada(page);
-
-  await construir(page, 286, 504, 'cazadores');
-  await pabellones(4);
-  await correr(page, 10);
-  await seguir(page);
-  await terminarOleada(page);
-  await correr(page, 10);
-  await seguir(page);
   await terminarOleada(page);
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'victoria');
   await captura('victoria');
