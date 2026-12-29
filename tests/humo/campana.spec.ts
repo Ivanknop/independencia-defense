@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const SELLOS = { quilmes: [800, 474], galvez: [316, 474], incursion: [226, 170] } as const;
+const SELLOS = { quilmes: [790, 464], galvez: [350, 440], incursion: [200, 160] } as const;
 const JUGAR = [1096, 640] as const;
 const VOLVER = [136, 640] as const;
 const JUGAR_EN_PORTADA = [514, 654] as const;

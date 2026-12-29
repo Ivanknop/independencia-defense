@@ -7,10 +7,10 @@ export interface Parte {
 
 /** Los sellos van al lado de cada lugar dibujado en el fondo, para no taparlo. */
 export const primeraParte: Parte = {
-  fondo: 'assets/mapas/campana-1-fondo.png',
+  fondo: 'assets/mapas/campana-1-fondo.webp',
   sellos: {
-    quilmes: { x: 800, y: 474 },
-    galvez: { x: 316, y: 474 },
-    incursion: { x: 226, y: 170 },
+    quilmes: { x: 790, y: 464 },
+    galvez: { x: 350, y: 440 },
+    incursion: { x: 200, y: 160 },
   },
 };
