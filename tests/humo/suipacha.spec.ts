@@ -2,10 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 const JUGAR = [514, 654] as const;
 const SEGUIR = [1214, 51] as const;
-const PUESTO_TROPA = [1035, 255] as const;
-const PUESTO_CANON = [1035, 465] as const;
-const RETIRADA = [936, 317] as const;
-const ENTENDIDO_CANON = [836, 558] as const;
+const PUESTO_TROPA = [1020, 240] as const;
+const PUESTO_CANON = [1020, 460] as const;
+const RETIRADA = [921, 302] as const;
+const ENTENDIDO_CANON = [546, 578] as const;
 const ENTENDIDO_RETIRADA = [836, 398] as const;
 
 const lienzo = (page: Page) => page.locator('#juego canvas');
@@ -65,6 +65,13 @@ test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa
   await esperar(page, 'carta', '');
   await page.clock.runFor(600);
 
+  await tocar(page, PUESTO_TROPA);
+  await tocar(page, opcion(PUESTO_TROPA, 1));
+  await foto('puesto-sin-canon');
+  await tocar(page, opcion(PUESTO_TROPA, 1));
+  await expect(lienzo(page)).toHaveAttribute('data-canones', '0');
+  await page.keyboard.press('Escape');
+  await tocar(page, [640, 640]);
   await construir(page, PUESTO_CANON, 1, captura('menu-artilleria'));
   await expect(lienzo(page)).toHaveAttribute('data-canones', '1');
   await construir(page, PUESTO_TROPA, -1);
