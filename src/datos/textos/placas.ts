@@ -28,4 +28,16 @@ export const placas = {
       'El 7 de noviembre de 1810 los patriotas simularon huir. Los realistas los persiguieron hasta la quebrada, donde los esperaba la tropa oculta. Fue la primera victoria patriota.',
     fuente: ['https://elhistoriador.com.ar/suipacha-la-primera-victoria-patriota/'],
   },
+  antesDeTacuari: {
+    titulo: 'Tacuarí',
+    detalle: 'Paraguay, 9 de marzo de 1811',
+    texto:
+      'La Junta envió a Belgrano al Paraguay. Enfrente no hay un ejército español: son paraguayos que defienden su provincia. Son muchos más.',
+    fuente: ['https://en.wikipedia.org/wiki/Battle_of_Tacuar%C3%AD', 'https://elhistoriador.com.ar/efemerides-marzo/'],
+  },
+  tacuari: {
+    texto:
+      'Belgrano fue vencido y la expedición dejó el Paraguay. Según la tradición, Pedro Ríos, un tambor de 12 años, guió en la batalla a un oficial casi ciego y murió en ella.',
+    fuente: ['https://www.argentina.gob.ar/node/189592', 'https://en.wikipedia.org/wiki/Drummer_boy_of_Tacuar%C3%AD'],
+  },
 } satisfies Record<string, Placa | PlacaPrevia>;

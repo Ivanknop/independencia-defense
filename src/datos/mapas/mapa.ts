@@ -18,6 +18,8 @@ export interface Mapa extends DefMapa {
   readonly agua?: { readonly desdeX: number; readonly hastaX: number };
   readonly muros: readonly Punto[];
   readonly azoteas: readonly Punto[];
+  /** Dónde se para el héroe del nivel, fuera de los caminos. */
+  readonly lugarDelHeroe?: Punto;
 }
 
 export const ANCHO_CAMINO = 80;

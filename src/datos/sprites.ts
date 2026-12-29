@@ -4,6 +4,8 @@ export const spritePorUnidad = {
   miliciano: 'miliciano',
   linea_britanica: 'linea_britanica',
   jinete_criollo: 'jinete_criollo',
+  miliciano_paraguayo: 'miliciano_paraguayo',
+  fusilero_paraguayo: 'fusilero_paraguayo',
 } as const satisfies Record<string, string>;
 
 export type Unidad = keyof typeof spritePorUnidad;
@@ -48,6 +50,8 @@ export const formas: Record<IdSprite, FormaDeSprite> = {
   linea_realista: soldado,
   linea_britanica: soldado,
   miliciano: soldado,
+  miliciano_paraguayo: soldado,
+  fusilero_paraguayo: soldado,
   jinete_criollo: {
     quieto: { lado: 96, pies: 93 },
     marcha: { lado: 96, pies: 93, vistas: VISTAS_PROPIAS, cuadros: 4, pxPorCiclo: 80 },
@@ -66,6 +70,12 @@ export interface PoseDeAtaque {
   readonly punta: { readonly x: number; readonly y: number };
 }
 
+const posesDelMiliciano: Record<VistaPropia, PoseDeAtaque> = {
+  este: { centroDelCuerpo: 48, punta: { x: 85, y: 23 } },
+  sur: { centroDelCuerpo: 40, punta: { x: 59, y: 43 } },
+  norte: { centroDelCuerpo: 48, punta: { x: 21, y: 23 } },
+};
+
 /** En píxeles de `ataque-<vista>.png`. Una unidad sin poses ataca con la imagen quieta. */
 export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeAtaque>>> = {
   patricio: {
@@ -83,9 +93,7 @@ export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeA
     sur: { centroDelCuerpo: 48, punta: { x: 61, y: 24 } },
     norte: { centroDelCuerpo: 48, punta: { x: 22, y: 17 } },
   },
-  miliciano: {
-    este: { centroDelCuerpo: 48, punta: { x: 85, y: 23 } },
-    sur: { centroDelCuerpo: 40, punta: { x: 59, y: 43 } },
-    norte: { centroDelCuerpo: 48, punta: { x: 21, y: 23 } },
-  },
+  miliciano: posesDelMiliciano,
+  miliciano_paraguayo: posesDelMiliciano,
+  fusilero_paraguayo: posesDelMiliciano,
 };

@@ -38,7 +38,10 @@ export type IdCarta =
   | 'calles'
   | 'mejora'
   | 'canon'
-  | 'retirada';
+  | 'retirada'
+  | 'resistir'
+  | 'muro'
+  | 'tambor';
 
 export interface Carta extends Punto {
   readonly id: IdCarta;
@@ -67,7 +70,7 @@ export interface PlacaPrevia extends Placa {
   readonly detalle: string;
 }
 
-export interface Nivel extends DefMision, Mapa {
+export interface Nivel extends Mapa, Omit<DefMision, keyof Mapa> {
   readonly id: string;
   readonly objetivo: Objetivo;
   readonly lluvia?: true;

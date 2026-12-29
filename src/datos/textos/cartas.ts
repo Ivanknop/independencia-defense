@@ -62,5 +62,21 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
     texto: () => 'Una vez por batalla: tocá un pabellón y elegí Retirada. Los siguen y se amontonan.',
     boton: 'Entendido',
   },
+  resistir: {
+    titulo: 'Hay que resistir',
+    texto: ({ limiteFiltrados }) =>
+      `Llegan más aunque queden enemigos. Aguantá hasta el final sin que pasen más de ${limiteFiltrados}.`,
+    boton: 'Seguir',
+  },
+  muro: {
+    titulo: 'Levantá un muro',
+    texto: () => 'Los frena hasta que lo rompen. Tu tropa pasa y tira por encima.',
+    boton: 'Entendido',
+  },
+  tambor: {
+    titulo: 'El Tambor de Tacuarí',
+    texto: () => 'Con su redoble, tu tropa pega y aguanta el doble por un rato. Usalo en el peor momento.',
+    boton: 'Entendido',
+  },
   mejora: { titulo: 'Subilo de nivel', texto: () => 'Mejoralo: suma un soldado, más vida y más fuerza.' },
 };

@@ -43,6 +43,7 @@ export const mapaDeTacuari: Mapa = {
     { x: 960, y: 360 },
   ],
   azoteas: [],
+  lugarDelHeroe: { x: 960, y: 262 },
   retaguardia: [
     { x: 1180, y: 330 },
     { x: 1180, y: 460 },

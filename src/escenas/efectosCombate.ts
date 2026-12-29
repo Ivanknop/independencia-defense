@@ -50,7 +50,7 @@ export class EfectosCombate {
   atacar({ tipo, id, desde, hasta }: Ataque, soldado: Caminante): void {
     const largo = Math.max(1, Phaser.Math.Distance.BetweenPoints(desde, hasta));
     const rumbo = { x: (hasta.x - desde.x) / largo, y: (hasta.y - desde.y) / largo };
-    const conLanza = soldado.unidad === 'miliciano';
+    const conLanza = soldado.unidad === 'miliciano' || soldado.unidad === 'miliciano_paraguayo';
     const golpe = conLanza ? EFECTOS.lanzazo : EFECTOS.bayoneta;
     const impulso = tipo === 'disparo' ? EFECTOS.retroceso : golpe;
     const pose = tipo === 'disparo' ? EFECTOS.msPoseTrasDisparo : impulso.ida + impulso.vuelta;

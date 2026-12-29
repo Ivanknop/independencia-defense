@@ -17,7 +17,7 @@ import {
   type Productor,
   type Tropa,
 } from '../sim/mision';
-import type { Punto, Recurso, Recursos, TipoProduccion } from '../sim/tipos';
+import type { IdHeroe, Punto, Recurso, Recursos, TipoProduccion } from '../sim/tipos';
 import { AvisoIngresos } from '../ui/avisoIngresos';
 import { BarraRecursos, cargarBarraRecursos, claveIcono } from '../ui/barraRecursos';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
@@ -37,6 +37,9 @@ import { Caminante } from './caminante';
 import { Curvas } from './curvas';
 import type { LlegadaAlMapa } from './EscenaCampana';
 import { cargarDecorado, dibujarDecorado } from './decorado';
+import { cargarHeroe, dibujarAliento, FiguraDelHeroe } from './heroe';
+import { dibujarMuro, PuntoDeMuro } from './muros';
+import { BotonHeroe } from '../ui/botonHeroe';
 import { crearDepuracion } from './depuracion';
 import { EfectosCombate } from './efectosCombate';
 import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
@@ -94,6 +97,10 @@ export class EscenaMision extends Phaser.Scene {
   private sombras!: Phaser.GameObjects.Graphics;
   private marcas!: Phaser.GameObjects.Graphics;
   private puestos: Lote[] = [];
+  private puntosDeMuro: PuntoDeMuro[] = [];
+  private botonHeroe: BotonHeroe | null = null;
+  private figuraDelHeroe: FiguraDelHeroe | null = null;
+  private msHeroeElegido = 0;
   private retaguardia: Lote[] = [];
   private producciones = 0;
   private disparos = 0;
@@ -146,6 +153,7 @@ export class EscenaMision extends Phaser.Scene {
     this.producciones = 0;
     this.disparos = 0;
     this.canonazos = 0;
+    this.msHeroeElegido = 0;
     delete this.game.canvas.dataset.disparos;
     delete this.game.canvas.dataset.canonazos;
     delete this.game.canvas.dataset.placa;
@@ -163,6 +171,7 @@ export class EscenaMision extends Phaser.Scene {
     cargarCartas(this);
     cargarAncla(this);
     cargarLotes(this);
+    if (this.nivel.heroe) cargarHeroe(this, this.nivel.heroe);
   }
 
   create(): void {
@@ -172,7 +181,9 @@ export class EscenaMision extends Phaser.Scene {
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
     this.efectos = new EfectosCombate(this, this.marcas);
     this.crearLotes();
+    this.crearMuros();
     this.crearInterfaz();
+    this.crearHeroe();
     this.avisoIngresos = new AvisoIngresos(this, this.nivel);
     this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
       this.curvas.trazar(this.nivel.ingresos[0]!),
@@ -223,6 +234,8 @@ export class EscenaMision extends Phaser.Scene {
     this.ambiente.avanzar(this.pausada ? 0 : delta);
     this.sombras.clear();
     this.marcas.clear();
+    this.actualizarHeroe(delta);
+    this.puntosDeMuro.forEach((p, i) => p.actualizar(this.mision.muros.find((m) => m.punto === i)));
     if (this.quema) this.quema.avanzar(delta, ahora, this.sombras);
     else this.dibujarSoldados(ahora);
     this.dibujarGrupoElegido();
@@ -317,6 +330,43 @@ export class EscenaMision extends Phaser.Scene {
     );
   }
 
+  private crearMuros(): void {
+    this.puntosDeMuro = !this.nivel.fortificable
+      ? []
+      : this.nivel.muros.map((centro, i) => new PuntoDeMuro(this, centro, this.mision.rumboEn(centro), () => this.tocarMuro(i)));
+  }
+
+  private crearHeroe(): void {
+    const { heroe, lugarDelHeroe } = this.nivel;
+    this.botonHeroe = heroe ? new BotonHeroe(this, textos.heroes[heroe].nombre, () => this.tocarHeroe(heroe)) : null;
+    this.figuraDelHeroe = heroe && lugarDelHeroe ? new FiguraDelHeroe(this, heroe, lugarDelHeroe) : null;
+  }
+
+  /** El primer toque explica y el segundo lo usa. */
+  private tocarHeroe(heroe: IdHeroe): void {
+    if (this.msHeroeElegido > 0) {
+      this.msHeroeElegido = 0;
+      this.cumplir({ tipo: 'alentar' }, () => this.avisar(textos.heroes[heroe].enCurso));
+      return;
+    }
+    this.cerrarMenu();
+    this.msHeroeElegido = DURACION_AVISO;
+    this.avisar(textos.heroes[heroe].explica(this.mision.heroe?.segundos ?? 0));
+  }
+
+  private actualizarHeroe(delta: number): void {
+    const { mision } = this;
+    this.msHeroeElegido = Math.max(0, this.msHeroeElegido - delta);
+    const { segundosDeAliento, alientosLibres } = mision;
+    this.botonHeroe?.actualizar({
+      visible: this.corre() && !this.cartas.aLaVista,
+      quedan: alientosLibres,
+      elegido: this.msHeroeElegido > 0,
+      parteDeAliento: segundosDeAliento / (mision.heroe?.segundos ?? 1),
+    });
+    this.figuraDelHeroe?.actualizar(this.reloj / 1000, segundosDeAliento > 0, this.sombras);
+  }
+
   private crearInterfaz(): void {
     this.barra = new BarraRecursos(this, (nombre) => this.avisar(nombre), this.nivel.recursos);
     this.mensaje = new Mensaje(this);
@@ -352,8 +402,8 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private hayBatallaEnCurso(): boolean {
-    const { estado, oleada, pabellones, productores, canones } = this.mision;
-    return estado === 'en-curso' || (estado === 'entre-oleadas' && oleada + pabellones.length + productores.length + canones.length > 0);
+    const { estado, oleada, pabellones, productores, canones, muros } = this.mision;
+    return estado === 'en-curso' || (estado === 'entre-oleadas' && oleada + pabellones.length + productores.length + canones.length + muros.length > 0);
   }
 
   private salir(): void {
@@ -518,6 +568,58 @@ export class EscenaMision extends Phaser.Scene {
     });
   }
 
+  private tocarMuro(punto: number): void {
+    const { mision } = this;
+    const { niveles, levantar, estado, roto, sano, atacado } = textos.muro;
+    const lugar = { centro: this.nivel.muros[punto]! };
+    const muro = mision.muros.find((m) => m.punto === punto);
+    if (!muro) {
+      this.abrirMenu(lugar, () => levantar, [
+        this.accionConCosto(niveles[0]!, catalogo.muro.costoPorNivel[0]!, {
+          dibujar: (c) => [this.dibujarMuroEnMenu(c, 1)],
+          orden: { tipo: 'levantar-muro', punto },
+        }),
+      ]);
+      return;
+    }
+    const resiste = () => Math.ceil((100 * Math.max(0, muro.vida)) / muro.vidaMaxima);
+    const costo = mision.costoMejorarMuro(muro);
+    const puedeMejorar = () => muro.vida > 0 && costo !== null && alcanza(mision.recursos, costo);
+    const puedeReparar = () =>
+      muro.vida < muro.vidaMaxima && !mision.atacado(muro) && alcanza(mision.recursos, mision.costoRepararMuro(muro));
+    this.abrirMenu(lugar, () => (muro.vida > 0 ? estado(niveles[muro.nivel - 1]!, resiste()) : roto), [
+      {
+        dibujar: (c) => [this.dibujarMuroEnMenu(c, Math.min(niveles.length, muro.nivel + 1))],
+        etiqueta: () => (costo ? textos.mejorar : textos.nivelMaximo),
+        mensajeAlTocar: () => {
+          if (!costo) return textos.nivelMaximo;
+          if (muro.vida <= 0) return textos.rechazos['muro-roto'];
+          return puedeMejorar() ? textos.cuesta(niveles[muro.nivel]!, costo) : textos.noAlcanza(costo);
+        },
+        disponible: puedeMejorar,
+        orden: { tipo: 'mejorar-muro', punto },
+      },
+      {
+        dibujar: ({ x, y }) => [dibujarMartillo(this, x, y)],
+        etiqueta: () => textos.reparar,
+        mensajeAlTocar: () => {
+          if (muro.vida >= muro.vidaMaxima) return sano;
+          if (mision.atacado(muro)) return atacado;
+          const pide = mision.costoRepararMuro(muro);
+          return puedeReparar() ? textos.repara(pide) : textos.noAlcanza(pide);
+        },
+        disponible: puedeReparar,
+        orden: { tipo: 'reparar-muro', punto },
+      },
+    ]);
+  }
+
+  private dibujarMuroEnMenu({ x, y }: Punto, nivel: number): Phaser.GameObjects.Graphics {
+    const dibujo = this.add.graphics({ x, y: y + 12 }).setScale(0.6);
+    dibujarMuro(dibujo, { x: 0, y: 0 }, { x: 1, y: 0 }, nivel, false);
+    return dibujo;
+  }
+
   private abrirMenuCanon(lote: Lote, canon: Canon): void {
     const { puesto } = canon;
     const roto = canon.vida <= 0;
@@ -596,6 +698,9 @@ export class EscenaMision extends Phaser.Scene {
   private dibujarResistencia(): void {
     for (const { x, y, vida, vidaMaxima } of this.mision.canones) {
       if (vida > 0 && vida < vidaMaxima) dibujarVida(this.marcas, x, y + BASE_EDIFICIO['lote-tropa'], vida / vidaMaxima, false);
+    }
+    for (const { x, y, vida, vidaMaxima } of this.mision.muros) {
+      if (vida > 0 && vida < vidaMaxima) dibujarVida(this.marcas, x, y + PIES_BAJO_CAMINO, vida / vidaMaxima, false);
     }
   }
 
@@ -804,7 +909,7 @@ export class EscenaMision extends Phaser.Scene {
     ];
   }
 
-  private abrirMenu(lote: Lote, ayuda: () => string, acciones: readonly Accion[]): void {
+  private abrirMenu(lote: Pick<Lote, 'centro'>, ayuda: () => string, acciones: readonly Accion[]): void {
     if (!this.corre()) return;
     const circular = new MenuCircular<Accion>(this, {
       centro: lote.centro,
@@ -894,7 +999,8 @@ export class EscenaMision extends Phaser.Scene {
       const rival = enemigos.find((e) => e.id === (t.frenaA ?? t.apunta?.blanco));
       this.dibujarSoldado(t, t.tipo, rival ? hacia(t, rival) : this.mision.frente(t.puesto), ahora);
     }
-    for (const e of enemigos) {
+    if (this.mision.estado === 'victoria') enemigos.forEach((e) => this.despedir(e.id));
+    else for (const e of enemigos) {
       const rival = [...tropas, ...canones].find((b) => b.id === (e.frenadoPor ?? e.apunta?.blanco));
       this.dibujarSoldado(e, e.unidad, rival ? hacia(e, rival) : e.tramo.direccion, ahora);
     }
@@ -930,6 +1036,7 @@ export class EscenaMision extends Phaser.Scene {
     const hundido = this.hondura(x);
     soldado.hundir(hundido);
     const { alpha } = soldado.dibujo;
+    if ('formado' in u && this.mision.segundosDeAliento > 0) dibujarAliento(this.sombras, x, pies, ahora / 1000);
     if (hundido > 0) dibujarOnda(this.marcas, x, pies - hundido, this.ambiente.segundos + u.id * 0.37, alpha);
     else dibujarSombra(this.sombras, x, pies, alpha);
     if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima, 'tramo' in u);
@@ -999,7 +1106,12 @@ export class EscenaMision extends Phaser.Scene {
     for (const r of this.nivel.recursos) barra.mostrar(r, String(mision.recursos[r]));
     const { oleada, oleadaConNombre } = textos.mision;
     const textoOleada = this.nivel.recursos.length > 0 ? oleadaConNombre : oleada;
-    barra.mostrar('oleada', textoOleada(mision.oleada, mision.definicion.oleadas.length));
+    const total = mision.definicion.oleadas.length;
+    const queda = mision.segundosDeOleada;
+    barra.mostrar(
+      'oleada',
+      queda === null ? textoOleada(mision.oleada, total) : textos.mision.oleadaConReloj(mision.oleada, total, Math.ceil(queda)),
+    );
 
     for (const pabellon of mision.pabellones) {
       const { puesto } = pabellon;
@@ -1091,6 +1203,7 @@ export class EscenaMision extends Phaser.Scene {
     dataset.nivel = this.nivel.id;
     dataset.carta = this.cartas.abierta;
     dataset.renglones = String(this.cartas.renglones);
+    dataset.oleada = String(this.mision.oleada);
     dataset.filtrados = String(this.mision.filtrados);
     dataset.grupos = this.mision.grupos.map((g) => g + 1).join(',');
     dataset.pabellones = String(this.mision.pabellones.length);
@@ -1103,6 +1216,9 @@ export class EscenaMision extends Phaser.Scene {
     dataset.canones = String(this.mision.canones.length);
     dataset.nivelesCanon = this.mision.canones.map((c) => c.nivel).join(',');
     dataset.rotos = String(this.mision.canones.filter((c) => c.vida <= 0).length);
+    dataset.muros = this.mision.muros.map((m) => `${m.punto}:${m.nivel}`).join(',');
+    dataset.vidaMuros = this.mision.muros.map((m) => Math.max(0, Math.ceil((100 * m.vida) / m.vidaMaxima))).join(',');
+    dataset.alientos = String(this.mision.alientosUsados);
     dataset.retirada = this.mision.retiradaUsada ? 'usada' : '';
     dataset.productores = String(this.mision.productores.length);
     dataset.danados = String(this.mision.productores.filter((p) => p.danado).length);

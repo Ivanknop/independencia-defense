@@ -1,6 +1,6 @@
 import type { MotivoRechazo } from '../../sim/mision';
 import type { Objetivo } from '../../sim/objetivo';
-import type { Recurso, Recursos, TipoProduccion, TipoTropa } from '../../sim/tipos';
+import type { IdHeroe, Recurso, Recursos, TipoProduccion, TipoTropa } from '../../sim/tipos';
 
 const recursos: Record<Recurso, string> = {
   caudales: 'Caudales',
@@ -89,6 +89,21 @@ export const textos = {
   canonHostigado: 'Sin tropa cerca no puede tirar.',
   sinCubrir: '¡Cubrilo!',
   canonDanado: 'Dañado: no tira hasta repararlo.',
+  muro: {
+    niveles: ['Barricada', 'Tapial', 'Parapeto'],
+    levantar: 'Los frena hasta que lo rompen.',
+    estado: (nombre: string, resiste: number) => `${nombre}: resiste ${resiste} %`,
+    roto: 'Está roto: deja pasar.',
+    sano: 'No tiene daños.',
+    atacado: 'Lo están golpeando.',
+  },
+  heroes: {
+    tambor: {
+      nombre: 'Tambor',
+      explica: (segundos: number) => `Doble fuerza y aguante ${segundos} s. Tocá de nuevo.`,
+      enCurso: '¡Redoble! Fuerza y aguante dobles.',
+    },
+  } satisfies Record<IdHeroe, unknown>,
   retirada: {
     accion: 'Retirada',
     explica: 'Fingir retirada: los siguen.',
@@ -152,18 +167,32 @@ export const textos = {
     'lote-sano': 'Ese edificio no está dañado.',
     'retirada-usada': 'Ya fingiste una retirada.',
     'nadie-los-sigue': 'No hay enemigos cerca.',
+    'punto-inexistente': 'Ahí no se puede levantar un muro.',
+    'muro-levantado': 'Ahí ya hay un muro.',
+    'sin-muro': 'Ahí no hay un muro.',
+    'muro-roto': 'Primero hay que repararlo.',
+    'muro-atacado': 'Lo están golpeando.',
+    'heroe-gastado': 'Ya no quedan redobles.',
+    'heroe-alentando': 'Ya está alentando.',
+    'sin-combate': 'Solo durante el combate.',
     'faltan-recursos': 'No te alcanzan los recursos.',
   } satisfies Record<MotivoRechazo, string>,
   mision: {
     filtrados: (n: number, limite: number) => `${n} / ${limite}`,
     oleada: (n: number, total: number) => `${n} / ${total}`,
     oleadaConNombre: (n: number, total: number) => `Oleada ${n} / ${total}`,
+    oleadaConReloj: (n: number, total: number, segundos: number) =>
+      `${n} / ${total}   ${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`,
     reiniciar: 'Reiniciar',
     leyenda: 'Línea: camino. Círculo: puesto. Barra: muro. Triángulo: azotea. Cuadrado: reunión.',
   },
   objetivos: {
     'no-dejar-pasar': {
       victoria: (n: number, limite: number) => `Pasaron ${n}. El límite era ${limite}.`,
+      derrota: (n: number, limite: number) => `Pasaron ${n}. Solo podían pasar ${limite}.`,
+    },
+    resistir: {
+      victoria: (n: number, limite: number) => `Resistieron. Pasaron ${n}; el límite era ${limite}.`,
       derrota: (n: number, limite: number) => `Pasaron ${n}. Solo podían pasar ${limite}.`,
     },
   } satisfies Record<Objetivo['tipo'], unknown>,
