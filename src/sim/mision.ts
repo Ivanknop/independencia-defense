@@ -46,6 +46,7 @@ export interface DefMision extends DefRecorrido {
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
   readonly filtradosDanan?: boolean;
+  readonly vecesVidaEnemigo?: number;
   readonly oleadas: readonly Oleada[];
 }
 
@@ -509,7 +510,7 @@ export class Mision {
       const desplazamiento = this.sortearDesvio();
       const x = tramo.inicio.x + desplazamiento.x;
       const y = tramo.inicio.y + desplazamiento.y;
-      const { vida } = this.defEnemigo(unidad);
+      const vida = this.defEnemigo(unidad).vida * (this.definicion.vecesVidaEnemigo ?? 1);
       this.enemigos.push({
         id: this.proximoId++,
         unidad,

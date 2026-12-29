@@ -21,4 +21,9 @@ export class Rumbo {
     }
     return this.vista;
   }
+
+  encarar(vista: Vista): Vista {
+    this.vista = vista;
+    return vista;
+  }
 }

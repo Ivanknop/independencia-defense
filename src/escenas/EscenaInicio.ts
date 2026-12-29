@@ -1,5 +1,8 @@
 import * as Phaser from 'phaser';
+import { niveles, primerNivel } from '../datos/batallas/niveles';
 import { textos } from '../datos/textos/es';
+import { episodiosLiberados } from '../registro/episodios';
+import { progreso } from '../registro/progreso';
 import { opciones } from './opciones';
 import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
@@ -54,21 +57,34 @@ export class EscenaInicio extends Phaser.Scene {
     return [
       crearBotonColonial(this, {
         tipo: 'principal',
-        x: 560,
+        x: 514,
         y: 654,
         texto: textos.jugar,
         profundidad: 1,
-        alTocar: () => this.scene.start('mision', { nivel: opciones.nivel }),
+        alTocar: () => this.jugar(),
       }),
       crearBotonColonial(this, {
-        tipo: 'secundario',
-        x: 860,
+        tipo: 'medio',
+        x: 764,
+        y: 654,
+        texto: textos.episodios.titulo,
+        profundidad: 1,
+        alTocar: () => this.scene.start('episodios'),
+      }),
+      crearBotonColonial(this, {
+        tipo: 'medio',
+        x: 960,
         y: 654,
         texto: textos.opciones.titulo,
         profundidad: 1,
         alTocar: () => this.abrirOpciones(),
       }),
     ];
+  }
+
+  private jugar(): void {
+    const ultimo = episodiosLiberados(niveles, progreso).at(-1) ?? primerNivel;
+    this.scene.start('mision', { nivel: opciones.nivelPedido ?? ultimo });
   }
 
   private entrar(imagen: Visible, titulo: Visible[], botones: BotonColonial[]): void {
@@ -107,7 +123,7 @@ export class EscenaInicio extends Phaser.Scene {
 
   private abrirOpciones(): void {
     const { dataset } = this.game.canvas;
-    const { musica, efectos, lluvia, titulo, aviso, cerrar } = textos.opciones;
+    const { musica, efectos, lluvia, titulo, aviso, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
     const alternar = (clave: 'musica' | 'efectos', etiqueta: (si: boolean) => string) => ({
       tipo: 'secundario' as const,
       texto: etiqueta(this.sonido[clave]),
@@ -124,6 +140,14 @@ export class EscenaInicio extends Phaser.Scene {
         boton.cambiarTexto(lluvia(preferencias.lluvia));
       },
     };
+    const repetir = {
+      tipo: 'secundario' as const,
+      texto: repetirTutorial,
+      alTocar: (boton: BotonColonial) => {
+        progreso.olvidarPasos();
+        boton.cambiarTexto(tutorialListo);
+      },
+    };
     const alCerrar = () => {
       cerrarRecuadro();
       dataset.estado = 'inicio';
@@ -133,7 +157,8 @@ export class EscenaInicio extends Phaser.Scene {
       detalle: aviso,
       filas: [
         [alternar('musica', musica), alternar('efectos', efectos)],
-        [alternarLluvia, { tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
+        [alternarLluvia, repetir],
+        [{ tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
       ],
       alCerrar,
     });

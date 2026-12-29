@@ -4,7 +4,11 @@ import { escucharPulsacion } from './pulsacion';
 
 export type TipoBoton = keyof typeof COLOR_BOTON;
 
-type Pieza = Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics;
+type Pieza =
+  | Phaser.GameObjects.Image
+  | Phaser.GameObjects.Text
+  | Phaser.GameObjects.Graphics
+  | Phaser.GameObjects.Rectangle;
 
 export interface BotonColonial {
   readonly piezas: readonly Pieza[];

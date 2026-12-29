@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const muestra of ['tropas', 'pabellones', 'marcha']) test(`la muestra de ${muestra} carga sin errores`, async ({ page }, info) => {
+for (const muestra of ['tropas', 'pabellones', 'marcha', 'ataque']) test(`la muestra de ${muestra} carga sin errores`, async ({ page }, info) => {
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));

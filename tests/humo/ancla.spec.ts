@@ -34,10 +34,17 @@ test('la tropa se mueve con el ancla, también en combate y en pausa', async ({ 
   await page.clock.install();
   await page.goto('/?nivel=incursion&semilla=1806');
   await esperarEstado(page, 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperarEstado(page, 'entre-oleadas');
   await page.keyboard.press('Escape');
-  await page.clock.runFor(100);
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(50);
+      return lienzo(page).getAttribute('data-carta');
+    })
+    .toBe('porton');
+  await tocar(page, 1180, 44);
+  await page.clock.runFor(600);
 
   const [x, y] = [286, 394];
   await tocar(page, x, y);

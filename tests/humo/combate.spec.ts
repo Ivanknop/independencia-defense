@@ -31,7 +31,7 @@ test('en Quilmes los británicos tiran y los milicianos les responden', async ({
   await page.clock.install();
   await page.goto('/?semilla=1806');
   await esperar(page, 'estado', 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperar(page, 'carta', 'desembarco');
   await tocar(page, 1180, 44);
   await page.clock.runFor(600);
@@ -53,12 +53,15 @@ test('en la plaza el rancho se convierte y los patricios tiran desde su lugar', 
   await page.clock.install();
   await page.goto('/?nivel=incursion&semilla=1806');
   await esperar(page, 'estado', 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperar(page, 'placa', 'placa-previa');
   await page.clock.runFor(200);
   await captura('placa-previa');
   await tocar(page, 640, 514);
   await expect(lienzo(page)).not.toHaveAttribute('data-placa');
+  await esperar(page, 'carta', 'porton');
+  await tocar(page, 1180, 44);
+  await page.clock.runFor(600);
 
   const [x, y] = [286, 394];
   await tocar(page, x, y);

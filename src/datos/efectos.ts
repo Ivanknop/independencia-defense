@@ -1,9 +1,13 @@
 export const EFECTOS = {
   altoDelArma: 36,
   boca: 24,
-  retroceso: { px: 3, ms: 180 },
-  golpe: { px: 6, ms: 220 },
+  msPoseTrasDisparo: 300,
+  retroceso: { px: -3, ida: 90, vuelta: 90 },
+  bayoneta: { px: 6, ida: 110, vuelta: 110 },
+  lanzazo: { px: 8, ida: 120, vuelta: 200 },
   fogonazo: { ms: 170, radio: 20 },
+  destello: { ms: 110, radio: 9 },
   humo: { nubes: 6, ms: 1300, subida: 18, empuje: 34, desde: 0.8, hasta: 2.2, opacidad: 0.95 },
   pxPorSegundoDeCurva: 90,
+  pxPorSegundoAlAlcanzar: 42,
 } as const;

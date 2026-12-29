@@ -38,14 +38,14 @@ test('la portada entra sola, con su letra, y abre Opciones', { tag: '@fundamenta
   const { origin } = new URL(page.url());
   expect(pedidos.filter((p) => !p.startsWith(origin) && !p.startsWith('data:') && !p.startsWith('blob:'))).toEqual([]);
 
-  await tocar(page, 860, 654);
+  await tocar(page, 960, 654);
   await estado(page, 'opciones');
-  await tocar(page, 482, 394);
+  await tocar(page, 482, 338);
   await page.waitForTimeout(100);
   await page.screenshot({ path: `capturas/opciones-${info.project.name}.png` });
-  await tocar(page, 798, 506);
+  await tocar(page, 640, 562);
   await estado(page, 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await estado(page, 'preparacion');
   expect(errores).toEqual([]);
 });
@@ -59,7 +59,7 @@ test('un toque saltea la entrada sin activar Jugar', async ({ page }) => {
       return lienzo(page).getAttribute('data-estado', { timeout: 200 }).catch(() => null);
     })
     .toBe('entrada');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await page.clock.runFor(100);
   await estado(page, 'inicio');
 });
@@ -70,7 +70,7 @@ test('si el dedo sale del botón antes de soltar, no pasa nada', async ({ page }
   const caja = (await lienzo(page).boundingBox())!;
   const mover = (x: number, y: number) =>
     page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
-  await mover(560, 654);
+  await mover(514, 654);
   await page.mouse.down();
   await page.waitForTimeout(100);
   await page.screenshot({ path: `capturas/inicio-presionado-${info.project.name}.png` });
@@ -88,12 +88,14 @@ test('la portada se usa con teclado', async ({ page }, info) => {
   await estado(page, 'inicio');
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(100);
   await page.screenshot({ path: `capturas/inicio-teclado-${info.project.name}.png` });
   await page.keyboard.press('Enter');
   await estado(page, 'opciones');
   await page.keyboard.press('Escape');
   await estado(page, 'inicio');
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Space');
   await estado(page, 'preparacion');

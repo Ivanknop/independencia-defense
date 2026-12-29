@@ -9,7 +9,7 @@ const { milicianos } = catalogo.pabellones;
 function empezar(armas: number): Mision {
   const una = [{ unidad: 'linea_britanica', cantidad: 1, segundosEntreUnidades: 1 }];
   const recursos = { caudales: 0, madera: 9000, armas, vestuario: 0 };
-  const m = new Mision({ ...incursion, oleadas: [una, una] }, catalogo, { ...ajustes, recursos }, 1806);
+  const m = new Mision({ ...incursion, vecesVidaEnemigo: 1, oleadas: [una, una] }, catalogo, { ...ajustes, recursos }, 1806);
   expect(m.ordenar({ tipo: 'construir', puesto: 0, pabellon: 'milicianos' })).toEqual({ ok: true });
   return m;
 }

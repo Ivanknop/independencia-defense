@@ -1,17 +1,27 @@
 import * as Phaser from 'phaser';
-import { PIES_BAJO_CAMINO } from '../datos/ajustes';
 import { EFECTOS } from '../datos/efectos';
 import type { EventoMision } from '../sim/mision';
 import type { Punto } from '../sim/tipos';
 import { COLOR, PROFUNDIDAD } from '../ui/estilo';
+import type { Caminante } from './caminante';
 import { HUMO_POLVORA, prepararSenales } from './senales';
+import { puntaDelArma, vistaHacia } from './sprites';
 
 type Ataque = Extract<EventoMision, { tipo: 'disparo' | 'golpe' }>;
 
 interface Impulso {
   readonly rumbo: Punto;
   readonly px: number;
-  readonly dura: number;
+  readonly ida: number;
+  readonly vuelta: number;
+  readonly pose: number;
+  vida: number;
+}
+
+interface Brillo {
+  readonly en: Punto;
+  readonly ms: number;
+  readonly radio: number;
   vida: number;
 }
 
@@ -25,7 +35,7 @@ const QUIETO: Punto = { x: 0, y: 0 };
 
 export class EfectosCombate {
   private readonly impulsos = new Map<number, Impulso>();
-  private fogonazos: { en: Punto; vida: number }[] = [];
+  private brillos: Brillo[] = [];
   private nubes: Nube[] = [];
 
   constructor(
@@ -35,43 +45,56 @@ export class EfectosCombate {
     prepararSenales(escena);
   }
 
-  atacar({ tipo, id, desde, hasta }: Ataque): void {
+  atacar({ tipo, id, desde, hasta }: Ataque, soldado: Caminante): void {
     const largo = Math.max(1, Phaser.Math.Distance.BetweenPoints(desde, hasta));
     const rumbo = { x: (hasta.x - desde.x) / largo, y: (hasta.y - desde.y) / largo };
-    const { px, ms } = tipo === 'disparo' ? EFECTOS.retroceso : EFECTOS.golpe;
-    this.impulsos.set(id, { rumbo, px: tipo === 'disparo' ? -px : px, dura: ms, vida: 0 });
-    if (tipo === 'golpe') return;
-    const boca = {
-      x: desde.x + rumbo.x * EFECTOS.boca,
-      y: desde.y + PIES_BAJO_CAMINO - EFECTOS.altoDelArma + rumbo.y * EFECTOS.boca,
+    const conLanza = soldado.unidad === 'miliciano';
+    const golpe = conLanza ? EFECTOS.lanzazo : EFECTOS.bayoneta;
+    const impulso = tipo === 'disparo' ? EFECTOS.retroceso : golpe;
+    const pose = tipo === 'disparo' ? EFECTOS.msPoseTrasDisparo : impulso.ida + impulso.vuelta;
+    this.impulsos.set(id, { rumbo, ...impulso, pose, vida: 0 });
+
+    const { x, y } = soldado.dibujo;
+    const punta = puntaDelArma(soldado.sprite, vistaHacia(rumbo.x, rumbo.y) ?? 'sur') ?? {
+      x: rumbo.x * EFECTOS.boca,
+      y: rumbo.y * EFECTOS.boca - EFECTOS.altoDelArma,
     };
-    this.fogonazos.push({ en: boca, vida: 0 });
-    this.humear(boca, rumbo);
+    const en = { x: x + punta.x, y: y + punta.y };
+    if (tipo === 'disparo') {
+      this.brillos.push({ en, ...EFECTOS.fogonazo, vida: 0 });
+      this.humear(en, rumbo);
+    } else if (conLanza) {
+      const alPegar = { x: en.x + rumbo.x * golpe.px, y: en.y + rumbo.y * golpe.px };
+      this.brillos.push({ en: alPegar, ...EFECTOS.destello, vida: -golpe.ida });
+    }
   }
 
-  ataca(id: number): boolean {
-    return this.impulsos.has(id);
+  rumboDeAtaque(id: number): Punto | null {
+    return this.impulsos.get(id)?.rumbo ?? null;
   }
 
   desvio(id: number): Punto {
     const impulso = this.impulsos.get(id);
     if (!impulso) return QUIETO;
-    const cuanto = impulso.px * Math.sin((impulso.vida / impulso.dura) * Math.PI);
-    return { x: impulso.rumbo.x * cuanto, y: impulso.rumbo.y * cuanto };
+    const { rumbo, px, ida, vuelta, vida } = impulso;
+    const parte = vida < ida ? vida / ida : Math.max(0, 1 - (vida - ida) / vuelta);
+    const cuanto = px * Math.sin((parte * Math.PI) / 2);
+    return { x: rumbo.x * cuanto, y: rumbo.y * cuanto };
   }
 
   avanzar(delta: number): void {
     for (const [id, impulso] of this.impulsos) {
       impulso.vida += delta;
-      if (impulso.vida >= impulso.dura) this.impulsos.delete(id);
+      if (impulso.vida >= impulso.pose) this.impulsos.delete(id);
     }
-    for (const f of this.fogonazos) {
-      const parte = 1 - f.vida / EFECTOS.fogonazo.ms;
-      this.marcas.fillStyle(COLOR.fogonazo, 0.9 * parte).fillCircle(f.en.x, f.en.y, EFECTOS.fogonazo.radio * parte);
-      this.marcas.fillStyle(COLOR.fogonazoCentro, parte).fillCircle(f.en.x, f.en.y, EFECTOS.fogonazo.radio * 0.5 * parte);
-      f.vida += delta;
+    for (const b of this.brillos) {
+      b.vida += delta;
+      if (b.vida < 0 || b.vida >= b.ms) continue;
+      const parte = 1 - b.vida / b.ms;
+      this.marcas.fillStyle(COLOR.fogonazo, 0.9 * parte).fillCircle(b.en.x, b.en.y, b.radio * parte);
+      this.marcas.fillStyle(COLOR.fogonazoCentro, parte).fillCircle(b.en.x, b.en.y, b.radio * 0.5 * parte);
     }
-    this.fogonazos = this.fogonazos.filter((f) => f.vida < EFECTOS.fogonazo.ms);
+    this.brillos = this.brillos.filter((b) => b.vida < b.ms);
     const { ms, subida, desde, hasta, opacidad } = EFECTOS.humo;
     for (const n of this.nubes) {
       n.vida += delta;

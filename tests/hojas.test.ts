@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUADROS_MARCHA, vistasConMarcha, sprites } from '../src/datos/sprites';
+import { CUADROS_MARCHA, posesDeAtaque, vistasConMarcha, sprites } from '../src/datos/sprites';
 import { leerOpacidad } from './png';
 
 function pies(archivo: string, celda: number, cuadro = 0): number {
@@ -32,4 +32,33 @@ describe('hojas de marcha', () => {
     '$id quieto, vista $vista, apoya los pies a la misma altura',
     ({ id, vista }) => expect(pies(`public/assets/sprites/${id}/${vista}.png`, 64)).toBe(61),
   );
+});
+
+describe('poses de ataque', () => {
+  const poses = Object.entries(posesDeAtaque).flatMap(([id, vistas]) =>
+    Object.entries(vistas).map(([vista, pose]) => ({ id, vista, pose })),
+  );
+  const PIERNAS = { desde: 48, hasta: 61 };
+
+  it.each(poses)('$id $vista apoya los pies y centra el cuerpo como la imagen quieta', ({ id, vista, pose }) => {
+    const { ancho, alto, opaco } = leerOpacidad(`public/assets/sprites/${id}/ataque-${vista}.png`);
+    expect([ancho, alto]).toEqual([96, 64]);
+    const columnas = Array.from({ length: ancho }, (_, x) => x);
+    const conPixel = (desde: number, hasta: number) =>
+      columnas.filter((x) => {
+        for (let y = desde; y <= hasta; y++) if (opaco(x, y)) return true;
+        return false;
+      });
+    expect(conPixel(61, 61).length).toBeGreaterThan(0);
+    expect(conPixel(62, 63)).toEqual([]);
+    const piernas = conPixel(PIERNAS.desde, PIERNAS.hasta);
+    expect(Math.abs((piernas[0]! + piernas.at(-1)!) / 2 - pose.centroDelCuerpo)).toBeLessThanOrEqual(1);
+  });
+
+  it.each(poses)('$id $vista tiene el arma donde dicen los datos', ({ id, vista, pose }) => {
+    const { opaco } = leerOpacidad(`public/assets/sprites/${id}/ataque-${vista}.png`);
+    const { x, y } = pose.punta;
+    const cerca = [-3, -2, -1, 0, 1, 2, 3].some((dx) => [-3, -2, -1, 0, 1, 2, 3].some((dy) => opaco(x + dx, y + dy)));
+    expect(cerca).toBe(true);
+  });
 });

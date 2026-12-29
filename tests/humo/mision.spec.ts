@@ -29,6 +29,19 @@ async function cerrarPlacaPrevia(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
   await page.clock.runFor(100);
   await expect(lienzo(page)).not.toHaveAttribute('data-placa');
+  await saltearTutorial(page);
+}
+
+async function saltearTutorial(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(50);
+      return lienzo(page).getAttribute('data-carta');
+    })
+    .toBe('porton');
+  await tocar(page, 1180, 44);
+  await page.clock.runFor(600);
+  await expect(lienzo(page)).toHaveAttribute('data-carta', '');
 }
 
 async function empezar(page: Page, direccion: string): Promise<string[]> {
@@ -39,7 +52,7 @@ async function empezar(page: Page, direccion: string): Promise<string[]> {
   await page.goto(direccion);
   await expect(lienzo(page)).toBeVisible();
   await esperarEstado(page, 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperarEstado(page, 'entre-oleadas');
   await cerrarPlacaPrevia(page);
   return errores;

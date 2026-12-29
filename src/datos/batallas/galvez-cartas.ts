@@ -1,8 +1,6 @@
-import type { Mision } from '../../sim/mision';
+import { antesDeOleada, MS_DE_OBRA } from './cartas-comunes';
 import type { Carta, Zona } from './nivel';
 
-const antesDeOleada = (n: number) => (m: Mision) => m.estado === 'entre-oleadas' && m.oleada === n - 1;
-const MS_DE_OBRA = 1100;
 const MS_HASTA_QUE_EL_RECURSO_LLEGA = 2000;
 const RECURSOS: Zona = { forma: 'rectangulo', x: 186, y: 5, ancho: 250, alto: 64 };
 const BAJO_LA_BARRA = { x: 110, y: 200 } as const;
