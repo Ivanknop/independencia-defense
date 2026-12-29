@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { esUnidad, spritePorUnidad, type IdSprite } from '../datos/sprites';
+import { esUnidad, spritePorUnidad, type IdSprite, type Unidad } from '../datos/sprites';
 import type { Punto } from '../sim/tipos';
 import { cuadroDeMarcha, Rumbo } from './marcha';
 import { crearSprite, orientar, vistaHacia, type Vista } from './sprites';
@@ -16,6 +16,7 @@ export interface Movimiento {
 
 export class Caminante {
   readonly dibujo: Phaser.GameObjects.Image;
+  readonly unidad: Unidad;
   readonly sprite: IdSprite;
   private readonly rumbo: Rumbo;
   private anterior: Punto | null = null;
@@ -24,11 +25,12 @@ export class Caminante {
 
   constructor(
     escena: Phaser.Scene,
-    readonly unidad: string,
+    unidad: string,
     vista: Vista,
     private readonly id = 0,
   ) {
     if (!esUnidad(unidad)) throw new Error(`Falta ${unidad} en src/datos/sprites.ts.`);
+    this.unidad = unidad;
     this.sprite = spritePorUnidad[unidad];
     this.rumbo = new Rumbo(vista);
     this.dibujo = crearSprite(escena, this.sprite, vista, 0, 0);

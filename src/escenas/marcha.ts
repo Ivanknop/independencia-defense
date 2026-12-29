@@ -1,12 +1,13 @@
-import { CUADROS_MARCHA, PX_POR_CICLO_DE_MARCHA, type IdSprite } from '../datos/sprites';
+import { formas, type IdSprite } from '../datos/sprites';
 import type { Vista } from './sprites';
 
 export const MS_ENTRE_GIROS = 150;
 const DESFASE_ENTRE_SOLDADOS = 3;
 
 export function cuadroDeMarcha(recorrido: number, id: number, sprite: IdSprite): number {
-  const avance = Math.floor((recorrido / PX_POR_CICLO_DE_MARCHA[sprite]) * CUADROS_MARCHA);
-  return (avance + id * DESFASE_ENTRE_SOLDADOS) % CUADROS_MARCHA;
+  const { cuadros, pxPorCiclo } = formas[sprite].marcha;
+  const avance = Math.floor((recorrido / pxPorCiclo) * cuadros);
+  return (avance + id * DESFASE_ENTRE_SOLDADOS) % cuadros;
 }
 
 export class Rumbo {
