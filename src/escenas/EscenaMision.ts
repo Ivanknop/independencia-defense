@@ -22,6 +22,7 @@ import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from 
 import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '../ui/estilo';
 import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
+import { cargarAncla, dibujarAncla, MoverTropa } from '../ui/moverTropa';
 import { PanelConstruccion } from '../ui/panelConstruccion';
 import { cargarCartas, CartasTutorial } from '../ui/carta';
 import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
@@ -52,6 +53,7 @@ interface Accion {
   readonly disponible: () => boolean;
   readonly orden?: Orden;
   readonly alCumplir?: () => void;
+  readonly alTocar?: () => void;
 }
 
 const DURACION_DESVANECIDO = 600;
@@ -140,6 +142,7 @@ export class EscenaMision extends Phaser.Scene {
     cargarBarraRecursos(this);
     cargarMensaje(this);
     cargarCartas(this);
+    cargarAncla(this);
     cargarLotes(this);
   }
 
@@ -202,7 +205,7 @@ export class EscenaMision extends Phaser.Scene {
     this.botonVelocidad.mostrar(!preparando && arriba);
     this.botonPausa.mostrar(!preparando && arriba);
     this.botonPausa.cambiarTexto(this.pausada || estado === 'entre-oleadas' ? textos.seguir : textos.pausa);
-    this.botonSalir.mostrar(!this.quema && (preparando || this.pausada || estado === 'entre-oleadas'));
+    this.botonSalir.mostrar(!this.quema && !(this.menu?.vista instanceof MoverTropa) && (preparando || this.pausada || estado === 'entre-oleadas'));
   }
 
   private avisarPrimerChoque(): void {
@@ -398,12 +401,43 @@ export class EscenaMision extends Phaser.Scene {
         this.retirarSoldados();
       }),
       {
-        dibujar: (c) => [new Caminante(this, tropa, 'sur').dibujo.setPosition(c.x, c.y + 36)],
-        etiqueta: () => textos.tropa(this.presentes(puesto), mision.dotacion(pabellon)),
+        dibujar: (c) => [this.add.image(c.x, c.y, 'ancla')],
+        etiqueta: () => textos.moverTropa,
         mensajeAlTocar: estado,
         disponible: () => true,
+        alTocar: () => this.elegirAncla(pabellon),
       },
     ]);
+    const { vista } = this.menu!;
+    const ancla = dibujarAncla(this, mision.puntoDelAncla(pabellon));
+    this.menu!.vista = {
+      actualizar: () => vista.actualizar(),
+      destruir: () => {
+        vista.destruir();
+        ancla.destroy();
+      },
+    };
+  }
+
+  private elegirAncla(pabellon: Pabellon): void {
+    this.cerrarMenu();
+    const { mision, nivel } = this;
+    const { puesto } = pabellon;
+    const vista = new MoverTropa(this, {
+      centro: nivel.puestos[puesto]!,
+      tramos: nivel.tramos.map(({ desde, hasta }) => [nivel.nodos[desde]!, nivel.nodos[hasta]!] as const),
+      radio: () => mision.radioDelAncla(pabellon),
+      radioSiguiente: () => mision.radioDelAnclaSiguiente(pabellon),
+      ancla: () => mision.puntoDelAncla(pabellon),
+      textoListo: textos.listo,
+      alTocar: (a) => {
+        const { ok } = mision.ordenar({ tipo: 'mover-tropa', puesto, a });
+        this.publicarEstado();
+        return ok;
+      },
+      alCerrar: () => this.cerrarMenu(),
+    });
+    this.menu = { vista, texto: () => textos.tocarCalle };
   }
 
   private abrirMenuProductor(lote: Lote, productor: Productor): void {
@@ -557,12 +591,14 @@ export class EscenaMision extends Phaser.Scene {
         etiqueta: a.etiqueta,
         dibujar: a.dibujar,
         disponible: a.disponible,
-        soloInforma: !a.orden,
+        soloInforma: !a.orden && !a.alTocar,
+        sinConfirmar: a.alTocar !== undefined,
       })),
       alElegir: (a) => {
         if (this.menu) this.menu.texto = a.mensajeAlTocar;
       },
       alConfirmar: (a) => {
+        a.alTocar?.();
         if (!a.orden) return;
         this.cumplir(a.orden, a.alCumplir);
       },
@@ -800,6 +836,10 @@ export class EscenaMision extends Phaser.Scene {
     dataset.grupos = this.mision.grupos.map((g) => g + 1).join(',');
     dataset.pabellones = String(this.mision.pabellones.length);
     dataset.niveles = this.mision.pabellones.map((p) => p.nivel).join(',');
+    dataset.anclas = this.mision.pabellones
+      .map((p) => this.mision.puntoDelAncla(p))
+      .map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`)
+      .join(' ');
     dataset.productores = String(this.mision.productores.length);
     dataset.danados = String(this.mision.productores.filter((p) => p.danado).length);
   }

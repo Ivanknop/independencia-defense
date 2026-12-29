@@ -61,6 +61,7 @@ export const catalogo: Catalogo = {
     desvioMaximo: 12,
     separacionInfantes: { x: 48, y: 20 },
     alcancePersecucion: 160,
+    radioAnclaPorNivel: [140, 180, 220],
     separacionFormaciones: 24,
     puertaDesdePuesto: { x: 0, y: 18 },
     segundosEntreEntregas: 10,

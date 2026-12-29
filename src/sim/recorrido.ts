@@ -83,6 +83,25 @@ export class Recorrido {
     return { largo: mejor.largo, nodos: nombres.map((n) => this.nodos[n]!) };
   }
 
+  /** El punto de calle más cercano a `p` entre los que quedan dentro del círculo. */
+  ubicarEnCirculo(p: Punto, centro: Punto, radio: number): (Ubicacion & { desde: number; hasta: number }) | null {
+    let mejor: (Ubicacion & { desde: number; hasta: number; lejania: number }) | null = null;
+    for (const tramo of this.tramos) {
+      const { inicio, direccion, largo } = tramo;
+      const proyectar = (q: Punto) => (q.x - inicio.x) * direccion.x + (q.y - inicio.y) * direccion.y;
+      const pie = proyectar(centro);
+      const altura = distancia(centro, { x: inicio.x + direccion.x * pie, y: inicio.y + direccion.y * pie });
+      if (altura > radio) continue;
+      const medio = Math.sqrt(radio ** 2 - altura ** 2);
+      const [desde, hasta] = [Math.max(0, pie - medio), Math.min(largo, pie + medio)];
+      if (desde > hasta) continue;
+      const avance = Math.min(hasta, Math.max(desde, proyectar(p)));
+      const lejania = distancia(p, puntoEnTramo(tramo, avance));
+      if (!mejor || lejania < mejor.lejania) mejor = { tramo, avance, desde, hasta, lejania };
+    }
+    return mejor;
+  }
+
   ubicarMasCercano(p: Punto): Ubicacion {
     let mejor: (Ubicacion & { lejania: number }) | null = null;
     for (const tramo of this.tramos) {

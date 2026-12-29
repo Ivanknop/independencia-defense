@@ -18,6 +18,7 @@ export interface OpcionMenu<T> {
   etiqueta: () => string;
   disponible: () => boolean;
   soloInforma?: boolean;
+  sinConfirmar?: boolean;
 }
 
 export interface OpcionesMenu<T> {
@@ -105,7 +106,7 @@ export class MenuCircular<T> {
       this.o.alElegir(opcion.valor);
       return;
     }
-    if (this.elegida === opcion && opcion.disponible()) {
+    if ((this.elegida === opcion || opcion.sinConfirmar) && opcion.disponible()) {
       this.o.alConfirmar(opcion.valor);
       return;
     }

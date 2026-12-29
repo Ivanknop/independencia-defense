@@ -38,6 +38,7 @@ export const COLOR = {
   aroFondo: 0xfbeecb,
   resaltado: 0xf7c948,
   foco: 0xe3c98d,
+  alcance: 0x2f6fe0,
   fogonazo: 0xffb13c,
   fogonazoCentro: 0xfff4c4,
   espuma: 0xe6eef0,

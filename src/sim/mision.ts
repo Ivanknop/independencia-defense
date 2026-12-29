@@ -73,6 +73,7 @@ export interface Tropa extends Unidad {
   readonly puesto: number;
   readonly lugarEnFormacion: number;
   formado: boolean;
+  enMarcha: boolean;
   frenaA: number | null;
 }
 
@@ -101,6 +102,7 @@ interface Edificio {
 export interface Pabellon extends Edificio {
   readonly puesto: number;
   readonly tipo: TipoEntrenable;
+  ancla: Ubicacion;
   pasosParaSalir: number | null;
   sinRecursos: boolean;
 }
@@ -122,6 +124,7 @@ export type Orden =
   | { tipo: 'construir'; puesto: number; pabellon: TipoEntrenable }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
+  | { tipo: 'mover-tropa'; puesto: number; a: Punto }
   | { tipo: 'producir'; lote: number; edificio: TipoProduccion }
   | { tipo: 'mejorar-lote'; lote: number }
   | { tipo: 'reparar-lote'; lote: number }
@@ -137,6 +140,7 @@ export type MotivoRechazo =
   | 'puesto-ocupado'
   | 'puesto-vacio'
   | 'nivel-maximo'
+  | 'fuera-de-alcance'
   | 'lote-inexistente'
   | 'lote-ocupado'
   | 'lote-vacio'
@@ -233,6 +237,7 @@ export class Mision {
     }
     const pabellon = this.pabellones.find((p) => p.puesto === orden.puesto);
     if (!pabellon) return { ok: false, motivo: 'puesto-vacio' };
+    if (orden.tipo === 'mover-tropa') return this.moverTropa(pabellon, orden.a);
     return orden.tipo === 'mejorar' ? this.mejorar(pabellon) : this.vender(pabellon);
   }
 
@@ -358,6 +363,40 @@ export class Mision {
     return { ok: true };
   }
 
+  radioDelAncla({ nivel }: Pabellon): number {
+    return this.catalogo.reglas.radioAnclaPorNivel[nivel - 1] ?? 0;
+  }
+
+  radioDelAnclaSiguiente({ nivel }: Pabellon): number | null {
+    return this.catalogo.reglas.radioAnclaPorNivel[nivel] ?? null;
+  }
+
+  puntoDelAncla({ ancla }: Pabellon): Punto {
+    return puntoEnTramo(ancla.tramo, ancla.avance);
+  }
+
+  private moverTropa(pabellon: Pabellon, a: Punto): Respuesta {
+    const centro = this.definicion.puestos[pabellon.puesto]!;
+    const radio = this.radioDelAncla(pabellon);
+    const lugar = distancia(a, centro) <= radio ? this.recorrido.ubicarEnCirculo(a, centro, radio) : null;
+    if (!lugar) return { ok: false, motivo: 'fuera-de-alcance' };
+    pabellon.ancla = { tramo: lugar.tramo, avance: this.separarAncla(pabellon, lugar) };
+    for (const t of this.tropas) if (t.puesto === pabellon.puesto && t.formado) t.enMarcha = true;
+    return { ok: true };
+  }
+
+  private separarAncla(
+    pabellon: Pabellon,
+    { tramo, avance, desde, hasta }: Ubicacion & { desde: number; hasta: number },
+  ): number {
+    const { separacionFormaciones: minima } = this.catalogo.reglas;
+    const vecinas = this.pabellones.filter((p) => p !== pabellon && p.ancla.tramo === tramo).map((p) => p.ancla.avance);
+    const libres = [avance, ...vecinas.flatMap((v) => [v - minima, v + minima])].filter(
+      (x) => x >= desde && x <= hasta && vecinas.every((v) => Math.abs(x - v) >= minima),
+    );
+    return libres.sort((a, b) => Math.abs(a - avance) - Math.abs(b - avance))[0] ?? avance;
+  }
+
   private vidaTropa({ tipo, nivel }: Pabellon): number {
     return this.catalogo.tropas[this.tropaDe(tipo)].vida * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoVida);
   }
@@ -394,6 +433,7 @@ export class Mision {
     this.pabellones.push({
       puesto: orden.puesto,
       tipo: orden.pabellon,
+      ancla: this.reuniones[orden.puesto]!,
       nivel: 1,
       gastado: costo,
       pasosParaSalir: null,
@@ -561,6 +601,7 @@ export class Mision {
       puesto,
       lugarEnFormacion,
       formado: false,
+      enMarcha: false,
       frenaA: null,
       vida,
       vidaMaxima: vida,
@@ -621,9 +662,10 @@ export class Mision {
   private asignarBloqueos(): void {
     for (const tropa of this.tropas) {
       if (tropa.frenaA !== null || !tropa.formado) continue;
-      const { radioBloqueo } = this.catalogo.tropas[tropa.tipo];
-      const lugar = this.lugarDe(tropa);
-      const calle = this.reunion(tropa.puesto).tramo;
+      const { tipo, enMarcha } = tropa;
+      const radioBloqueo = enMarcha ? this.contacto : this.catalogo.tropas[tipo].radioBloqueo;
+      const lugar = enMarcha ? tropa : this.lugarDe(tropa);
+      const calle = enMarcha ? this.recorrido.ubicarMasCercano(tropa).tramo : this.reunion(tropa.puesto).tramo;
       const enemigo = this.masAdelantado(
         (e) => e.frenadoPor === null && e.tramo === calle && distancia(lugar, e) <= radioBloqueo,
       );
@@ -644,7 +686,11 @@ export class Mision {
         continue;
       }
       if (!tropa.formado) {
-        tropa.formado = acercar(tropa, this.lugarDe(tropa), def.velocidad);
+        this.salirALaCalle(tropa, def.velocidad);
+        continue;
+      }
+      if (tropa.enMarcha) {
+        tropa.enMarcha = !this.caminar(tropa, this.lugarDe(tropa), def.velocidad);
         continue;
       }
       const elegir = () =>
@@ -654,6 +700,15 @@ export class Mision {
       );
       if (!apuntando) this.caminar(tropa, this.lugarDe(tropa), def.velocidad);
     }
+  }
+
+  private salirALaCalle(tropa: Tropa, velocidad: number): void {
+    const inicial = this.reuniones[tropa.puesto]!;
+    const movida = this.reunion(tropa.puesto) !== inicial;
+    const destino = movida ? puntoEnTramo(inicial.tramo, inicial.avance) : this.lugarDe(tropa);
+    if (!acercar(tropa, destino, velocidad)) return;
+    tropa.formado = true;
+    tropa.enMarcha = movida;
   }
 
   private actuarEnemigos(): void {
@@ -834,7 +889,7 @@ export class Mision {
   }
 
   private reunion(puesto: number): Ubicacion {
-    const reunion = this.reuniones[puesto];
+    const reunion = this.pabellones.find((p) => p.puesto === puesto)?.ancla ?? this.reuniones[puesto];
     if (!reunion) throw new Error(`No existe el puesto ${puesto}.`);
     return reunion;
   }
@@ -848,9 +903,12 @@ export class Mision {
     const { separacionInfantes } = this.catalogo.reglas;
     const { tramo, avance } = this.reunion(puesto);
     const enCuadro = lugarEnFormacion < INFANTES_EN_CUADRO;
-    const columna = enCuadro ? lugarEnFormacion % 2 : 2;
+    const ancho = separacionInfantes.x;
+    const centroDeFila = Math.max(ancho / 2, Math.min(tramo.largo - ancho / 2, avance));
+    const tercera = centroDeFila + ancho * 1.5 <= tramo.largo ? 2 : -1;
+    const columna = enCuadro ? lugarEnFormacion % 2 : tercera;
     const fila = enCuadro ? Math.floor(lugarEnFormacion / 2) : lugarEnFormacion - INFANTES_EN_CUADRO;
-    const centro = puntoEnTramo(tramo, avance + (columna - 0.5) * separacionInfantes.x);
+    const centro = puntoEnTramo(tramo, centroDeFila + (columna - 0.5) * ancho);
     const aLoAncho = (fila - 0.5) * separacionInfantes.y;
     return { x: centro.x - tramo.direccion.y * aLoAncho, y: centro.y + tramo.direccion.x * aLoAncho };
   }
