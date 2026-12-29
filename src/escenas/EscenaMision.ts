@@ -22,6 +22,7 @@ import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '.
 import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
 import { PanelConstruccion } from '../ui/panelConstruccion';
+import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
 import { Caminante } from './caminante';
 import { cargarDecorado, dibujarDecorado } from './decorado';
@@ -201,9 +202,7 @@ export class EscenaMision extends Phaser.Scene {
       alTocar: () => this.alternarPausa(),
     });
     this.botonSalir = crearBotonColonial(this, {
-      tipo: 'medio',
-      x: 98,
-      y: 674,
+      ...BOTON_SALIR,
       texto: textos.salir,
       profundidad,
       alTocar: () => this.scene.start('inicio'),
@@ -216,9 +215,7 @@ export class EscenaMision extends Phaser.Scene {
     this.botonVelocidad.mostrar(false);
     this.botonPausa.mostrar(false);
     this.botonEmpezar = crearBotonColonial(this, {
-      tipo: 'principal',
-      x: 1120,
-      y: 654,
+      ...BOTON_EMPEZAR,
       texto: textos.prestada.empezar,
       profundidad: PROFUNDIDAD.barra,
       alTocar: () => this.empezar(),

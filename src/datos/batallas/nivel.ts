@@ -6,6 +6,8 @@ export interface Decorado {
   readonly x: number;
   readonly base: number;
   readonly profundidad: number;
+  readonly espejado?: true;
+  readonly mecido?: true;
 }
 
 export interface Nivel extends DefMision {
