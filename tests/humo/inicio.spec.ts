@@ -41,7 +41,7 @@ test('la portada entra sola, con su letra, y abre Opciones', async ({ page }, in
   await tocar(page, 482, 394);
   await page.waitForTimeout(100);
   await page.screenshot({ path: `capturas/opciones-${info.project.name}.png` });
-  await tocar(page, 640, 506);
+  await tocar(page, 798, 506);
   await estado(page, 'inicio');
   await tocar(page, 560, 654);
   await estado(page, 'preparacion');

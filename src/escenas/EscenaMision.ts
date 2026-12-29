@@ -24,6 +24,7 @@ import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
 import { PanelConstruccion } from '../ui/panelConstruccion';
 import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
+import { Ambiente } from './ambiente';
 import { Caminante } from './caminante';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
@@ -67,6 +68,7 @@ export class EscenaMision extends Phaser.Scene {
   private soldados = new Map<number, Caminante>();
   private desvanecidos: { dibujo: Dibujo; resta: number }[] = [];
   private disparos: { desde: Punto; hasta: Punto; resta: number }[] = [];
+  private ambiente!: Ambiente;
   private sombras!: Phaser.GameObjects.Graphics;
   private marcas!: Phaser.GameObjects.Graphics;
   private puestos: Lote[] = [];
@@ -119,7 +121,7 @@ export class EscenaMision extends Phaser.Scene {
 
   create(): void {
     usarFiltroPixelArt(this);
-    dibujarDecorado(this, this.nivel);
+    this.ambiente = new Ambiente(this, this.nivel, dibujarDecorado(this, this.nivel));
     this.sombras = this.add.graphics().setDepth(PROFUNDIDAD.suelo);
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
     this.crearLotes();
@@ -140,6 +142,7 @@ export class EscenaMision extends Phaser.Scene {
         this.mision.avanzar().forEach((e) => this.atender(e));
       }
     }
+    this.ambiente.avanzar(this.pausada ? 0 : delta);
     this.sombras.clear();
     this.marcas.clear();
     this.dibujarSoldados(ahora);

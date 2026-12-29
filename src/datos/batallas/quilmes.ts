@@ -16,6 +16,7 @@ export const quilmes: Nivel = {
     { imagen: 'canon', x: 940, base: 228, profundidad: 228 },
     { imagen: 'canon', x: 938, base: 575, profundidad: 575 },
   ],
+  lluvia: true,
   ingreso: 'desembarco',
   llegada: 'salida',
   limiteFiltrados: 6,

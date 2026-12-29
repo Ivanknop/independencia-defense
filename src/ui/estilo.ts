@@ -61,6 +61,7 @@ export const PROFUNDIDAD = {
   suelo: 0.5,
   puestos: 0.8,
   marcas: 800,
+  lluvia: 850,
   depuracion: 900,
   barra: 1000,
   menu: 2000,

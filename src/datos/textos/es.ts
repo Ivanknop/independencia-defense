@@ -23,6 +23,7 @@ export const textos = {
     aviso: 'El sonido todavía no está disponible.',
     musica: (si: boolean) => `Música: ${si ? 'Sí' : 'No'}`,
     efectos: (si: boolean) => `Efectos: ${si ? 'Sí' : 'No'}`,
+    lluvia: (si: boolean) => `Lluvia: ${si ? 'Sí' : 'No'}`,
     cerrar: 'Cerrar',
   },
   alInicio: 'Al inicio',
