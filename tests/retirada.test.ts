@@ -7,7 +7,7 @@ import { Recorrido, puntoEnTramo } from '../src/sim/recorrido';
 import { distancia, type Recursos } from '../src/sim/tipos';
 
 const muchos: Recursos = { caudales: 0, madera: 9000, armas: 9000, vestuario: 0 };
-const PUESTO = 6;
+const PUESTO = 5;
 const fingir = { tipo: 'fingir-retirada', puesto: PUESTO } as const;
 const { alcancePersecucion, segundosRetiradaFingida } = catalogo.reglas;
 

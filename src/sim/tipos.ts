@@ -56,6 +56,8 @@ export interface DefArtilleria {
   readonly alcanceMinimo: number;
   readonly alcancePorNivel: readonly number[];
   readonly radioDano: number;
+  /** Cuánto puede apartarse de la horizontal, a izquierda o a derecha. */
+  readonly gradosDeTiro: number;
   readonly dano: number;
   readonly segundosRecargaPorNivel: readonly number[];
   readonly resistencia: number;

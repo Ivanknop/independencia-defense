@@ -35,6 +35,7 @@ describe('Suipacha', () => {
 
   it('puestos y lotes no se pisan, y cada puesto alcanza su punto de reunión', () => {
     const lugares = [...suipacha.puestos, ...suipacha.retaguardia];
+    expect(suipacha.reuniones).toHaveLength(suipacha.puestos.length);
     lugares.forEach((a, i) => {
       for (const b of lugares.slice(i + 1)) expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))).toBeGreaterThanOrEqual(96);
     });
@@ -86,11 +87,11 @@ describe('la artillería cambia la batalla', () => {
   }
 
   it('tropa con un cañón gana; solo tropa o solo cañones, casi nunca', () => {
-    const tropa = [conv(6), masMadera, mil(1), conv(1)];
-    const conCanon = [mil(6), madera, canon(7), armas, ...tropa, mil(0), conv(0), mejorar(6), mejorar(7)];
-    const sinCanon = [mil(6), madera, armas, ...tropa, mil(7), conv(7), mejorar(6), mil(0), conv(0), mejorar(7)];
-    const soloCanones = [canon(6), madera, armas, canon(7), masMadera, canon(1), canon(4), mejorar(6), mejorar(7)];
-    expect(victorias(conCanon)).toBeGreaterThanOrEqual(7);
+    const primeros = [mil(3), madera];
+    const conCanon = [...primeros, canon(2), armas, conv(3), masMadera, mil(5), conv(5), mil(1), conv(1), mejorar(3), mejorar(2)];
+    const sinCanon = [...primeros, armas, conv(3), masMadera, mil(5), conv(5), mil(1), conv(1), mejorar(3), mil(2), conv(2), mejorar(5)];
+    const soloCanones = [canon(4), madera, armas, canon(3), masMadera, canon(2), mejorar(4), mejorar(3)];
+    expect(victorias(conCanon)).toBeGreaterThanOrEqual(6);
     expect(victorias(sinCanon)).toBeLessThanOrEqual(2);
     expect(victorias(soloCanones)).toBe(0);
   }, 30_000);

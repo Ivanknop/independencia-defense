@@ -9,7 +9,10 @@ import type { Recursos } from '../src/sim/tipos';
 const { artilleria } = catalogo;
 const muchos: Recursos = { caudales: 0, madera: 9000, armas: 9000, vestuario: 0 };
 const EXACTO = { ...catalogo, reglas: { ...catalogo.reglas, variacionDano: 0 } };
-const SALIDA = 6;
+const SALIDA = 4;
+const PUESTO = 2;
+const OTRO = 3;
+const COBERTURA = 5;
 
 const crear = (cambios: Partial<DefMision> = {}, recursos = muchos, canonesGratis = 0) =>
   new Mision({ ...suipacha, limiteFiltrados: 1000, ...cambios }, EXACTO, { segundosHastaOleada: 0, recursos, canonesGratis }, 1810);
@@ -31,6 +34,12 @@ describe('elección del blanco', () => {
     const grupo = [enemigo(100, 1), enemigo(100 + radioDano, 2)];
     expect(elegirBlanco(origen, [solo, ...grupo], primerNivel)).toBe(grupo[1]);
     expect(elegirBlanco(origen, [enemigo(100, 5), solo], primerNivel)).toBe(solo);
+  });
+
+  it('tira de costado, a izquierda o a derecha, hasta 45 grados', () => {
+    const en = (x: number, y: number) => elegirBlanco(origen, [{ ...enemigo(x), y }], primerNivel);
+    for (const [x, y] of [[100, 99], [-100, 99], [-100, -99]] as const) expect(en(x, y)).toBeDefined();
+    for (const [x, y] of [[0, 150], [0, -150], [100, 101], [-100, -101]] as const) expect(en(x, y)).toBeUndefined();
   });
 
   it('no cuenta a los caídos', () => {
@@ -94,7 +103,7 @@ describe('el cañón en la batalla', () => {
   it('con un enemigo encima y sin tropa no tira; si la tropa lo cubre, sí', () => {
     const jugar = (conTropa: boolean) => {
       const { m, canon } = conCanon({ vecesVidaEnemigo: 50 });
-      if (conTropa) m.ordenar({ tipo: 'construir', puesto: 7, pabellon: 'milicianos' });
+      if (conTropa) m.ordenar({ tipo: 'construir', puesto: COBERTURA, pabellon: 'milicianos' });
       const tiros = { hostigado: 0, cubierto: 0 };
       while (m.estado === 'en-curso') {
         const cerca = m.enemigos.some((e) => Math.hypot(e.x - canon.x, e.y - canon.y) < 110);
@@ -115,7 +124,7 @@ describe('el cañón en la batalla', () => {
   it('no bloquea: con un cañón solo, los enemigos pasan', () => {
     const { m } = conCanon({ vecesVidaEnemigo: 50 });
     while (m.estado === 'en-curso') m.avanzar();
-    expect(m.filtrados).toBe(12);
+    expect(m.filtrados).toBe(16);
   });
 
   it('los enemigos cercanos lo dañan, roto no tira y se repara pagando', () => {
@@ -143,7 +152,7 @@ describe('el cañón en la batalla', () => {
 
   it('con tropa a tiro no le apuntan al cañón', () => {
     const { m, canon } = conCanon({ vecesVidaEnemigo: 50 });
-    m.ordenar({ tipo: 'construir', puesto: 7, pabellon: 'milicianos' });
+    m.ordenar({ tipo: 'construir', puesto: COBERTURA, pabellon: 'milicianos' });
     const { alcance, disparo } = catalogo.armas.fusil;
     const apuntaron = new Set<number>();
     while (m.estado === 'en-curso') {
@@ -166,42 +175,51 @@ describe('el cañón en la batalla', () => {
 describe('construir, mejorar y vender el cañón', () => {
   it('cuesta más armas que madera y ocupa el puesto', () => {
     const m = crear();
-    m.ordenar({ tipo: 'emplazar', puesto: 0 });
+    m.ordenar({ tipo: 'emplazar', puesto: PUESTO });
     const { madera, armas } = artilleria.costo;
     expect(armas!).toBeGreaterThan(madera!);
     expect(m.recursos).toMatchObject({ madera: 9000 - madera!, armas: 9000 - armas! });
     const ocupado = { ok: false, motivo: 'puesto-ocupado' };
-    expect(m.ordenar({ tipo: 'emplazar', puesto: 0 })).toEqual(ocupado);
-    expect(m.ordenar({ tipo: 'construir', puesto: 0, pabellon: 'milicianos' })).toEqual(ocupado);
-    m.ordenar({ tipo: 'construir', puesto: 1, pabellon: 'milicianos' });
-    expect(m.ordenar({ tipo: 'emplazar', puesto: 1 })).toEqual(ocupado);
+    expect(m.ordenar({ tipo: 'emplazar', puesto: PUESTO })).toEqual(ocupado);
+    expect(m.ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'milicianos' })).toEqual(ocupado);
+    m.ordenar({ tipo: 'construir', puesto: OTRO, pabellon: 'milicianos' });
+    expect(m.ordenar({ tipo: 'emplazar', puesto: OTRO })).toEqual(ocupado);
     expect(m.ordenar({ tipo: 'emplazar', puesto: 99 })).toEqual({ ok: false, motivo: 'puesto-inexistente' });
   });
 
+  it('va solo en los puestos con cañón, que también admiten un pabellón', () => {
+    const m = crear();
+    suipacha.puestos.forEach((_, puesto) => {
+      const conCanon = suipacha.puestosDeCanon!.includes(puesto);
+      expect(m.ordenar({ tipo: 'emplazar', puesto })).toEqual(conCanon ? { ok: true } : { ok: false, motivo: 'sin-emplazamiento' });
+    });
+    expect(crear().ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'milicianos' })).toEqual({ ok: true });
+  });
+
   it('sin recursos no se construye, y en los demás niveles no está', () => {
-    expect(crear({}, { ...muchos, armas: 79 }).ordenar({ tipo: 'emplazar', puesto: 0 })).toEqual({ ok: false, motivo: 'faltan-recursos' });
+    expect(crear({}, { ...muchos, armas: 79 }).ordenar({ tipo: 'emplazar', puesto: PUESTO })).toEqual({ ok: false, motivo: 'faltan-recursos' });
     const m = new Mision(galvez, catalogo, { ...galvez.ajustes, recursos: muchos }, 1);
-    expect(m.ordenar({ tipo: 'emplazar', puesto: 0 })).toEqual({ ok: false, motivo: 'no-disponible' });
+    expect(m.ordenar({ tipo: 'emplazar', puesto: PUESTO })).toEqual({ ok: false, motivo: 'no-disponible' });
   });
 
   it('llega a nivel 3, y al venderlo vuelve la mitad de la madera y el puesto queda libre', () => {
     const m = crear();
-    m.ordenar({ tipo: 'emplazar', puesto: 0 });
-    for (let i = 0; i < 2; i++) expect(m.ordenar({ tipo: 'mejorar', puesto: 0 })).toEqual({ ok: true });
-    expect(m.ordenar({ tipo: 'mejorar', puesto: 0 })).toEqual({ ok: false, motivo: 'nivel-maximo' });
+    m.ordenar({ tipo: 'emplazar', puesto: PUESTO });
+    for (let i = 0; i < 2; i++) expect(m.ordenar({ tipo: 'mejorar', puesto: PUESTO })).toEqual({ ok: true });
+    expect(m.ordenar({ tipo: 'mejorar', puesto: PUESTO })).toEqual({ ok: false, motivo: 'nivel-maximo' });
     const { madera, armas } = m.recursos;
-    m.ordenar({ tipo: 'vender', puesto: 0 });
+    m.ordenar({ tipo: 'vender', puesto: PUESTO });
     expect(m.recursos).toMatchObject({ madera: madera + (40 + 40 + 60) / 2, armas });
-    expect(m.ordenar({ tipo: 'construir', puesto: 0, pabellon: 'milicianos' })).toEqual({ ok: true });
+    expect(m.ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'milicianos' })).toEqual({ ok: true });
   });
 
   it('el gratis es uno solo, y venderlo no da nada', () => {
     const m = crear({}, muchos, 1);
-    m.ordenar({ tipo: 'emplazar', puesto: 0 });
+    m.ordenar({ tipo: 'emplazar', puesto: PUESTO });
     expect(m.recursos).toEqual(muchos);
-    m.ordenar({ tipo: 'vender', puesto: 0 });
+    m.ordenar({ tipo: 'vender', puesto: PUESTO });
     expect(m.recursos).toEqual(muchos);
-    m.ordenar({ tipo: 'emplazar', puesto: 0 });
+    m.ordenar({ tipo: 'emplazar', puesto: PUESTO });
     expect(m.recursos.armas).toBe(9000 - artilleria.costo.armas!);
   });
 });

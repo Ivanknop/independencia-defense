@@ -54,7 +54,7 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
   },
   canon: {
     titulo: 'El cañón',
-    texto: () => 'Hiere a todo un grupo, pero si se le acercan deja de tirar. Cubrilo con tropa.',
+    texto: () => 'Tira hacia los costados. Si se le acercan, deja de tirar: cubrilo con tropa.',
     boton: 'Entendido',
   },
   retirada: {

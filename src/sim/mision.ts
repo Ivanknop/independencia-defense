@@ -26,6 +26,8 @@ export interface Tanda {
   readonly cantidad: number;
   readonly segundosEntreUnidades: number;
   readonly evitaNodo?: string;
+  /** Sin dato, entra por el `ingreso` del nivel. Las tandas de un mismo ingreso van una tras otra; las de ingresos distintos, a la vez. */
+  readonly ingreso?: string;
 }
 
 export type Oleada = readonly Tanda[];
@@ -39,6 +41,8 @@ export interface TropaPrestada {
 export interface DefMision extends DefRecorrido {
   readonly ingreso: string;
   readonly llegada: string;
+  readonly otrosIngresos?: readonly string[];
+  readonly otrasSalidas?: readonly string[];
   readonly limiteFiltrados: number;
   readonly objetivo?: Objetivo;
   readonly puestos: readonly Punto[];
@@ -46,7 +50,8 @@ export interface DefMision extends DefRecorrido {
   readonly retaguardia: readonly Punto[];
   readonly pabellones: readonly TipoEntrenable[];
   readonly conversiones?: readonly TipoEntrenable[];
-  readonly artilleria?: boolean;
+  /** Índices de `puestos`. Sin dato, en el nivel no hay cañones. */
+  readonly puestosDeCanon?: readonly number[];
   readonly retiradaFingida?: boolean;
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
@@ -98,8 +103,14 @@ export interface Enemigo extends Unidad {
   enCamino: boolean;
 }
 
+export interface GrupoPorVenir {
+  readonly ingreso: string;
+  readonly cantidad: number;
+}
+
 interface Salida {
   readonly paso: number;
+  readonly ingreso: string;
   readonly unidad: string;
   readonly evitaNodo: string | undefined;
 }
@@ -165,6 +176,7 @@ export type MotivoRechazo =
   | 'puesto-inexistente'
   | 'puesto-ocupado'
   | 'puesto-vacio'
+  | 'sin-emplazamiento'
   | 'nivel-maximo'
   | 'fuera-de-alcance'
   | 'lote-inexistente'
@@ -222,6 +234,7 @@ export class Mision {
   retiradaUsada = false;
 
   private readonly recorrido: Recorrido;
+  private readonly metas: ReadonlySet<string>;
   private readonly reuniones: Ubicacion[];
   private readonly azar: Azar;
   private salidas: Salida[] = [];
@@ -240,6 +253,8 @@ export class Mision {
     this.recursos = { ...ajustes.recursos };
     this.canonesGratis = ajustes.canonesGratis ?? 0;
     this.recorrido = new Recorrido(definicion);
+    this.metas = new Set([definicion.llegada, ...(definicion.otrasSalidas ?? [])]);
+    this.revisarCaminos();
     this.reuniones = this.separarReuniones();
     this.azar = crearAzar(semilla);
   }
@@ -247,6 +262,18 @@ export class Mision {
   get segundosHastaOleada(): number {
     if (this.oleada === this.oleadasLanzadas) return 0;
     return ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
+  }
+
+  /** Cuántos entran por cada ingreso en la próxima oleada, hasta que sale el primero. */
+  get gruposPorVenir(): GrupoPorVenir[] {
+    const enCuenta = this.estado === 'en-curso' && this.oleada < this.oleadasLanzadas;
+    if (this.estado !== 'entre-oleadas' && !enCuenta) return [];
+    const tandas = this.definicion.oleadas[enCuenta ? this.oleadasLanzadas - 1 : this.oleadasLanzadas] ?? [];
+    const cantidades = new Map<string, number>();
+    for (const { ingreso = this.definicion.ingreso, cantidad } of tandas) {
+      cantidades.set(ingreso, (cantidades.get(ingreso) ?? 0) + cantidad);
+    }
+    return [...cantidades].map(([ingreso, cantidad]) => ({ ingreso, cantidad }));
   }
 
   get gruposPorColocar(): number {
@@ -313,7 +340,7 @@ export class Mision {
   private lanzarOleada(): void {
     const tandas = this.definicion.oleadas[this.oleadasLanzadas] ?? [];
     this.oleadasLanzadas++;
-    this.salidas = programar(tandas, this.ajustes.segundosHastaOleada, this.paso);
+    this.salidas = programar(tandas, this.definicion.ingreso, this.ajustes.segundosHastaOleada, this.paso);
     this.estado = 'en-curso';
   }
 
@@ -543,9 +570,11 @@ export class Mision {
   }
 
   private emplazar(puesto: number): Respuesta {
-    if (!this.definicion.artilleria) return { ok: false, motivo: 'no-disponible' };
+    const { puestosDeCanon = [] } = this.definicion;
+    if (puestosDeCanon.length === 0) return { ok: false, motivo: 'no-disponible' };
     const lugar = this.definicion.puestos[puesto];
     if (!lugar) return { ok: false, motivo: 'puesto-inexistente' };
+    if (!puestosDeCanon.includes(puesto)) return { ok: false, motivo: 'sin-emplazamiento' };
     if (this.hayEdificioEn(puesto)) return { ok: false, motivo: 'puesto-ocupado' };
     const costo = this.costoCanon();
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
@@ -649,10 +678,10 @@ export class Mision {
 
   private sacarEnemigos(): void {
     while (this.salidas[0] && this.salidas[0].paso <= this.paso) {
-      const { unidad, evitaNodo } = this.salidas.shift()!;
+      const { unidad, ingreso, evitaNodo } = this.salidas.shift()!;
       this.oleada = this.oleadasLanzadas;
-      const tramo = this.recorrido.sortearTramo(this.definicion.ingreso, this.azar, evitaNodo);
-      if (!tramo) throw new Error(`Desde ${this.definicion.ingreso} no sale ningún tramo.`);
+      const tramo = this.recorrido.sortearTramo(ingreso, this.azar, evitaNodo);
+      if (!tramo) throw new Error(`Desde ${ingreso} no sale ningún tramo.`);
       const desplazamiento = this.sortearDesvio();
       const x = tramo.inicio.x + desplazamiento.x;
       const y = tramo.inicio.y + desplazamiento.y;
@@ -700,7 +729,7 @@ export class Mision {
       e.avanceEnTramo += pasos;
       e.distanciaRecorrida += pasos;
 
-      while (e.avanceEnTramo >= e.tramo.largo && e.tramo.hasta !== this.definicion.llegada) {
+      while (e.avanceEnTramo >= e.tramo.largo && !this.metas.has(e.tramo.hasta)) {
         const siguiente = this.recorrido.sortearTramo(e.tramo.hasta, this.azar, e.evitaNodo);
         if (!siguiente) throw new Error(`Desde ${e.tramo.hasta} no sale ningún tramo.`);
         e.avanceEnTramo -= e.tramo.largo;
@@ -943,11 +972,11 @@ export class Mision {
   }
 
   private actuarArtilleria(): void {
-    const { alcanceMinimo, radioDano, dano, segundosRecargaPorNivel } = this.catalogo.artilleria;
+    const { alcanceMinimo, radioDano, gradosDeTiro, dano, segundosRecargaPorNivel } = this.catalogo.artilleria;
     for (const canon of this.canones) {
       canon.pasosParaTirar = Math.max(0, canon.pasosParaTirar - 1);
       if (canon.vida <= 0 || canon.pasosParaTirar > 0 || this.hostigado(canon)) continue;
-      const blanco = elegirBlanco(canon, this.enemigos, { alcance: this.alcanceCanon(canon), alcanceMinimo, radioDano });
+      const blanco = elegirBlanco(canon, this.enemigos, { alcance: this.alcanceCanon(canon), alcanceMinimo, radioDano, gradosDeTiro });
       if (!blanco) continue;
       canon.pasosParaTirar = enPasos(segundosRecargaPorNivel[canon.nivel - 1] ?? 0);
       for (const e of alcanzados(blanco, this.enemigos, radioDano)) this.danar(e, dano);
@@ -1117,6 +1146,19 @@ export class Mision {
     return { x: Math.cos(angulo) * radio, y: Math.min(desvioMaximoAbajo, Math.sin(angulo) * radio) };
   }
 
+  private revisarCaminos(): void {
+    const { ingreso, otrosIngresos = [], oleadas } = this.definicion;
+    const ingresos = [ingreso, ...otrosIngresos];
+    for (const { ingreso: pedido = ingreso } of oleadas.flat()) {
+      if (!ingresos.includes(pedido)) throw new Error(`Una oleada entra por ${pedido}, que no es un ingreso.`);
+    }
+    for (const nodo of ingresos.flatMap((i) => [...this.recorrido.alcanzables(i, this.metas)])) {
+      if (![...this.recorrido.alcanzables(nodo, this.metas)].some((n) => this.metas.has(n))) {
+        throw new Error(`Desde ${nodo} no se llega a ninguna salida.`);
+      }
+    }
+  }
+
   private separarReuniones(): Ubicacion[] {
     const { separacionFormaciones: minima } = this.catalogo.reglas;
     const reuniones = this.definicion.reuniones.map((p) => this.recorrido.ubicarMasCercano(p));
@@ -1179,12 +1221,15 @@ function acercar(u: Unidad, destino: Punto, velocidad: number): boolean {
   return parte === 1;
 }
 
-function programar(tandas: Oleada, espera: number, desdePaso: number): Salida[] {
-  let segundo = espera;
-  return tandas.flatMap(({ unidad, cantidad, segundosEntreUnidades, evitaNodo }, t) =>
-    Array.from({ length: cantidad }, (_, n) => {
-      if (t > 0 || n > 0) segundo += segundosEntreUnidades;
-      return { paso: desdePaso + enPasos(segundo), unidad, evitaNodo };
+function programar(tandas: Oleada, ingresoComun: string, espera: number, desdePaso: number): Salida[] {
+  const ultima = new Map<string, number>();
+  const salidas = tandas.flatMap(({ unidad, cantidad, segundosEntreUnidades, evitaNodo, ingreso = ingresoComun }) =>
+    Array.from({ length: cantidad }, () => {
+      const anterior = ultima.get(ingreso);
+      const segundo = anterior === undefined ? espera : anterior + segundosEntreUnidades;
+      ultima.set(ingreso, segundo);
+      return { paso: desdePaso + enPasos(segundo), unidad, ingreso, evitaNodo };
     }),
   );
+  return salidas.sort((a, b) => a.paso - b.paso);
 }

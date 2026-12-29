@@ -70,9 +70,8 @@ export class EfectosCombate {
     }
   }
 
-  tirarCanon({ desde, hasta }: Canonazo): void {
-    const { desdeElPuesto, vuelo, boca, estallido, nubes } = EFECTOS.canonazo;
-    const canon = { x: desde.x + desdeElPuesto.x, y: desde.y + desdeElPuesto.y };
+  tirarCanon({ hasta }: Canonazo, canon: Punto): void {
+    const { vuelo, boca, estallido, nubes } = EFECTOS.canonazo;
     const largo = Math.max(1, Phaser.Math.Distance.BetweenPoints(canon, hasta));
     const rumbo = { x: (hasta.x - canon.x) / largo, y: (hasta.y - canon.y) / largo };
     this.brillos.push({ en: canon, ms: EFECTOS.fogonazo.ms, radio: boca, vida: 0 });

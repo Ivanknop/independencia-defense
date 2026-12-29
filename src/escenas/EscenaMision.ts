@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { oleadasCortas, PIES_BAJO_CAMINO } from '../datos/ajustes';
 import type { Nivel } from '../datos/batallas/nivel';
 import { catalogo } from '../datos/catalogo';
-import { BASE_EDIFICIO, RECORTE_CANON } from '../datos/edificios';
+import { BASE_EDIFICIO } from '../datos/edificios';
 import { EFECTOS } from '../datos/efectos';
 import { nivelesEnObra } from '../datos/batallas/niveles';
 import { textos } from '../datos/textos/es';
@@ -18,6 +18,7 @@ import {
   type Tropa,
 } from '../sim/mision';
 import type { Punto, Recurso, Recursos, TipoProduccion } from '../sim/tipos';
+import { AvisoIngresos } from '../ui/avisoIngresos';
 import { BarraRecursos, cargarBarraRecursos, claveIcono } from '../ui/barraRecursos';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '../ui/estilo';
@@ -39,6 +40,7 @@ import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
 import { EfectosCombate } from './efectosCombate';
 import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
+import { claveArtilleria } from './emplazamiento';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
 import { QuemaDelPuente } from './quemaDelPuente';
@@ -108,6 +110,7 @@ export class EscenaMision extends Phaser.Scene {
   private botonSalir!: BotonColonial;
   private botonEmpezar: BotonColonial | null = null;
   private cartas!: CartasTutorial;
+  private avisoIngresos!: AvisoIngresos;
   private recuadroAbierto = false;
   private yaChocaron = false;
   private yaPasoUno = false;
@@ -169,6 +172,7 @@ export class EscenaMision extends Phaser.Scene {
     this.efectos = new EfectosCombate(this, this.marcas);
     this.crearLotes();
     this.crearInterfaz();
+    this.avisoIngresos = new AvisoIngresos(this, this.nivel);
     this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
       this.curvas.trazar(this.nivel.ingreso),
     );
@@ -233,6 +237,14 @@ export class EscenaMision extends Phaser.Scene {
     this.desvanecer(this.pausada ? 0 : delta);
     this.efectos.avanzar(this.pausada ? 0 : delta);
     this.actualizarTextos(delta);
+    this.avisarIngresos();
+  }
+
+  private avisarIngresos(): void {
+    const tapado = this.cartas.aLaVista || this.recuadroAbierto;
+    const grupos = tapado ? [] : this.mision.gruposPorVenir;
+    this.avisoIngresos.mostrar(grupos, this.reloj / 1000);
+    this.game.canvas.dataset.vienen = grupos.map((g) => `${g.ingreso}:${g.cantidad}`).join(',');
   }
 
   private avanzarCartas(delta: number): void {
@@ -277,7 +289,7 @@ export class EscenaMision extends Phaser.Scene {
       return;
     }
     if (evento.tipo === 'canonazo') {
-      this.efectos.tirarCanon(evento);
+      this.efectos.tirarCanon(evento, this.puestos[evento.puesto]!.disparar(evento.hasta));
       this.game.canvas.dataset.canonazos = String(++this.canonazos);
       return;
     }
@@ -297,7 +309,7 @@ export class EscenaMision extends Phaser.Scene {
 
   private crearLotes(): void {
     this.puestos = this.nivel.puestos.map(
-      (centro, i) => new Lote(this, centro, 'lote-tropa', () => this.tocarPuesto(i)),
+      (centro, i) => new Lote(this, centro, 'lote-tropa', () => this.tocarPuesto(i), this.nivel.puestosDeCanon?.includes(i)),
     );
     this.retaguardia = this.nivel.retaguardia.map(
       (centro, i) => new Lote(this, centro, 'lote-produccion', () => this.tocarRetaguardia(i)),
@@ -461,7 +473,7 @@ export class EscenaMision extends Phaser.Scene {
       this.abrirMenuCanon(lote, canon);
       return;
     }
-    this.abrirMenu(lote, () => (this.nivel.artilleria ? textos.elegirPuesto : textos.elegirTropa), [
+    this.abrirMenu(lote, () => (this.nivel.puestosDeCanon?.includes(puesto) ? textos.elegirPuesto : textos.elegirTropa), [
       ...this.nivel.pabellones.map((tipo) => {
         const { costo } = catalogo.pabellones[tipo];
         const tropa = this.mision.tropaDe(tipo);
@@ -479,11 +491,19 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private accionEmplazar(lote: Lote, puesto: number): Accion {
-    if (!this.nivel.artilleria) {
+    if (!this.nivel.puestosDeCanon) {
       return {
         dibujar: (c) => [this.dibujarCanon(c).setAlpha(0.6)],
         etiqueta: () => textos.proximamente,
         mensajeAlTocar: () => textos.artilleriaPronto,
+        disponible: () => false,
+      };
+    }
+    if (!this.nivel.puestosDeCanon.includes(puesto)) {
+      return {
+        dibujar: (c) => [this.dibujarCanon(c).setAlpha(0.6)],
+        etiqueta: () => textos.artilleria,
+        mensajeAlTocar: () => textos.rechazos['sin-emplazamiento'],
         disponible: () => false,
       };
     }
@@ -512,14 +532,29 @@ export class EscenaMision extends Phaser.Scene {
         : this.accionMejorar(canon, { tipo: 'mejorar', puesto }, () => lote.mostrarNivel('artilleria', canon.nivel)),
       this.accionVender(canon, { tipo: 'vender', puesto }, () => lote.vaciar()),
     ]);
-    const { alcanceMinimo } = catalogo.artilleria;
+    this.acompanarMenu(this.dibujarZonasDeTiro(canon));
+  }
+
+  private dibujarZonasDeTiro(canon: Canon): Phaser.GameObjects.Graphics {
+    const { alcanceMinimo, gradosDeTiro } = catalogo.artilleria;
     const alcance = this.mision.alcanceCanon(canon);
-    const circulos = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
-    for (const radio of [alcance, alcanceMinimo]) {
-      circulos.lineStyle(9, COLOR.tinta, 0.5).strokeCircle(canon.x, canon.y, radio);
-      circulos.lineStyle(5, COLOR.papel).strokeCircle(canon.x, canon.y, radio);
+    const abertura = Phaser.Math.DegToRad(gradosDeTiro);
+    const zonas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
+    for (const rumbo of [0, Math.PI]) {
+      const trazar = () =>
+        zonas
+          .beginPath()
+          .arc(canon.x, canon.y, alcance, rumbo - abertura, rumbo + abertura)
+          .arc(canon.x, canon.y, alcanceMinimo, rumbo + abertura, rumbo - abertura, true)
+          .closePath();
+      zonas.fillStyle(COLOR.papel, 0.22);
+      trazar().fillPath();
+      zonas.lineStyle(9, COLOR.tinta, 0.5);
+      trazar().strokePath();
+      zonas.lineStyle(5, COLOR.papel);
+      trazar().strokePath();
     }
-    this.acompanarMenu(circulos);
+    return zonas;
   }
 
   private acompanarMenu(pieza: Phaser.GameObjects.GameObject): void {
@@ -758,11 +793,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private dibujarCanon({ x, y }: Punto): Phaser.GameObjects.Image {
-    const clave = claveEdificio('artilleria');
-    const { x: desdeX, y: desdeY, ancho, alto } = RECORTE_CANON;
-    const textura = this.textures.get(clave);
-    if (!textura.has('canon')) textura.add('canon', 0, desdeX, desdeY, ancho, alto);
-    return this.add.image(x, y, clave, 'canon');
+    return this.add.image(x, y - 10, claveArtilleria('canon'));
   }
 
   private dibujarRinde({ x, y }: Punto, recurso: Recurso, cantidad: number) {

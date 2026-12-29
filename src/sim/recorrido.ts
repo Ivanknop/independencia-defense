@@ -60,6 +60,16 @@ export class Recorrido {
     return opciones[opciones.length - 1] ?? null;
   }
 
+  /** `desde` y todos los nodos a los que se llega caminando hacia adelante, sin pasar de una meta. */
+  alcanzables(desde: string, metas: ReadonlySet<string>): ReadonlySet<string> {
+    const vistos = new Set([desde]);
+    for (const nodo of vistos) {
+      if (metas.has(nodo)) continue;
+      for (const { hasta } of this.salidas.get(nodo) ?? []) vistos.add(hasta);
+    }
+    return vistos;
+  }
+
   unicaSalida(nodo: string): Tramo | null {
     const opciones = this.salidas.get(nodo) ?? [];
     return opciones.length === 1 ? opciones[0]! : null;

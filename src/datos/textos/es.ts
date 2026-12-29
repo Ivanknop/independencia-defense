@@ -143,6 +143,7 @@ export const textos = {
     'puesto-inexistente': 'Ese puesto no existe.',
     'puesto-ocupado': 'Ese puesto ya está ocupado.',
     'puesto-vacio': 'Ese puesto está vacío.',
+    'sin-emplazamiento': 'Solo en los puestos con cañón.',
     'nivel-maximo': 'Ya está en el nivel máximo.',
     'fuera-de-alcance': 'Queda fuera de su alcance.',
     'lote-inexistente': 'Ese lote no existe.',

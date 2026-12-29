@@ -3,10 +3,9 @@ import type { TipoEntrenable, TipoProduccion } from '../sim/tipos';
 export type TipoPabellon = TipoEntrenable | 'artilleria';
 export type TipoEdificio = TipoPabellon | TipoProduccion;
 
-export const imagenesEdificios: Record<TipoEdificio, string> = {
+export const imagenesEdificios: Record<Exclude<TipoEdificio, 'artilleria'>, string> = {
   milicianos: 'assets/mapas/incursion/pabellon-milicianos.png',
   patricios: 'assets/mapas/incursion/pabellon-infanteria.png',
-  artilleria: 'assets/mapas/incursion/pabellon-artilleria.png',
   estancia: 'assets/mapas/incursion/estancia.png',
   aserradero: 'assets/mapas/incursion/aserradero.png',
   armeria: 'assets/mapas/incursion/armeria.png',
@@ -30,4 +29,16 @@ export const techosPabellones: Record<TipoPabellon, { bordeIzquierdo: number; ba
   artilleria: { bordeIzquierdo: 6, bajada: 0 },
 };
 
-export const RECORTE_CANON = { x: 17, y: 34, ancho: 46, alto: 48 } as const;
+/** Mirando a la derecha. `lado` y `pies`, en píxeles de la imagen; lo demás, en el lienzo y desde los pies del cañón. */
+export const EMPLAZAMIENTO = {
+  lado: { ancho: 96, alto: 64 },
+  pies: 61,
+  dibujo: { ancho: 78, alto: 44 },
+  base: 30,
+  boca: { x: 38, y: -39 },
+  artilleros: [
+    { pose: 'artillero', x: 14, y: -14 },
+    { pose: 'artillero-mecha', x: -40, y: 6 },
+  ],
+  msDisparo: 170,
+} as const;
