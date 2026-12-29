@@ -1,5 +1,6 @@
 import { ajustes } from '../ajustes';
 import { placas } from '../textos/placas';
+import { cartasDeIncursion } from './incursion-cartas';
 import { decorado } from './incursion-decorado';
 import type { Nivel } from './nivel';
 
@@ -86,6 +87,7 @@ export const incursion: Nivel = {
   conversiones: ['patricios'],
   produccion: ['aserradero', 'armeria'],
   filtradosDanan: true,
+  vecesVidaEnemigo: 1.5,
   oleadas: [
     [{ unidad: 'linea_britanica', cantidad: 10, segundosEntreUnidades: 1.8 }],
     [{ unidad: 'linea_britanica', cantidad: 18, segundosEntreUnidades: 1.4 }],
@@ -95,6 +97,7 @@ export const incursion: Nivel = {
   ],
   recursos: ['madera', 'armas'],
   ajustes,
+  cartas: cartasDeIncursion,
   placaPrevia: placas.defensa,
 };
 

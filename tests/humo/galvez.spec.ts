@@ -60,7 +60,7 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
       })
       .toBe(valor);
   await esperar('inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperar('entre-oleadas');
   const carta = async (id: string) => {
     await expect

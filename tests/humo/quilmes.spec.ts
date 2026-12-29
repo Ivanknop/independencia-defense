@@ -45,7 +45,7 @@ test('en Quilmes se colocan tres grupos, se mueve uno y se empieza', async ({ pa
   await page.clock.install();
   await page.goto('/?semilla=1810');
   await esperarEstado(page, 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperarEstado(page, 'preparacion');
   const cartas = [
     { id: 'desembarco', x: 1076, y: 394 },
@@ -130,11 +130,11 @@ test('la lluvia se apaga desde Opciones', async ({ page }, info) => {
   await page.clock.install();
   await page.goto('/');
   await esperarEstado(page, 'inicio');
-  await tocar(page, 860, 654);
-  await tocar(page, 482, 506);
+  await tocar(page, 960, 654);
+  await tocar(page, 482, 450);
   await page.screenshot({ path: `capturas/opciones-lluvia-${info.project.name}.png` });
-  await tocar(page, 798, 506);
-  await tocar(page, 560, 654);
+  await tocar(page, 640, 562);
+  await tocar(page, 514, 654);
   await esperarEstado(page, 'preparacion');
   await esperarCarta(page, 'desembarco');
   await tocar(page, 1180, 44);
@@ -146,7 +146,7 @@ test('en la tercera carta se puede tocar un puesto iluminado', { tag: ['@fundame
   await page.clock.install();
   await page.goto('/?semilla=1806');
   await esperarEstado(page, 'inicio');
-  await tocar(page, 560, 654);
+  await tocar(page, 514, 654);
   await esperarCarta(page, 'desembarco');
   await tocar(page, 1076, 394);
   await esperarCarta(page, 'camino');

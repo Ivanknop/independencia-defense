@@ -510,6 +510,7 @@ describe('balance de la incursión', () => {
         let orden: Orden = { tipo: 'construir', puesto, pabellon: 'milicianos' };
         if (edificio) orden = { tipo: 'producir', lote: m.productores.length, edificio };
         else if (pedido.startsWith('*')) orden = { tipo: 'convertir', puesto };
+        else if (pedido.startsWith('+')) orden = { tipo: 'mejorar', puesto };
         if (!m.ordenar(orden).ok) break;
         pendientes.shift();
       }
@@ -529,6 +530,15 @@ describe('balance de la incursión', () => {
 
   it('con aserradero, armería y patricios se gana', () => {
     expect(victorias('A R 9I 10I *9 *10 1I *1 2I *2')).toBe(5);
+  });
+
+  it('un solo cuartel en el portón, mejorado al máximo, no alcanza', () => {
+    expect(victorias('9I *9 +9 +9')).toBe(0);
+    expect(victorias('A R 9I *9 +9 +9')).toBe(0);
+  });
+
+  it('lo que enseñan las cartas alcanza para ganar', () => {
+    expect(victorias('9I *9 A R 10I *10 +9 1I *1 2I *2')).toBe(5);
   });
 
   it('con las mismas producciones y sin convertir se pierde casi siempre', () => {

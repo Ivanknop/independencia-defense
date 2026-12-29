@@ -33,6 +33,8 @@ export const COLOR = {
   papel: 0xf0e2c0,
   camino: 0xb89f6d,
   apagado: 0x8d7f66,
+  episodioLiberado: 0xfffdf6,
+  episodioBloqueado: 0x9d9a94,
   velo: 0x1c1208,
   aro: 0xb3271f,
   aroFondo: 0xfbeecb,

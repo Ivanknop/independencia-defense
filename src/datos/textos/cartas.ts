@@ -42,4 +42,15 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
     boton: 'Entendido',
   },
   sinArmas: { titulo: 'Faltan armas', texto: () => 'Sin armas no hay reemplazos.', boton: 'Entendido' },
+  porton: { titulo: 'Cubrí el portón', texto: () => 'Todas las calles llegan ahí. Construí un rancho.' },
+  conversion: {
+    titulo: 'De rancho a cuartel',
+    texto: () => 'Convertilo: los Patricios tiran de lejos y resisten más.',
+  },
+  calles: {
+    titulo: 'Un cuartel no alcanza',
+    texto: () => 'Producí madera y armas, y cubrí más calles.',
+    boton: 'Entendido',
+  },
+  mejora: { titulo: 'Subilo de nivel', texto: () => 'Mejoralo: suma un soldado, más vida y más fuerza.' },
 };

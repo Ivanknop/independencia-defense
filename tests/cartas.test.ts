@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { galvez } from '../src/datos/batallas/galvez';
+import { incursion } from '../src/datos/batallas/incursion';
 import type { IdCarta, Nivel } from '../src/datos/batallas/nivel';
 import { quilmes } from '../src/datos/batallas/quilmes';
 import { catalogo } from '../src/datos/catalogo';
@@ -114,6 +115,39 @@ describe('cartas del tutorial', () => {
     }
   });
 
+  it('la plaza enseña a construir, convertir, producir y, desde la oleada 2, mejorar', () => {
+    const { mision, cartas, hasta, ordenar } = jugar({ ...incursion, limiteFiltrados: 1000, filtradosDanan: false });
+    const superarOleada = () => {
+      ordenar({ tipo: 'seguir' });
+      while (mision.estado === 'en-curso') mision.avanzar();
+    };
+    hasta('porton');
+    ordenar({ tipo: 'construir', puesto: 8, pabellon: 'milicianos' });
+    hasta('conversion');
+    ordenar({ tipo: 'convertir', puesto: 8 });
+    superarOleada();
+    hasta('calles');
+    cartas.seguir();
+    superarOleada();
+    hasta('mejora');
+    ordenar({ tipo: 'mejorar', puesto: 8 });
+    expect(cartas.carta!.cumplida!(mision)).toBe(true);
+  });
+
+  it('la carta de mejorar espera a que alcance la madera', () => {
+    const mejora = incursion.cartas!.find((c) => c.id === 'mejora')!;
+    const mision = new Mision({ ...incursion, limiteFiltrados: 1000 }, catalogo, incursion.ajustes, 1806);
+    mision.ordenar({ tipo: 'construir', puesto: 8, pabellon: 'milicianos' });
+    for (let oleada = 0; oleada < 2; oleada++) {
+      mision.ordenar({ tipo: 'seguir' });
+      while (mision.estado === 'en-curso') mision.avanzar();
+    }
+    mision.recursos.madera = 59;
+    expect(mejora.desde(mision)).toBe(false);
+    mision.recursos.madera = 60;
+    expect(mejora.desde(mision)).toBe(true);
+  });
+
   it('saltear las apaga todas y se recuerda al volver a jugar', () => {
     const { cartas, progreso, correr, hasta } = jugar(quilmes);
     hasta('desembarco');
@@ -126,7 +160,7 @@ describe('cartas del tutorial', () => {
   });
 
   it('ninguna carta tapa lo que ilumina ni sus flechas, y entra en la pantalla', () => {
-    for (const { cartas = [] } of [quilmes, galvez]) {
+    for (const { cartas = [] } of [quilmes, galvez, incursion]) {
       for (const { id, x, y, zonas, flechas = [] } of cartas) {
         expect([x, y, x + CARTA.ancho <= 1280, y + CARTA.alto <= 720]).toEqual([x, y, true, true]);
         const puntas = flechas.map((f) => ({ x: f.x - 55, y: f.y - 55, ancho: 110, alto: 110 }));

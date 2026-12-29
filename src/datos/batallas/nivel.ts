@@ -38,7 +38,11 @@ export type IdCarta =
   | 'produccion'
   | 'entrega'
   | 'vado'
-  | 'sinArmas';
+  | 'sinArmas'
+  | 'porton'
+  | 'conversion'
+  | 'calles'
+  | 'mejora';
 
 export interface Carta extends Punto {
   readonly id: IdCarta;

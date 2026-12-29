@@ -101,6 +101,7 @@ export class EscenaMision extends Phaser.Scene {
   private botonSalir!: BotonColonial;
   private botonEmpezar: BotonColonial | null = null;
   private cartas!: CartasTutorial;
+  private placaAbierta = false;
   private yaChocaron = false;
   private yaPasoUno = false;
   private quema: QuemaDelPuente | null = null;
@@ -117,6 +118,7 @@ export class EscenaMision extends Phaser.Scene {
     this.grupoElegido = null;
     this.botonEmpezar = null;
     this.quema = null;
+    this.placaAbierta = false;
     this.cadencia = new Cadencia();
     this.reloj = 0;
     this.yaChocaron = false;
@@ -173,9 +175,11 @@ export class EscenaMision extends Phaser.Scene {
     const { titulo, detalle, texto } = placaPrevia;
     const { dataset } = this.game.canvas;
     dataset.placa = PLACA_PREVIA;
+    this.placaAbierta = true;
     const seguir = () => {
       progreso.marcarPaso(id, PLACA_PREVIA);
       delete dataset.placa;
+      this.placaAbierta = false;
       cerrar();
     };
     const cerrar = abrirRecuadro(this, {
@@ -188,7 +192,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   override update(_: number, deltaReal: number): void {
-    if (!this.pausada) this.avanzarCartas(deltaReal);
+    if (!this.pausada && !this.placaAbierta) this.avanzarCartas(deltaReal);
     this.acomodarBotones();
     const { detiene } = this.cartas;
     this.tweens.paused = detiene;
@@ -841,6 +845,7 @@ export class EscenaMision extends Phaser.Scene {
 
   private terminar(): void {
     this.cerrarMenu();
+    if (this.mision.estado === 'victoria') progreso.marcarGanado(this.nivel.id);
     const { quema } = this.nivel;
     if (this.mision.estado !== 'victoria' || !quema) {
       this.mostrarResultado();
