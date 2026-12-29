@@ -8,7 +8,6 @@ import { textos } from '../datos/textos/es';
 import {
   alcanza,
   Mision,
-  PASOS_POR_SEGUNDO,
   type Enemigo,
   type EventoMision,
   type Orden,
@@ -23,9 +22,12 @@ import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '.
 import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
 import { PanelConstruccion } from '../ui/panelConstruccion';
+import { cargarCartas, CartasTutorial } from '../ui/carta';
 import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
+import { progreso } from '../registro/progreso';
 import { Ambiente } from './ambiente';
+import { Cadencia } from './cadencia';
 import { Caminante } from './caminante';
 import { Curvas } from './curvas';
 import { cargarDecorado, dibujarDecorado } from './decorado';
@@ -36,7 +38,6 @@ import { opciones } from './opciones';
 import { QuemaDelPuente } from './quemaDelPuente';
 import { dibujarMartillo } from './senales';
 import { cargarSprites, usarFiltroPixelArt, vistaHacia } from './sprites';
-import { Tutorial } from './tutorial';
 
 type Dibujo = Caminante['dibujo'];
 
@@ -51,8 +52,6 @@ interface Accion {
   readonly alCumplir?: () => void;
 }
 
-const MS_POR_PASO = 1000 / PASOS_POR_SEGUNDO;
-const DELTA_MAXIMO = 250;
 const DURACION_DESVANECIDO = 600;
 const DURACION_DISPARO = 120;
 const DURACION_FUNDIDO_PUERTA = 300;
@@ -68,7 +67,8 @@ export class EscenaMision extends Phaser.Scene {
   private nivel!: Nivel;
   private mision!: Mision;
   private grupoElegido: number | null = null;
-  private acumulado = 0;
+  private cadencia!: Cadencia;
+  private reloj = 0;
   private velocidad = 1;
   private pausada = false;
   private soldados = new Map<number, Caminante>();
@@ -93,7 +93,9 @@ export class EscenaMision extends Phaser.Scene {
   private botonPausa!: BotonColonial;
   private botonSalir!: BotonColonial;
   private botonEmpezar: BotonColonial | null = null;
-  private tutorial!: Tutorial;
+  private cartas!: CartasTutorial;
+  private yaChocaron = false;
+  private yaPasoUno = false;
   private quema: QuemaDelPuente | null = null;
 
   constructor() {
@@ -108,7 +110,10 @@ export class EscenaMision extends Phaser.Scene {
     this.grupoElegido = null;
     this.botonEmpezar = null;
     this.quema = null;
-    this.acumulado = 0;
+    this.cadencia = new Cadencia();
+    this.reloj = 0;
+    this.yaChocaron = false;
+    this.yaPasoUno = false;
     this.velocidad = 1;
     this.pausada = false;
     this.soldados = new Map();
@@ -128,6 +133,7 @@ export class EscenaMision extends Phaser.Scene {
     cargarBotonesColoniales(this);
     cargarBarraRecursos(this);
     cargarMensaje(this);
+    cargarCartas(this);
     cargarLotes(this);
   }
 
@@ -138,7 +144,9 @@ export class EscenaMision extends Phaser.Scene {
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
     this.crearLotes();
     this.crearInterfaz();
-    this.tutorial = new Tutorial(this, this.nivel, this.mision);
+    this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
+      this.curvas.trazar(this.nivel.ingreso),
+    );
     if (this.mision.estado === 'preparacion') this.crearPreparacion();
 
     const guia = crearDepuracion(this, this.nivel).setVisible(opciones.depuracion);
@@ -146,17 +154,17 @@ export class EscenaMision extends Phaser.Scene {
     this.publicarEstado();
   }
 
-  override update(ahora: number, delta: number): void {
-    if (!this.pausada) this.avanzarTutorial(delta);
-    const frenaElCombate = this.tutorial.paso !== '' && this.mision.estado === 'en-curso';
-    const enMarcha = !this.pausada && this.corre() && !frenaElCombate;
-    if (enMarcha) {
-      this.acumulado += Math.min(delta, DELTA_MAXIMO) * this.velocidad;
-      while (this.acumulado >= MS_POR_PASO) {
-        this.acumulado -= MS_POR_PASO;
-        this.mision.avanzar().forEach((e) => this.atender(e));
-      }
-    }
+  override update(_: number, deltaReal: number): void {
+    if (!this.pausada) this.avanzarCartas(deltaReal);
+    this.acomodarBotones();
+    const { detiene } = this.cartas;
+    this.tweens.paused = detiene;
+    const delta = detiene ? 0 : deltaReal;
+    this.reloj += delta;
+    const ahora = this.reloj;
+    const enMarcha = !this.pausada && this.corre() && !detiene;
+    this.cadencia.avanzar(this.mision, delta, this.velocidad, !enMarcha).forEach((e) => this.atender(e));
+    this.avisarPrimerChoque();
     this.ambiente.avanzar(this.pausada ? 0 : delta);
     this.sombras.clear();
     this.marcas.clear();
@@ -173,9 +181,34 @@ export class EscenaMision extends Phaser.Scene {
     this.actualizarTextos(delta);
   }
 
-  private avanzarTutorial(delta: number): void {
-    this.tutorial.avanzar(delta, this.menu !== null);
-    if (this.game.canvas.dataset.tutorial !== this.tutorial.paso) this.publicarEstado();
+  private avanzarCartas(delta: number): void {
+    this.cartas.avanzar(delta, this.menu !== null);
+    if (this.game.canvas.dataset.carta !== this.cartas.abierta) this.publicarEstado();
+  }
+
+  private acomodarBotones(): void {
+    const { estado, gruposPorColocar } = this.mision;
+    const preparando = estado === 'preparacion';
+    const arriba = !this.quema && !this.cartas.aLaVista;
+    this.botonEmpezar?.mostrar(preparando && arriba && gruposPorColocar === 0);
+    this.botonVelocidad.mostrar(!preparando && arriba);
+    this.botonPausa.mostrar(!preparando && arriba);
+    this.botonPausa.cambiarTexto(this.pausada || estado === 'entre-oleadas' ? textos.seguir : textos.pausa);
+    this.botonSalir.mostrar(!this.quema && (preparando || this.pausada || estado === 'entre-oleadas'));
+  }
+
+  private avisarPrimerChoque(): void {
+    if (!this.nivel.tropaPrestada || this.yaChocaron) return;
+    if (!this.mision.enemigos.some((e) => e.frenadoPor !== null)) return;
+    this.yaChocaron = true;
+    this.avisar(textos.prestada.choque);
+  }
+
+  private avisarPrimerFiltrado(): void {
+    if (this.nivel.tropaPrestada && this.mision.filtrados > 0 && !this.yaPasoUno) {
+      this.yaPasoUno = true;
+      this.avisar(textos.prestada.paso(this.nivel.limiteFiltrados));
+    }
   }
 
   private corre(): boolean {
@@ -192,11 +225,11 @@ export class EscenaMision extends Phaser.Scene {
     } else if (evento.tipo === 'oleada-superada') {
       this.avisar(textos.entreOleadas.ayuda(evento.ayuda));
       for (const r of Object.keys(evento.ayuda) as Recurso[]) this.barra.latir(r);
-      this.mostrarEspera();
     } else if (evento.tipo === 'fin') {
       this.terminar();
     } else {
       this.despedir(evento.id);
+      this.avisarPrimerFiltrado();
     }
     this.publicarEstado();
   }
@@ -242,33 +275,21 @@ export class EscenaMision extends Phaser.Scene {
       profundidad,
       alTocar: () => this.scene.start('inicio'),
     });
-    this.mostrarEspera();
-  }
-
-  private mostrarEspera(): void {
-    const espera = this.mision.estado === 'entre-oleadas';
-    this.botonPausa.cambiarTexto(espera ? textos.seguir : textos.pausa);
-    this.botonSalir.mostrar(espera);
   }
 
   private seguir(): void {
     this.cumplir({ tipo: 'seguir' }, () => {
       this.aviso.resta = 0;
-      this.mostrarEspera();
     });
   }
 
   private crearPreparacion(): void {
-    this.botonSalir.mostrar(true);
-    this.botonVelocidad.mostrar(false);
-    this.botonPausa.mostrar(false);
     this.botonEmpezar = crearBotonColonial(this, {
       ...BOTON_EMPEZAR,
       texto: textos.prestada.empezar,
       profundidad: PROFUNDIDAD.barra,
       alTocar: () => this.empezar(),
     });
-    this.botonEmpezar.mostrar(false);
     this.nivel.reuniones.forEach(({ x, y }, puesto) => {
       this.add
         .zone(x, y, TACTIL, TACTIL)
@@ -281,12 +302,7 @@ export class EscenaMision extends Phaser.Scene {
 
   private empezar(): void {
     this.grupoElegido = null;
-    this.cumplir({ tipo: 'empezar' }, () => {
-      this.botonEmpezar?.mostrar(false);
-      this.botonSalir.mostrar(false);
-      this.botonVelocidad.mostrar(true);
-      this.botonPausa.mostrar(true);
-    });
+    this.cumplir({ tipo: 'empezar' });
   }
 
   private tocarGrupoPrestado(puesto: number): void {
@@ -304,7 +320,6 @@ export class EscenaMision extends Phaser.Scene {
       () => this.retirarSoldados(),
     );
     this.puestos.forEach((lote, i) => lote.atenuar(mision.grupos.includes(i)));
-    this.botonEmpezar?.mostrar(mision.gruposPorColocar === 0);
   }
 
   private dibujarGrupoElegido(): void {
@@ -323,8 +338,6 @@ export class EscenaMision extends Phaser.Scene {
       if (this.pausada) vuelo.pause();
       else vuelo.resume();
     }
-    this.botonPausa.cambiarTexto(this.pausada ? textos.seguir : textos.pausa);
-    this.botonSalir.mostrar(this.pausada);
     this.publicarEstado();
   }
 
@@ -617,7 +630,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   private dibujarSoldado(u: Tropa | Enemigo, unidad: string, mira: Punto, ahora: number): void {
-    const parte = this.acumulado / MS_POR_PASO;
+    const { parte } = this.cadencia;
     const { x, y } = this.enCurva(u, {
       x: Phaser.Math.Linear(u.xPrevio, u.x, parte),
       y: Phaser.Math.Linear(u.yPrevio, u.y, parte),
@@ -703,7 +716,7 @@ export class EscenaMision extends Phaser.Scene {
     let texto = '';
     if (this.quema) texto = '';
     else if (this.menu) texto = this.menu.texto();
-    else if (this.tutorial.paso) texto = '';
+    else if (this.cartas.aLaVista) texto = '';
     else if (this.aviso.resta > 0) texto = this.aviso.texto;
     else if (this.pausada) texto = this.nivel.tropaPrestada ? textos.prestada.enPausa : textos.enPausa;
     else if (mision.estado === 'preparacion') texto = this.ayudaPreparacion();
@@ -736,7 +749,6 @@ export class EscenaMision extends Phaser.Scene {
       this.mostrarResultado();
       return;
     }
-    for (const boton of [this.botonPausa, this.botonVelocidad, this.botonSalir]) boton.mostrar(false);
     const retirados = this.mision.tropas.flatMap(({ id, x, y }) => {
       const caminante = this.soldados.get(id);
       return caminante ? [{ caminante, x, y }] : [];
@@ -770,7 +782,8 @@ export class EscenaMision extends Phaser.Scene {
     const { dataset } = this.game.canvas;
     dataset.estado = this.pausada ? 'pausa' : this.mision.estado;
     dataset.nivel = this.nivel.id;
-    dataset.tutorial = this.tutorial.paso;
+    dataset.carta = this.cartas.abierta;
+    dataset.renglones = String(this.cartas.renglones);
     dataset.filtrados = String(this.mision.filtrados);
     dataset.grupos = this.mision.grupos.map((g) => g + 1).join(',');
     dataset.pabellones = String(this.mision.pabellones.length);

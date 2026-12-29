@@ -17,15 +17,38 @@ export interface Rectangulo {
   readonly alto: number;
 }
 
-export type IdPasoTutorial = 'recursos' | 'barraca' | 'produccion' | 'entrega' | 'vado' | 'sinArmas';
+export type Forma =
+  | ({ readonly forma: 'rectangulo' } & Rectangulo)
+  | {
+      readonly forma: 'elipse';
+      readonly x: number;
+      readonly y: number;
+      readonly radioX: number;
+      readonly radioY: number;
+    };
 
-export interface PasoTutorial {
-  readonly id: IdPasoTutorial;
+export type Zona = Forma & { readonly sigueMientras?: (m: Mision) => boolean };
+
+export type IdCarta =
+  | 'desembarco'
+  | 'camino'
+  | 'tropas'
+  | 'recursos'
+  | 'barraca'
+  | 'produccion'
+  | 'entrega'
+  | 'vado'
+  | 'sinArmas';
+
+export interface Carta extends Punto {
+  readonly id: IdCarta;
+  readonly tanda: number;
   readonly desde: (m: Mision) => boolean;
-  readonly cumplido?: (m: Mision) => boolean;
+  readonly cumplida?: (m: Mision) => boolean;
   readonly demora?: number;
-  readonly luz: Rectangulo;
-  readonly tarjeta: 'arriba' | 'abajo';
+  readonly zonas: readonly Zona[];
+  readonly flechas?: readonly (Punto & { readonly angulo: number })[];
+  readonly recorrido?: true;
 }
 
 export interface DefQuema {
@@ -49,7 +72,7 @@ export interface Nivel extends DefMision {
   readonly azoteas: readonly Punto[];
   readonly recursos: readonly Recurso[];
   readonly ajustes: Ajustes;
-  readonly tutorial?: readonly PasoTutorial[];
+  readonly cartas?: readonly Carta[];
   readonly quema?: DefQuema;
   readonly placa?: Placa;
   readonly siguiente?: string;

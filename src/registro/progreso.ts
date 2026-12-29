@@ -5,7 +5,7 @@ export interface Progreso {
 
 const clave = (nivel: string, paso: string) => `${nivel}/${paso}`;
 
-function crearProgresoHastaRecargar(): Progreso {
+export function crearProgresoHastaRecargar(): Progreso {
   const vistos = new Set<string>();
   return {
     pasoVisto: (nivel, paso) => vistos.has(clave(nivel, paso)),

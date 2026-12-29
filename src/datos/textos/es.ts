@@ -1,4 +1,3 @@
-import type { IdPasoTutorial } from '../batallas/nivel';
 import type { MotivoRechazo } from '../../sim/mision';
 import type { Recurso, Recursos, TipoProduccion, TipoTropa } from '../../sim/tipos';
 
@@ -39,6 +38,8 @@ export const textos = {
     listo: 'Cuando estés listo, empezá.',
     empezar: 'Empezar',
     enPausa: 'En pausa.',
+    choque: 'Mientras pelean, ese no avanza.',
+    paso: (limite: number) => `Pasó uno. Con más de ${limite}, perdés.`,
   },
   enPausa: 'En pausa. Podés construir igual.',
   seguir: 'Seguir',
@@ -118,16 +119,8 @@ export const textos = {
     tamanoBatalla: 'Abajo, a tamaño de batalla',
   },
   tutorial: {
-    pasos: {
-      recursos: 'Con madera se construye. Con armas se forman soldados.',
-      barraca: 'Construí una barraca para cubrir el puente.',
-      produccion: 'Construí un aserradero o una armería.',
-      entrega: 'Producen durante el combate y al terminar cada oleada.',
-      vado: 'Ahora vienen también por el vado. Cubrí los dos.',
-      sinArmas: 'Sin armas no hay reemplazos.',
-    } satisfies Record<IdPasoTutorial, string>,
-    entendido: 'Entendido',
-    saltear: 'Saltear',
+    numero: (orden: number, total: number) => `${orden} de ${total}`,
+    saltear: 'Saltear tutorial',
   },
   siguiente: 'Siguiente',
   victoria: 'Victoria',

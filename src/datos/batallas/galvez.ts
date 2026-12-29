@@ -1,5 +1,5 @@
 import { placas } from '../textos/placas';
-import { tutorial } from './galvez-tutorial';
+import { cartasDeGalvez } from './galvez-cartas';
 import type { Nivel } from './nivel';
 
 const VADO = 'bajo';
@@ -75,7 +75,7 @@ export const galvez: Nivel = {
     segundosHastaOleada: 3,
     recursos: { caudales: 0, madera: 110, armas: 50, vestuario: 0 },
   },
-  tutorial,
+  cartas: cartasDeGalvez,
   quema: {
     quemado: { imagen: 'puente-quemado', x: 430, y: 285 },
     fuego: { x: 540, y: 325, ancho: 175, alto: 75 },

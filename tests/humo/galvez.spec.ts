@@ -23,9 +23,10 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
     await expect(lienzo(page)).toHaveAttribute('data-estado', 'en-curso');
   };
   const cerrarAvisoDeArmas = async () => {
-    if ((await lienzo(page).getAttribute('data-tutorial')) !== 'sinArmas') return;
-    await captura('tutorial-sin-armas');
-    await tocar(page, 824, 548);
+    if ((await lienzo(page).getAttribute('data-carta')) !== 'sinArmas') return;
+    await captura('carta-sin-armas');
+    await tocar(page, 626, 358);
+    await page.clock.runFor(400);
   };
   const terminarOleada = async () => {
     for (let i = 0; i < 90 && (await estado(page)) === 'en-curso'; i++) {
@@ -62,27 +63,27 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
   await esperar('inicio');
   await tocar(page, 560, 654);
   await esperar('entre-oleadas');
-  const paso = (id: string) =>
-    expect
+  const carta = async (id: string) => {
+    await expect
       .poll(async () => {
         await page.clock.runFor(50);
-        return lienzo(page).getAttribute('data-tutorial');
+        return lienzo(page).getAttribute('data-carta');
       })
       .toBe(id);
-  const entendido = (y: number) => tocar(page, 824, y - 46);
-  await paso('recursos');
-  await captura('tutorial-recursos');
-  await tocar(page, 1214, 51);
+    if (!id) return;
+    expect(Number(await lienzo(page).getAttribute('data-renglones'))).toBeLessThanOrEqual(3);
+    await captura(`carta-${id}`);
+  };
+  await carta('recursos');
+  await tocar(page, 950, 250);
   await expect(lienzo(page)).toHaveAttribute('data-estado', 'entre-oleadas');
-  await entendido(594);
-  await paso('barraca');
-  await captura('tutorial-barraca');
+  await tocar(page, 626, 358);
+  await carta('barraca');
 
   await barraca(810, 250, 1);
-  await paso('produccion');
-  await captura('tutorial-produccion');
+  await carta('produccion');
   await producir(490, 528, 1);
-  await paso('');
+  await carta('');
   await correr(page, 17);
   await captura('listo');
   await tocar(page, 1098, 51);
@@ -90,13 +91,12 @@ test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }
   await correr(page, 9);
   await captura('puente');
   await terminarOleada();
-  await paso('entrega');
-  await captura('tutorial-entrega');
-  await entendido(594);
-  await paso('vado');
-  await captura('tutorial-vado');
-  await entendido(236);
-  await paso('');
+  await carta('entrega');
+  await tocar(page, 626, 358);
+  await carta('vado');
+  await tocar(page, 846, 338);
+  await page.clock.runFor(400);
+  await carta('');
 
   await producir(190, 752, 2);
   await correr(page, 5);

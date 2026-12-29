@@ -1,4 +1,4 @@
-import { Recorrido, type DefRecorrido, type Tramo } from '../sim/recorrido';
+import { puntoEnTramo, Recorrido, type DefRecorrido, type Tramo } from '../sim/recorrido';
 import type { Punto } from '../sim/tipos';
 
 export const RADIO_CURVA = 30;
@@ -35,6 +35,19 @@ export class Curvas {
       return enCurva(inicio, anterior.direccion, direccion, avance);
     }
     return centro;
+  }
+
+  trazar(desde: string, cadaPx = 6): Punto[] {
+    const TRAZO = -1;
+    const puntos: Punto[] = [];
+    for (let tramo = this.recorrido.unicaSalida(desde); tramo; tramo = this.recorrido.unicaSalida(tramo.hasta)) {
+      for (let avance = 0; avance < tramo.largo; avance += cadaPx) {
+        puntos.push(this.suavizar({ id: TRAZO, tramo }, puntoEnTramo(tramo, avance)));
+      }
+      if (!this.recorrido.unicaSalida(tramo.hasta)) puntos.push(tramo.fin);
+    }
+    this.olvidar(TRAZO);
+    return puntos;
   }
 
   olvidar(id: number): void {

@@ -1,4 +1,12 @@
 import type { Nivel } from './nivel';
+import { cartasDeQuilmes } from './quilmes-cartas';
+
+const puestos = [
+  { x: 575, y: 350 },
+  { x: 585, y: 120 },
+  { x: 815, y: 330 },
+  { x: 1080, y: 420 },
+];
 
 export const quilmes: Nivel = {
   id: 'quilmes',
@@ -42,12 +50,7 @@ export const quilmes: Nivel = {
     { desde: 'barranca', hasta: 'camino', peso: 1 },
     { desde: 'camino', hasta: 'salida', peso: 1 },
   ],
-  puestos: [
-    { x: 575, y: 350 },
-    { x: 585, y: 120 },
-    { x: 815, y: 330 },
-    { x: 1080, y: 420 },
-  ],
+  puestos,
   reuniones: [
     { x: 470, y: 350 },
     { x: 585, y: 230 },
@@ -67,6 +70,7 @@ export const quilmes: Nivel = {
     ],
   ],
   recursos: [],
+  cartas: cartasDeQuilmes(puestos),
   siguiente: 'galvez',
   ajustes: {
     segundosHastaOleada: 3,
