@@ -578,7 +578,7 @@ export class EscenaMision extends Phaser.Scene {
     const { alpha } = soldado.dibujo;
     if (hundido > 0) dibujarOnda(this.marcas, x, pies - hundido, this.ambiente.segundos + u.id * 0.37, alpha);
     else dibujarSombra(this.sombras, x, pies, alpha);
-    if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima);
+    if (u.vida < u.vidaMaxima) dibujarVida(this.marcas, x, pies, u.vida / u.vidaMaxima, 'tramo' in u);
   }
 
   private hondura(x: number): number {

@@ -26,9 +26,14 @@ export function dibujarOnda(g: Lapiz, x: number, y: number, segundos: number, al
   }
 }
 
-export function dibujarVida(g: Lapiz, x: number, pies: number, fraccion: number): void {
+export function dibujarVida(g: Lapiz, x: number, pies: number, fraccion: number, enemigo: boolean): void {
   const ancho = 36;
   const y = pies - ALTO_FIGURA - 10;
   g.fillStyle(COLOR.tinta).fillRect(x - ancho / 2 - 1, y - 1, ancho + 2, 7);
-  g.fillStyle(COLOR.papel).fillRect(x - ancho / 2, y, ancho * Math.max(0, fraccion), 5);
+  g.fillStyle(enemigo ? COLOR.vidaEnemiga : COLOR.vidaPropia);
+  g.fillRect(x - ancho / 2, y, ancho * Math.max(0, fraccion), 5);
+  if (!enemigo) return;
+  const izq = x - ancho / 2 - 4;
+  g.fillStyle(COLOR.tinta).fillTriangle(izq - 8, y - 5, izq + 8, y - 5, izq, y + 11);
+  g.fillStyle(COLOR.vidaEnemiga).fillTriangle(izq - 5, y - 3, izq + 5, y - 3, izq, y + 7);
 }
