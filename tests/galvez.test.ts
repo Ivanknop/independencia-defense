@@ -99,7 +99,7 @@ describe('puente de Gálvez', () => {
     expect(victorias([])).toBe(0);
   });
 
-  it.skip('con aserradero, armería y tropa se gana (pendiente del ajuste de dificultad)', () => {
+  it('con aserradero, armería y tropa se gana', () => {
     const tropa = (...puestos: number[]) =>
       puestos.map((puesto) => ({ tipo: 'construir', puesto, pabellon: 'infanteria' }) as const);
     const plan: Orden[] = [

@@ -21,7 +21,7 @@ export const catalogo: Catalogo = {
     lanza: { alcance: 34, disparo: null },
     fusil: {
       alcance: 30,
-      disparo: { alcance: 120, segundosApuntar: 0.4, segundosRecarga: 2.5, vecesDano: 2 },
+      disparo: { alcance: 120, segundosApuntar: 0.4, segundosRecarga: 2.5, vecesDano: 0.5 },
     },
   },
   tropas: {

@@ -44,7 +44,7 @@ test('en Quilmes se colocan tres grupos, se mueve uno y se empieza', async ({ pa
   page.on('pageerror', (e) => errores.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
   await page.clock.install();
-  await page.goto('/?semilla=1806');
+  await page.goto('/?semilla=1810');
   await esperarEstado(page, 'inicio');
   await tocar(page, 560, 654);
   await esperarEstado(page, 'preparacion');

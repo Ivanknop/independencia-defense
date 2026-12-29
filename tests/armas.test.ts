@@ -106,6 +106,7 @@ describe('ataque según el arma', () => {
     expect(enemigo.x).toBe(x);
     expect((m.paso - desde) / 20).toBeCloseTo(fusil.disparo!.segundosApuntar);
     expect(1e6 - tropa.vida).toBeCloseTo(catalogo.enemigos.linea_britanica!.dano * fusil.disparo!.vecesDano);
+    expect(fusil.disparo!.vecesDano).toBeLessThan(1);
     expect(enemigo.pasosParaTirar / 20).toBe(fusil.disparo!.segundosRecarga);
   });
 });

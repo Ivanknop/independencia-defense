@@ -66,7 +66,7 @@ export const quilmes: Nivel = {
   oleadas: [
     [
       { unidad: 'linea_britanica', cantidad: 6, segundosEntreUnidades: 2.5 },
-      { unidad: 'linea_britanica', cantidad: 12, segundosEntreUnidades: 1 },
+      { unidad: 'linea_britanica', cantidad: 12, segundosEntreUnidades: 0.8 },
     ],
   ],
   recursos: [],

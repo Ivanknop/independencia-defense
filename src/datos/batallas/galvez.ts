@@ -66,9 +66,9 @@ export const galvez: Nivel = {
   tropaDePabellon: { infanteria: 'miliciano' },
   produccion: ['aserradero', 'armeria'],
   oleadas: [
-    [{ unidad: 'linea_britanica', cantidad: 8, segundosEntreUnidades: 1.9, evitaNodo: VADO }],
-    [{ unidad: 'linea_britanica', cantidad: 10, segundosEntreUnidades: 1.6 }],
-    [{ unidad: 'linea_britanica', cantidad: 12, segundosEntreUnidades: 0.7 }],
+    [{ unidad: 'linea_britanica', cantidad: 8, segundosEntreUnidades: 2.2, evitaNodo: VADO }],
+    [{ unidad: 'linea_britanica', cantidad: 10, segundosEntreUnidades: 1.9 }],
+    [{ unidad: 'linea_britanica', cantidad: 12, segundosEntreUnidades: 1 }],
   ],
   recursos: ['madera', 'armas'],
   ajustes: {
