@@ -163,6 +163,7 @@ export const textos = {
     numero: (orden: number, total: number) => `${orden} de ${total}`,
     saltear: 'Saltear tutorial',
   },
+  interludios: { saltear: 'Saltear' },
   victoria: 'Victoria',
   derrota: 'Derrota',
 };

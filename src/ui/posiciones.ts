@@ -5,3 +5,14 @@ export const BOTON_JUGAR_NIVEL = { tipo: 'principal', x: 1096, y: 640 } as const
 export const BOTON_VOLVER = { tipo: 'medio', x: 136, y: 640 } as const;
 export const PANEL_NIVEL = { x: 640, y: 640, ancho: 1230, alto: 116, textoX: 260 } as const;
 export const TITULO_CAMPANA = { x: 890, y: 90 } as const;
+export const CARTA_INTERLUDIO = {
+  x: 640,
+  y: 540,
+  ancho: 1180,
+  alto: 330,
+  margen: 36,
+  yBotones: 642,
+  xSeguir: 1044,
+  xSaltear: 736,
+} as const;
+export const OPCION_DECISION = { ancho: 256, alto: 90, separacion: 16 } as const;

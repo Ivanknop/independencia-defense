@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { EscenaAtaque } from './escenas/EscenaAtaque';
 import { EscenaCampana } from './escenas/EscenaCampana';
 import { EscenaInicio } from './escenas/EscenaInicio';
+import { EscenaInterludio } from './escenas/EscenaInterludio';
 import { EscenaMarcha } from './escenas/EscenaMarcha';
 import { EscenaMision } from './escenas/EscenaMision';
 import { EscenaMuestra } from './escenas/EscenaMuestra';
@@ -16,7 +17,8 @@ function escenas() {
   if (opciones.muestraMarcha) return [EscenaMarcha];
   if (opciones.muestraAtaque) return [EscenaAtaque];
   if (opciones.muestraPabellones) return [EscenaPabellones];
-  return [EscenaInicio, EscenaCampana, EscenaMision];
+  const juego = [EscenaInicio, EscenaCampana, EscenaMision];
+  return opciones.interludioPedido ? [new EscenaInterludio(opciones.interludioPedido), ...juego] : juego;
 }
 
 new Phaser.Game({
