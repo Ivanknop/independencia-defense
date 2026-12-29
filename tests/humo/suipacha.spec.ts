@@ -1,0 +1,128 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const JUGAR = [514, 654] as const;
+const SEGUIR = [1214, 51] as const;
+const PUESTO_TROPA = [1035, 255] as const;
+const PUESTO_CANON = [1035, 465] as const;
+const RETIRADA = [936, 317] as const;
+const ENTENDIDO_CANON = [836, 558] as const;
+const ENTENDIDO_RETIRADA = [836, 398] as const;
+
+const lienzo = (page: Page) => page.locator('#juego canvas');
+const dato = (page: Page, nombre: string) => lienzo(page).getAttribute(`data-${nombre}`);
+
+async function tocar(page: Page, [x, y]: readonly [number, number]): Promise<void> {
+  const caja = await lienzo(page).boundingBox();
+  if (!caja) throw new Error('No se ve el lienzo.');
+  await page.mouse.click(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+  await page.clock.runFor(100);
+}
+
+async function esperar(page: Page, nombre: string, valor: string): Promise<void> {
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(50);
+      return dato(page, nombre);
+    })
+    .toBe(valor);
+}
+
+async function correr(page: Page, segundos: number): Promise<void> {
+  for (let i = 0; i < segundos * 10; i++) await page.clock.fastForward(100);
+  await page.clock.runFor(100);
+}
+
+/** Menú de dos opciones: la primera arriba a la izquierda y la segunda arriba a la derecha. */
+function opcion([x, y]: readonly [number, number], lado: -1 | 1): [number, number] {
+  const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+  return [entre(x, 148, 1132) + lado * 84, entre(y, 285, 608) - 61];
+}
+
+async function construir(page: Page, puesto: readonly [number, number], lado: -1 | 1, captura?: string): Promise<void> {
+  await tocar(page, puesto);
+  await tocar(page, opcion(puesto, lado));
+  if (captura) await page.screenshot({ path: captura });
+  await tocar(page, opcion(puesto, lado));
+}
+
+test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa', async ({ page }, info) => {
+  const captura = (n: string) => `capturas/suipacha-${n}-${info.project.name}.png`;
+  const foto = (n: string) => page.screenshot({ path: captura(n) });
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+  await page.clock.install();
+  await page.goto('/?nivel=suipacha&semilla=1810');
+  await esperar(page, 'estado', 'inicio');
+  await tocar(page, JUGAR);
+  await esperar(page, 'placa', 'placa-previa');
+  await foto('placa-previa');
+  await page.keyboard.press('Escape');
+  await esperar(page, 'carta', 'canon');
+  expect(Number(await dato(page, 'renglones'))).toBeLessThanOrEqual(3);
+  await foto('carta-canon');
+  await tocar(page, ENTENDIDO_CANON);
+  await esperar(page, 'carta', '');
+  await page.clock.runFor(600);
+
+  await construir(page, PUESTO_CANON, 1, captura('menu-artilleria'));
+  await expect(lienzo(page)).toHaveAttribute('data-canones', '1');
+  await construir(page, PUESTO_TROPA, -1);
+  await expect(lienzo(page)).toHaveAttribute('data-pabellones', '1');
+  await correr(page, 14);
+  await tocar(page, PUESTO_CANON);
+  await foto('menu-canon');
+  await page.keyboard.press('Escape');
+  await tocar(page, [640, 360]);
+
+  await tocar(page, SEGUIR);
+  for (let i = 0; i < 90 && !(await dato(page, 'canonazos')); i++) await correr(page, 0.3);
+  await foto('canonazo');
+  for (let i = 0; i < 120 && (await dato(page, 'estado')) === 'en-curso'; i++) await correr(page, 1);
+  await expect(lienzo(page)).toHaveAttribute('data-estado', 'entre-oleadas');
+
+  await tocar(page, SEGUIR);
+  for (let i = 0; i < 120 && (await dato(page, 'carta')) !== 'retirada'; i++) await correr(page, 0.5);
+  await expect(lienzo(page)).toHaveAttribute('data-carta', 'retirada');
+  expect(Number(await dato(page, 'renglones'))).toBeLessThanOrEqual(3);
+  await foto('carta-retirada');
+  await tocar(page, ENTENDIDO_RETIRADA);
+  await page.clock.runFor(600);
+  await tocar(page, SEGUIR);
+  await tocar(page, PUESTO_TROPA);
+  await foto('menu-pabellon');
+  await tocar(page, RETIRADA);
+  await tocar(page, RETIRADA);
+  await expect(lienzo(page)).toHaveAttribute('data-retirada', 'usada');
+  await tocar(page, SEGUIR);
+  await correr(page, 4);
+  await foto('retirada');
+
+  for (let i = 0; i < 300 && !(await dato(page, 'resultado')); i++) {
+    if ((await dato(page, 'estado')) === 'entre-oleadas') await tocar(page, SEGUIR);
+    await correr(page, 1);
+  }
+  await expect(lienzo(page)).toHaveAttribute('data-resultado', 'derrota');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await esperar(page, 'estado', 'inicio');
+  expect(errores).toEqual([]);
+});
+
+test('el mapa y la portada no muestran Suipacha', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const ganados = ['quilmes', 'galvez', 'incursion'];
+    window.localStorage.setItem('independencia.progreso', JSON.stringify({ versionEsquema: 1, pasos: [], ganados }));
+  });
+  await page.goto('/');
+  await esperar(page, 'estado', 'inicio');
+  await tocar(page, [764, 654]);
+  await esperar(page, 'estado', 'campana');
+  await expect(lienzo(page)).toHaveAttribute('data-liberados', 'quilmes,galvez,incursion');
+  await page.goto('/');
+  await esperar(page, 'estado', 'inicio');
+  await tocar(page, JUGAR);
+  await esperar(page, 'nivel', 'incursion');
+});
