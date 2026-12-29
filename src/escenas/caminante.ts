@@ -10,12 +10,13 @@ export interface Movimiento {
   avance: Punto | null;
   miraQuieto: Punto;
   ahoraMs: number;
-  ataca?: boolean;
+  apunta?: boolean;
+  ataque?: Punto | null;
 }
 
 export class Caminante {
   readonly dibujo: Phaser.GameObjects.Image;
-  private readonly sprite: IdSprite;
+  readonly sprite: IdSprite;
   private readonly rumbo: Rumbo;
   private anterior: Punto | null = null;
   private recorrido = 0;
@@ -42,14 +43,18 @@ export class Caminante {
     this.dibujo.setCrop(0, 0, width, height * originY - px / scaleY);
   }
 
-  mover({ x, pies, avance, miraQuieto, ahoraMs, ataca = false }: Movimiento): void {
+  mover({ x, pies, avance, miraQuieto, ahoraMs, apunta = false, ataque = null }: Movimiento): void {
     if (this.anterior) this.recorrido += Math.hypot(x - this.anterior.x, pies - this.anterior.y);
     this.anterior = { x, y: pies };
     this.dibujo.setPosition(x, pies).setDepth(pies);
 
-    const hacia = avance ?? miraQuieto;
-    const vista = this.rumbo.girar(vistaHacia(hacia.x, hacia.y), ahoraMs);
-    const cuadro = avance ? cuadroDeMarcha(this.recorrido, this.id, this.sprite) : null;
+    const ataca = apunta || ataque !== null;
+    const hacia = ataca ? miraQuieto : (avance ?? miraQuieto);
+    const encarada = ataque && vistaHacia(ataque.x, ataque.y);
+    const vista = encarada
+      ? this.rumbo.encarar(encarada)
+      : this.rumbo.girar(vistaHacia(hacia.x, hacia.y), ahoraMs);
+    const cuadro = avance && !ataca ? cuadroDeMarcha(this.recorrido, this.id, this.sprite) : null;
     const clave = `${vista} ${cuadro} ${ataca}`;
     if (clave === this.dibujada) return;
     this.dibujada = clave;

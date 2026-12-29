@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { vistasConAtaque, vistasConMarcha, sprites, type IdSprite, type VistaPropia } from '../datos/sprites';
+import { posesDeAtaque, vistasConMarcha, sprites, type IdSprite, type VistaPropia } from '../datos/sprites';
+import type { Punto } from '../sim/tipos';
 import { ALTO_FIGURA } from './figuras';
 
 export const VISTAS = ['sur', 'este', 'norte', 'oeste'] as const;
@@ -11,8 +12,12 @@ const claveMarcha = (id: IdSprite, vista: VistaPropia) => `${id}-marcha-${vista}
 const claveAtaque = (id: IdSprite, vista: VistaPropia) => `${id}-ataque-${vista}`;
 const ALTO_PATRICIO_EN_SPRITE = 61;
 export const ESCALA_BATALLA = ALTO_FIGURA / ALTO_PATRICIO_EN_SPRITE;
-const ORIGEN_QUIETO = 62 / 64;
+const PIES = 62;
+const ORIGEN_QUIETO = PIES / 64;
+const ANCHO_POSE = 96;
 const ORIGEN_MARCHA = 72 / 84;
+
+const vistasConPose = (id: IdSprite) => (posesDeAtaque[id] ? VISTAS_CON_ARCHIVO : []);
 
 export function cargarSprites(escena: Phaser.Scene): void {
   for (const id of sprites) {
@@ -20,7 +25,7 @@ export function cargarSprites(escena: Phaser.Scene): void {
       const clave = `${id}-${vista}`;
       if (!escena.textures.exists(clave)) escena.load.image(clave, `assets/sprites/${id}/${vista}.png`);
     }
-    for (const vista of vistasConAtaque[id] ?? []) {
+    for (const vista of vistasConPose(id)) {
       const clave = claveAtaque(id, vista);
       if (!escena.textures.exists(clave)) escena.load.image(clave, `assets/sprites/${id}/ataque-${vista}.png`);
     }
@@ -36,7 +41,7 @@ export function usarFiltroPixelArt(escena: Phaser.Scene): void {
   for (const id of sprites) {
     const claves = VISTAS_CON_ARCHIVO.map((vista) => `${id}-${vista}`);
     for (const vista of vistasConMarcha[id] ?? []) claves.push(claveMarcha(id, vista));
-    for (const vista of vistasConAtaque[id] ?? []) claves.push(claveAtaque(id, vista));
+    for (const vista of vistasConPose(id)) claves.push(claveAtaque(id, vista));
     for (const clave of claves) escena.textures.get(clave).setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 }
@@ -61,11 +66,27 @@ export function orientar(
   ataca = false,
 ): Phaser.GameObjects.Image {
   const archivo = archivoDe(vista);
+  const espejada = vista === 'oeste';
+  const pose = ataca ? posesDeAtaque[id]?.[archivo] : undefined;
+  if (pose) {
+    const centro = pose.centroDelCuerpo / ANCHO_POSE;
+    return imagen
+      .setTexture(claveAtaque(id, archivo))
+      .setOrigin(espejada ? 1 - centro : centro, ORIGEN_QUIETO)
+      .setFlipX(espejada);
+  }
   const marcha = cuadro !== null && (vistasConMarcha[id]?.includes(archivo) ?? false);
   if (marcha) imagen.setTexture(claveMarcha(id, archivo), `marcha-${archivo}-${cuadro}`);
-  else if (ataca && vistasConAtaque[id]?.includes(archivo)) imagen.setTexture(claveAtaque(id, archivo));
   else imagen.setTexture(`${id}-${archivo}`);
-  return imagen.setOrigin(0.5, marcha ? ORIGEN_MARCHA : ORIGEN_QUIETO).setFlipX(vista === 'oeste');
+  return imagen.setOrigin(0.5, marcha ? ORIGEN_MARCHA : ORIGEN_QUIETO).setFlipX(espejada);
+}
+
+/** Dónde queda la boca del fusil o la punta de la lanza, medida desde los pies. */
+export function puntaDelArma(id: IdSprite, vista: Vista): Punto | null {
+  const pose = posesDeAtaque[id]?.[archivoDe(vista)];
+  if (!pose) return null;
+  const x = (pose.punta.x - pose.centroDelCuerpo) * ESCALA_BATALLA;
+  return { x: vista === 'oeste' ? -x : x, y: (pose.punta.y - PIES) * ESCALA_BATALLA };
 }
 
 export function vistaHacia(dx: number, dy: number): Vista | null {

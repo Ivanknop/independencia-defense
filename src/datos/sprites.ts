@@ -21,8 +21,24 @@ export const vistasConMarcha: Partial<Record<IdSprite, readonly VistaPropia[]>> 
   miliciano: ['sur', 'este', 'norte'],
 };
 
-/** Al sumar `ataque-este.png`, `ataque-sur.png` o `ataque-norte.png` a una unidad, se anota acá. */
-export const vistasConAtaque: Partial<Record<IdSprite, readonly VistaPropia[]>> = {};
+export interface PoseDeAtaque {
+  readonly centroDelCuerpo: number;
+  readonly punta: { readonly x: number; readonly y: number };
+}
+
+/** En píxeles de `ataque-<vista>.png`. Una unidad sin poses ataca con la imagen quieta. */
+export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeAtaque>>> = {
+  linea_britanica: {
+    este: { centroDelCuerpo: 48, punta: { x: 81, y: 19 } },
+    sur: { centroDelCuerpo: 48, punta: { x: 62, y: 26 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 22, y: 19 } },
+  },
+  miliciano: {
+    este: { centroDelCuerpo: 48, punta: { x: 85, y: 24 } },
+    sur: { centroDelCuerpo: 40, punta: { x: 59, y: 45 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 21, y: 24 } },
+  },
+};
 
 export const CUADROS_MARCHA = 8;
 

@@ -61,6 +61,7 @@ const DURACION_FUNDIDO_PUERTA = 300;
 const PX_FUNDIDO_ENEMIGO = 20;
 const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
 const DURACION_AVISO = 4000;
+const SIN_RETRASO: Punto = { x: 0, y: 0 };
 const PLACA_PREVIA = 'placa-previa';
 const TECHO_MENU = 97;
 const PISO_MENU = 652;
@@ -74,12 +75,14 @@ export class EscenaMision extends Phaser.Scene {
   private cadencia!: Cadencia;
   private reloj = 0;
   private pasoDeCurva = 0;
+  private pasoAlAlcanzar = 0;
   private velocidad = 1;
   private pausada = false;
   private soldados = new Map<number, Caminante>();
   private desvanecidos: { dibujo: Dibujo; resta: number }[] = [];
   private efectos!: EfectosCombate;
   private desvios = new Map<number, Punto>();
+  private plantados = new Map<number, { retraso: Punto; plantado: Punto | null }>();
   private ambiente!: Ambiente;
   private curvas!: Curvas;
   private sombras!: Phaser.GameObjects.Graphics;
@@ -128,6 +131,7 @@ export class EscenaMision extends Phaser.Scene {
     this.soldados = new Map();
     this.desvanecidos = [];
     this.desvios = new Map();
+    this.plantados = new Map();
     this.aviso = { texto: '', resta: 0 };
     this.menu = null;
     this.vuelos = new Set();
@@ -199,6 +203,7 @@ export class EscenaMision extends Phaser.Scene {
     const delta = detiene ? 0 : deltaReal;
     this.reloj += delta;
     this.pasoDeCurva = (EFECTOS.pxPorSegundoDeCurva * delta * this.velocidad) / 1000;
+    this.pasoAlAlcanzar = (EFECTOS.pxPorSegundoAlAlcanzar * delta * this.velocidad) / 1000;
     const ahora = this.reloj;
     const enMarcha = !this.pausada && this.corre() && !detiene;
     this.cadencia.avanzar(this.mision, delta, this.velocidad, !enMarcha).forEach((e) => this.atender(e));
@@ -255,7 +260,8 @@ export class EscenaMision extends Phaser.Scene {
 
   private atender(evento: EventoMision): void {
     if (evento.tipo === 'disparo' || evento.tipo === 'golpe') {
-      this.efectos.atacar(evento);
+      const soldado = this.soldados.get(evento.id);
+      if (soldado) this.efectos.atacar(evento, soldado);
       if (evento.tipo === 'disparo') this.game.canvas.dataset.disparos = String(++this.disparos);
       return;
     }
@@ -728,10 +734,12 @@ export class EscenaMision extends Phaser.Scene {
   private dibujarSoldado(u: Tropa | Enemigo, unidad: string, mira: Punto, ahora: number): void {
     const { parte } = this.cadencia;
     const empuje = this.efectos.desvio(u.id);
-    const suelo = this.enCurva(u, {
+    const ataque = this.efectos.rumboDeAtaque(u.id);
+    const enCalle = this.enCurva(u, {
       x: Phaser.Math.Linear(u.xPrevio, u.x, parte),
       y: Phaser.Math.Linear(u.yPrevio, u.y, parte),
     });
+    const suelo = this.plantarAlAtacar(u.id, enCalle, ataque !== null);
     const x = suelo.x + empuje.x;
     const pies = suelo.y + empuje.y + PIES_BAJO_CAMINO;
     const paso = { x: u.x - u.xPrevio, y: u.y - u.yPrevio };
@@ -746,7 +754,7 @@ export class EscenaMision extends Phaser.Scene {
       this.soldados.set(u.id, soldado);
       if (!reemplaza && (enPuerta || this.mision.estado === 'preparacion')) this.aparecer(soldado.dibujo);
     }
-    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora, ataca: this.efectos.ataca(u.id) });
+    soldado.mover({ x, pies, avance, miraQuieto: mira, ahoraMs: ahora, apunta: u.apunta !== null, ataque });
     if (this.nivel.agua && 'tramo' in u) {
       soldado.dibujo.setAlpha(Math.min(1, u.distanciaRecorrida / PX_FUNDIDO_ENEMIGO));
     }
@@ -762,6 +770,25 @@ export class EscenaMision extends Phaser.Scene {
     const { agua } = this.nivel;
     if (!agua || x >= agua.hastaX) return 0;
     return AGUA.hondura * Math.min(1, (agua.hastaX - x) / AGUA.pxHastaLaOrilla);
+  }
+
+  /** La simulación ya camina mientras el dibujo sostiene la pose: se planta y después alcanza su lugar. */
+  private plantarAlAtacar(id: number, en: Punto, ataca: boolean): Punto {
+    const { retraso, plantado } = this.plantados.get(id) ?? { retraso: SIN_RETRASO, plantado: null };
+    if (ataca) {
+      const lugar = plantado ?? { x: en.x + retraso.x, y: en.y + retraso.y };
+      this.plantados.set(id, { retraso: hacia(en, lugar), plantado: lugar });
+      return lugar;
+    }
+    const largo = Math.hypot(retraso.x, retraso.y);
+    if (largo <= this.pasoAlAlcanzar) {
+      this.plantados.delete(id);
+      return en;
+    }
+    const queda = 1 - this.pasoAlAlcanzar / largo;
+    const menor = { x: retraso.x * queda, y: retraso.y * queda };
+    this.plantados.set(id, { retraso: menor, plantado: null });
+    return { x: en.x + menor.x, y: en.y + menor.y };
   }
 
   private enCurva(u: Tropa | Enemigo, en: Punto): Punto {

@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { EscenaAtaque } from './escenas/EscenaAtaque';
 import { EscenaEpisodios } from './escenas/EscenaEpisodios';
 import { EscenaInicio } from './escenas/EscenaInicio';
 import { EscenaMarcha } from './escenas/EscenaMarcha';
@@ -13,6 +14,7 @@ await cargarLetra();
 function escenas() {
   if (opciones.muestraTropas) return [EscenaMuestra];
   if (opciones.muestraMarcha) return [EscenaMarcha];
+  if (opciones.muestraAtaque) return [EscenaAtaque];
   if (opciones.muestraPabellones) return [EscenaPabellones];
   return [EscenaInicio, EscenaEpisodios, EscenaMision];
 }
