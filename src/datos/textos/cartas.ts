@@ -75,7 +75,7 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
   },
   tambor: {
     titulo: 'El Tambor de Tacuarí',
-    texto: () => 'Con su redoble, tu tropa pega y aguanta el doble por un rato. Usalo en el peor momento.',
+    texto: () => 'Con su redoble, tu tropa pega y aguanta el doble por un rato.',
     boton: 'Entendido',
   },
   mejora: { titulo: 'Subilo de nivel', texto: () => 'Mejoralo: suma un soldado, más vida y más fuerza.' },
