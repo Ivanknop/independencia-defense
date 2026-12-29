@@ -1,63 +1,46 @@
 import * as Phaser from 'phaser';
 import type { Nivel } from '../datos/batallas/nivel';
-import { PROFUNDIDAD } from '../ui/estilo';
+import { COLOR, PROFUNDIDAD } from '../ui/estilo';
 import { preferencias } from './preferencias';
 
 export type PiezaMecida = { readonly imagen: Phaser.GameObjects.Image; readonly base: number };
 
 const VAIVEN = { px: 2, grados: 1, segundos: 3.2, segundosExtraPorBote: 0.7 } as const;
 const LLUVIA = {
-  lado: 512,
-  gotas: 70,
+  gotas: 90,
   largo: [14, 26],
+  pxPorSegundo: [520, 720],
   inclinacion: 0.22,
-  pxPorSegundo: 620,
-  opacidad: 0.3,
+  opacidad: 0.32,
 } as const;
 
-function crearTexturaLluvia(escena: Phaser.Scene): string {
-  const clave = 'lluvia';
-  if (escena.textures.exists(clave)) return clave;
-  const { lado, gotas, largo, inclinacion } = LLUVIA;
-  const textura = escena.textures.createCanvas(clave, lado, lado);
-  if (!textura) return clave;
-  const pincel = textura.context;
-  pincel.strokeStyle = 'rgb(226, 236, 242)';
-  pincel.lineWidth = 1.2;
-  for (let i = 0; i < gotas; i++) {
-    const x = Math.random() * lado;
-    const y = Math.random() * lado;
-    const alto = Phaser.Math.FloatBetween(...largo);
-    // Cada gota se repite en los bordes para que el mosaico no muestre cortes
-    for (const dx of [0, lado]) {
-      for (const dy of [0, -lado]) {
-        pincel.beginPath();
-        pincel.moveTo(x + dx, y + dy);
-        pincel.lineTo(x + dx - alto * inclinacion, y + dy + alto);
-        pincel.stroke();
-      }
-    }
-  }
-  textura.refresh();
-  return clave;
+interface Gota {
+  readonly x: number;
+  readonly y: number;
+  readonly largo: number;
+  readonly pxPorSegundo: number;
 }
 
 export class Ambiente {
   segundos = 0;
-  private readonly lluvia: Phaser.GameObjects.TileSprite | null = null;
+  private readonly lluvia: Phaser.GameObjects.Graphics | null = null;
+  private readonly gotas: readonly Gota[] = [];
 
   constructor(
-    escena: Phaser.Scene,
+    private readonly escena: Phaser.Scene,
     nivel: Nivel,
     private readonly mecidas: readonly PiezaMecida[],
   ) {
     if (!nivel.lluvia || !preferencias.lluvia) return;
     const { width, height } = escena.scale;
-    this.lluvia = escena.add
-      .tileSprite(0, 0, width, height, crearTexturaLluvia(escena))
-      .setOrigin(0)
-      .setAlpha(LLUVIA.opacidad)
-      .setDepth(PROFUNDIDAD.lluvia);
+    const entre = Phaser.Math.FloatBetween;
+    this.gotas = Array.from({ length: LLUVIA.gotas }, () => ({
+      x: entre(0, width),
+      y: entre(0, height),
+      largo: entre(...LLUVIA.largo),
+      pxPorSegundo: entre(...LLUVIA.pxPorSegundo),
+    }));
+    this.lluvia = escena.add.graphics().setDepth(PROFUNDIDAD.lluvia);
   }
 
   avanzar(delta: number): void {
@@ -66,10 +49,18 @@ export class Ambiente {
       const fase = (this.segundos / (VAIVEN.segundos + i * VAIVEN.segundosExtraPorBote)) * Math.PI * 2 + i * 2;
       imagen.setY(base + Math.sin(fase) * VAIVEN.px).setAngle(Math.cos(fase) * VAIVEN.grados);
     });
+    this.dibujarLluvia();
+  }
+
+  private dibujarLluvia(): void {
     if (!this.lluvia) return;
-    const caida = (this.segundos * LLUVIA.pxPorSegundo) % LLUVIA.lado;
-    const vueltas = Math.floor((this.segundos * LLUVIA.pxPorSegundo) / LLUVIA.lado);
-    this.lluvia.tilePositionY = -caida;
-    this.lluvia.tilePositionX = ((caida + vueltas * LLUVIA.lado) * LLUVIA.inclinacion) % LLUVIA.lado;
+    const { width, height } = this.escena.scale;
+    this.lluvia.clear().lineStyle(1.5, COLOR.lluvia, LLUVIA.opacidad);
+    for (const { x, y, largo, pxPorSegundo } of this.gotas) {
+      const caida = this.segundos * pxPorSegundo;
+      const cabeza = Phaser.Math.Wrap(y + caida, -largo, height);
+      const izquierda = Phaser.Math.Wrap(x - caida * LLUVIA.inclinacion, 0, width);
+      this.lluvia.lineBetween(izquierda, cabeza, izquierda - largo * LLUVIA.inclinacion, cabeza + largo);
+    }
   }
 }
