@@ -115,6 +115,9 @@ test('en Quilmes se colocan tres grupos, se mueve uno y se empieza', async ({ pa
   await page.clock.runFor(100);
   await captura('victoria');
   await tocar(page, 482, 450);
+  await esperarEstado(page, 'campana');
+  await expect(lienzo(page)).toHaveAttribute('data-elegido', 'galvez');
+  await tocar(page, 1096, 640);
   await esperarEstado(page, 'entre-oleadas');
   await expect(lienzo(page)).toHaveAttribute('data-nivel', 'galvez');
   await esperarCarta(page, 'recursos');

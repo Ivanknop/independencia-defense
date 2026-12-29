@@ -1,5 +1,6 @@
 export const TACTIL = 88;
 export const SEPARACION = 12;
+export const SELLO = { radio: 52 } as const;
 
 export const FUENTE = "'Ibarra Real Nova', serif";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { niveles } from '../src/datos/batallas/niveles';
 import { textos } from '../src/datos/textos/es';
-import { episodiosLiberados } from '../src/registro/episodios';
+import { episodiosLiberados } from '../src/registro/campana';
 import { crearProgreso, crearProgresoHastaRecargar, VERSION_ESQUEMA } from '../src/registro/progreso';
 
 function almacen(contenido: string | null = null) {
@@ -40,6 +40,21 @@ describe('progreso guardado', () => {
       expect(crearProgreso(almacen(contenido)).ganado('quilmes')).toBe(false);
     },
   );
+
+  it('no pisa lo guardado por una versión más nueva, y se sigue jugando', () => {
+    const contenido = '{"versionEsquema":2,"ganados":["quilmes"]}';
+    const guardado = almacen(contenido);
+    const progreso = crearProgreso(guardado);
+    progreso.marcarGanado('quilmes');
+    expect(progreso.ganado('quilmes')).toBe(true);
+    expect(guardado.contenido).toBe(contenido);
+  });
+
+  it('un guardado dañado se reemplaza al primer avance', () => {
+    const guardado = almacen('no es json');
+    crearProgreso(guardado).marcarGanado('quilmes');
+    expect(crearProgreso(guardado).ganado('quilmes')).toBe(true);
+  });
 
   it('si el navegador no deja guardar, se sigue jugando', () => {
     const negar = () => {

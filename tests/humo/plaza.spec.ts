@@ -18,40 +18,6 @@ async function esperar(page: Page, dato: string, valor: string): Promise<void> {
     .toBe(valor);
 }
 
-const FILAS = [212, 344, 476] as const;
-
-test('los episodios se liberan en orden y se recuerdan al recargar', async ({ page }, info) => {
-  const captura = (n: string) => page.screenshot({ path: `capturas/episodios-${n}-${info.project.name}.png` });
-  await page.clock.install();
-  await page.goto('/');
-  await esperar(page, 'estado', 'inicio');
-  await tocar(page, 764, 654);
-  await esperar(page, 'estado', 'episodios');
-  await expect(lienzo(page)).toHaveAttribute('data-liberados', 'quilmes');
-  await captura('primero');
-  await tocar(page, 640, FILAS[1]);
-  await page.clock.runFor(500);
-  await expect(lienzo(page)).toHaveAttribute('data-estado', 'episodios');
-  await tocar(page, 640, 640);
-  await esperar(page, 'estado', 'inicio');
-
-  await page.evaluate(() =>
-    localStorage.setItem('independencia.progreso', '{"versionEsquema":1,"pasos":[],"ganados":["quilmes"]}'),
-  );
-  await page.reload();
-  await esperar(page, 'estado', 'inicio');
-  await tocar(page, 764, 654);
-  await esperar(page, 'liberados', 'quilmes,galvez');
-  await captura('segundo');
-  await tocar(page, 640, FILAS[0]);
-  await esperar(page, 'nivel', 'quilmes');
-
-  await page.reload();
-  await esperar(page, 'estado', 'inicio');
-  await tocar(page, 514, 654);
-  await esperar(page, 'nivel', 'galvez');
-});
-
 test('la plaza enseña a convertir, producir y mejorar', async ({ page }, info) => {
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));

@@ -1,3 +1,7 @@
 export const BOTON_SALIR = { tipo: 'medio', x: 98, y: 674 } as const;
 export const BOTON_EMPEZAR = { tipo: 'principal', x: 1132, y: 51 } as const;
 export const CARTA = { ancho: 640, alto: 240, anchoTexto: 350 } as const;
+export const BOTON_JUGAR_NIVEL = { tipo: 'principal', x: 1096, y: 640 } as const;
+export const BOTON_VOLVER = { tipo: 'medio', x: 136, y: 640 } as const;
+export const PANEL_NIVEL = { x: 640, y: 640, ancho: 1230, alto: 116, textoX: 260 } as const;
+export const TITULO_CAMPANA = { x: 890, y: 90 } as const;

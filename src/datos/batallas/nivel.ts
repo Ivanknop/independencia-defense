@@ -1,4 +1,5 @@
 import type { Ajustes, DefMision, Mision } from '../../sim/mision';
+import type { Objetivo } from '../../sim/objetivo';
 import type { Punto, Recurso } from '../../sim/tipos';
 
 export interface Decorado {
@@ -73,6 +74,7 @@ export interface PlacaPrevia extends Placa {
 
 export interface Nivel extends DefMision {
   readonly id: string;
+  readonly objetivo: Objetivo;
   readonly fondo: string;
   readonly decorado: readonly Decorado[];
   readonly lluvia?: true;

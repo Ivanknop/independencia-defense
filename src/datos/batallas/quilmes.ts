@@ -28,6 +28,7 @@ export const quilmes: Nivel = {
   agua: { desdeX: 130, hastaX: 215 },
   ingreso: 'desembarco',
   llegada: 'salida',
+  objetivo: { tipo: 'no-dejar-pasar' },
   limiteFiltrados: 6,
   nodos: {
     desembarco: { x: 130, y: 500 },

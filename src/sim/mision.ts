@@ -1,4 +1,5 @@
 import { crearAzar, type Azar } from './azar';
+import { evaluar, OBJETIVO_COMUN, type Objetivo } from './objetivo';
 import { puntoEnTramo, Recorrido, type DefRecorrido, type Tramo, type Ubicacion } from './recorrido';
 import {
   distancia,
@@ -38,6 +39,7 @@ export interface DefMision extends DefRecorrido {
   readonly ingreso: string;
   readonly llegada: string;
   readonly limiteFiltrados: number;
+  readonly objetivo?: Objetivo;
   readonly puestos: readonly Punto[];
   readonly reuniones: readonly Punto[];
   readonly retaguardia: readonly Punto[];
@@ -855,13 +857,20 @@ export class Mision {
   }
 
   private revisarOleada(): void {
-    if (this.filtrados > this.definicion.limiteFiltrados) this.estado = 'derrota';
-    else if (this.salidas.length > 0 || this.enemigos.length > 0) return;
-    else if (this.oleadasLanzadas < this.definicion.oleadas.length) {
+    const { objetivo = OBJETIVO_COMUN, limiteFiltrados, oleadas } = this.definicion;
+    const avance = evaluar(objetivo, {
+      filtrados: this.filtrados,
+      limiteFiltrados,
+      quedanEnemigos: this.salidas.length > 0 || this.enemigos.length > 0,
+      quedanOleadas: this.oleadasLanzadas < oleadas.length,
+    });
+    if (avance === 'sigue') return;
+    if (avance === 'oleada-superada') {
       this.cerrarOleada();
       return;
-    } else this.estado = 'victoria';
-    this.eventos.push({ tipo: 'fin', estado: this.estado });
+    }
+    this.estado = avance;
+    this.eventos.push({ tipo: 'fin', estado: avance });
   }
 
   private cerrarOleada(): void {

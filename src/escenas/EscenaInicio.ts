@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser';
 import { niveles, primerNivel } from '../datos/batallas/niveles';
 import { textos } from '../datos/textos/es';
-import { episodiosLiberados } from '../registro/episodios';
+import { episodiosLiberados } from '../registro/campana';
 import { progreso } from '../registro/progreso';
+import type { LlegadaAlMapa } from './EscenaCampana';
 import { opciones } from './opciones';
 import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
@@ -69,7 +70,7 @@ export class EscenaInicio extends Phaser.Scene {
         y: 654,
         texto: textos.episodios.titulo,
         profundidad: 1,
-        alTocar: () => this.scene.start('episodios'),
+        alTocar: () => this.scene.start('campana', { motivo: 'entrar' } satisfies LlegadaAlMapa),
       }),
       crearBotonColonial(this, {
         tipo: 'medio',

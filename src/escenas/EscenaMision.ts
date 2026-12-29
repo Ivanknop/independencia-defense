@@ -1,7 +1,6 @@
 import * as Phaser from 'phaser';
 import { oleadasCortas, PIES_BAJO_CAMINO } from '../datos/ajustes';
 import type { Nivel } from '../datos/batallas/nivel';
-import { buscarNivel } from '../datos/batallas/niveles';
 import { catalogo } from '../datos/catalogo';
 import { RECORTE_CANON } from '../datos/edificios';
 import { EFECTOS } from '../datos/efectos';
@@ -32,6 +31,7 @@ import { Ambiente } from './ambiente';
 import { Cadencia } from './cadencia';
 import { Caminante } from './caminante';
 import { Curvas } from './curvas';
+import type { LlegadaAlMapa } from './EscenaCampana';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { crearDepuracion } from './depuracion';
 import { EfectosCombate } from './efectosCombate';
@@ -104,7 +104,7 @@ export class EscenaMision extends Phaser.Scene {
   private botonSalir!: BotonColonial;
   private botonEmpezar: BotonColonial | null = null;
   private cartas!: CartasTutorial;
-  private placaAbierta = false;
+  private recuadroAbierto = false;
   private yaChocaron = false;
   private yaPasoUno = false;
   private quema: QuemaDelPuente | null = null;
@@ -121,7 +121,7 @@ export class EscenaMision extends Phaser.Scene {
     this.grupoElegido = null;
     this.botonEmpezar = null;
     this.quema = null;
-    this.placaAbierta = false;
+    this.recuadroAbierto = false;
     this.cadencia = new Cadencia();
     this.reloj = 0;
     this.yaChocaron = false;
@@ -141,6 +141,7 @@ export class EscenaMision extends Phaser.Scene {
     delete this.game.canvas.dataset.placa;
     delete this.game.canvas.dataset.produjo;
     delete this.game.canvas.dataset.resultado;
+    delete this.game.canvas.dataset.pregunta;
   }
 
   preload(): void {
@@ -179,11 +180,11 @@ export class EscenaMision extends Phaser.Scene {
     const { titulo, detalle, texto } = placaPrevia;
     const { dataset } = this.game.canvas;
     dataset.placa = PLACA_PREVIA;
-    this.placaAbierta = true;
+    this.recuadroAbierto = true;
     const seguir = () => {
       progreso.marcarPaso(id, PLACA_PREVIA);
       delete dataset.placa;
-      this.placaAbierta = false;
+      this.recuadroAbierto = false;
       cerrar();
     };
     const cerrar = abrirRecuadro(this, {
@@ -196,7 +197,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   override update(_: number, deltaReal: number): void {
-    if (!this.pausada && !this.placaAbierta) this.avanzarCartas(deltaReal);
+    if (!this.pausada && !this.recuadroAbierto) this.avanzarCartas(deltaReal);
     this.acomodarBotones();
     const { detiene } = this.cartas;
     this.tweens.paused = detiene;
@@ -318,8 +319,46 @@ export class EscenaMision extends Phaser.Scene {
       ...BOTON_SALIR,
       texto: textos.salir,
       profundidad,
-      alTocar: () => this.scene.start('inicio'),
+      alTocar: () => this.salir(),
     });
+  }
+
+  private hayBatallaEnCurso(): boolean {
+    const { estado, oleada, pabellones, productores } = this.mision;
+    return estado === 'en-curso' || (estado === 'entre-oleadas' && oleada + pabellones.length + productores.length > 0);
+  }
+
+  private salir(): void {
+    const alMapa = () => this.irAlMapa({ motivo: 'dejar', episodio: this.nivel });
+    if (!this.hayBatallaEnCurso()) {
+      alMapa();
+      return;
+    }
+    this.cerrarMenu();
+    this.recuadroAbierto = true;
+    const { dataset } = this.game.canvas;
+    dataset.pregunta = 'salir';
+    const { titulo, detalle, quedarse } = textos.dejarBatalla;
+    const quedarme = () => {
+      this.recuadroAbierto = false;
+      delete dataset.pregunta;
+      cerrar();
+    };
+    const cerrar = abrirRecuadro(this, {
+      titulo,
+      detalle,
+      filas: [
+        [
+          { tipo: 'principal', texto: quedarse, alTocar: quedarme },
+          { tipo: 'secundario', texto: textos.salir, alTocar: alMapa },
+        ],
+      ],
+      alCerrar: quedarme,
+    });
+  }
+
+  private irAlMapa(llegada: LlegadaAlMapa): void {
+    this.scene.start('campana', llegada);
   }
 
   private seguir(): void {
@@ -888,20 +927,22 @@ export class EscenaMision extends Phaser.Scene {
   private mostrarResultado(): void {
     const { estado, filtrados } = this.mision;
     const gano = estado === 'victoria';
-    const { limiteFiltrados, placa, siguiente } = this.nivel;
+    const { limiteFiltrados, objetivo, placa } = this.nivel;
     const reiniciar = { texto: textos.mision.reiniciar, alTocar: () => this.scene.restart({ nivel: this.nivel }) };
-    const seguir = { texto: textos.siguiente, alTocar: () => this.scene.restart({ nivel: buscarNivel(siguiente ?? null) }) };
+    const alInicio = { texto: textos.alInicio, alTocar: () => this.scene.start('inicio') };
+    const alMapa = {
+      texto: textos.alMapa,
+      alTocar: () => this.irAlMapa({ motivo: gano ? 'ganar' : 'dejar', episodio: this.nivel }),
+    };
     this.game.canvas.dataset.resultado = estado;
     abrirRecuadro(this, {
       titulo: gano ? textos.victoria : textos.derrota,
-      detalle: gano
-        ? textos.mision.detalleVictoria(filtrados, limiteFiltrados)
-        : textos.mision.detalleDerrota(filtrados, limiteFiltrados),
+      detalle: textos.objetivos[objetivo.tipo][gano ? 'victoria' : 'derrota'](filtrados, limiteFiltrados),
       ...(gano && placa && { placa: placa.texto }),
       filas: [
         [
-          { tipo: 'principal', ...(gano && siguiente ? seguir : reiniciar) },
-          { tipo: 'secundario', texto: textos.alInicio, alTocar: () => this.scene.start('inicio') },
+          { tipo: 'principal', ...(gano ? alMapa : reiniciar) },
+          { tipo: 'secundario', ...(gano ? alInicio : alMapa) },
         ],
       ],
     });
