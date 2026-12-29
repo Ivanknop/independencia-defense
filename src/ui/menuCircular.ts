@@ -73,7 +73,7 @@ export class MenuCircular<T> {
       const en = { x: centro.x + Math.cos(angulo) * RADIO, y: centro.y + Math.sin(angulo) * RADIO };
       const fondo = this.circulo(escena, en, () => this.tocar(opcion));
       for (const pieza of opcion.dibujar(en)) this.piezas.push(pieza.setDepth(PROFUNDIDAD.menu));
-      const lado = en.y < centro.y ? -1 : 1;
+      const lado = en.y < centro.y + TACTIL / 2 ? -1 : 1;
       const rotulo = this.texto(
         escena,
         { x: en.x, y: en.y + lado * (TACTIL / 2 + 18) },

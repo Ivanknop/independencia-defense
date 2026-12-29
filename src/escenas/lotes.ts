@@ -92,7 +92,7 @@ export class Lote {
         imagen.setCrop();
         sombra.setAlpha(1);
         this.ponerBanderines();
-        if (this.tipo === 'lote-produccion') this.senales = new Senales(this.escena, imagen, tipo);
+        if (this.tipo === 'lote-produccion' || tipo === 'artilleria') this.senales = new Senales(this.escena, imagen, tipo);
       },
     });
   }

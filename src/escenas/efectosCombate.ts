@@ -7,6 +7,7 @@ import type { Caminante } from './caminante';
 import { HUMO_POLVORA, prepararSenales } from './senales';
 import { puntaDelArma, vistaHacia } from './sprites';
 
+type Canonazo = Extract<EventoMision, { tipo: 'canonazo' }>;
 type Ataque = Extract<EventoMision, { tipo: 'disparo' | 'golpe' }>;
 
 interface Impulso {
@@ -69,6 +70,22 @@ export class EfectosCombate {
     }
   }
 
+  tirarCanon({ desde, hasta }: Canonazo): void {
+    const { desdeElPuesto, vuelo, boca, estallido, nubes } = EFECTOS.canonazo;
+    const canon = { x: desde.x + desdeElPuesto.x, y: desde.y + desdeElPuesto.y };
+    const largo = Math.max(1, Phaser.Math.Distance.BetweenPoints(canon, hasta));
+    const rumbo = { x: (hasta.x - canon.x) / largo, y: (hasta.y - canon.y) / largo };
+    this.brillos.push({ en: canon, ms: EFECTOS.fogonazo.ms, radio: boca, vida: 0 });
+    this.humear(canon, rumbo);
+    this.brillos.push({ en: hasta, ...estallido, vida: -vuelo });
+    for (let i = 0; i < nubes; i++) {
+      const angulo = (i / nubes) * Math.PI * 2;
+      const hacia = { x: Math.cos(angulo), y: Math.sin(angulo) };
+      const lejos = estallido.radio * 0.5;
+      this.soltarNube({ x: hasta.x + hacia.x * lejos, y: hasta.y + hacia.y * lejos }, hacia.x * EFECTOS.humo.empuje);
+    }
+  }
+
   rumboDeAtaque(id: number): Punto | null {
     return this.impulsos.get(id)?.rumbo ?? null;
   }
@@ -108,14 +125,20 @@ export class EfectosCombate {
   }
 
   private humear({ x, y }: Punto, rumbo: Punto): void {
-    const { nubes, desde, empuje, opacidad } = EFECTOS.humo;
+    const { nubes, empuje } = EFECTOS.humo;
     for (let i = 0; i < nubes; i++) {
-      const imagen = this.escena.add
-        .image(x + rumbo.x * i * 5, y + rumbo.y * i * 5 + Phaser.Math.FloatBetween(-4, 4), HUMO_POLVORA)
-        .setScale(desde)
-        .setAlpha(opacidad)
-        .setDepth(PROFUNDIDAD.marcas);
-      this.nubes.push({ imagen, vx: rumbo.x * empuje * (0.6 + i * 0.4), vida: 0 });
+      const en = { x: x + rumbo.x * i * 5, y: y + rumbo.y * i * 5 + Phaser.Math.FloatBetween(-4, 4) };
+      this.soltarNube(en, rumbo.x * empuje * (0.6 + i * 0.4));
     }
+  }
+
+  private soltarNube({ x, y }: Punto, vx: number): void {
+    const { desde, opacidad } = EFECTOS.humo;
+    const imagen = this.escena.add
+      .image(x, y, HUMO_POLVORA)
+      .setScale(desde)
+      .setAlpha(opacidad)
+      .setDepth(PROFUNDIDAD.marcas);
+    this.nubes.push({ imagen, vx, vida: 0 });
   }
 }
