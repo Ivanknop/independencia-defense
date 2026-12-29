@@ -16,7 +16,6 @@ async function correr(page: Page, segundos: number): Promise<void> {
 }
 
 test('en Gálvez se produce, se cubren los dos pasos y se gana', async ({ page }, info) => {
-  test.setTimeout(120_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/galvez-${n}-${info.project.name}.png` });
   const seguir = async () => {
     await tocar(page, 1214, 51);

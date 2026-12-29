@@ -27,7 +27,6 @@ const REDONDEO_DEL_TOQUE = 3;
 const anclas = (page: Page) => lienzo(page).getAttribute('data-anclas');
 
 test('la tropa se mueve con el ancla, también en combate y en pausa', async ({ page }, info) => {
-  test.setTimeout(60_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/ancla-${n}-${info.project.name}.png` });
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));

@@ -37,7 +37,6 @@ async function zonaConLluvia(page: Page): Promise<Buffer> {
 }
 
 test('en Quilmes se colocan tres grupos, se mueve uno y se empieza', async ({ page }, info) => {
-  test.setTimeout(90_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/quilmes-${n}-${info.project.name}.png` });
   const grupos = (valor: string) => expect(lienzo(page)).toHaveAttribute('data-grupos', valor);
   const errores: string[] = [];

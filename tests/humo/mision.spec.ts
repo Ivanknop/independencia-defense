@@ -83,7 +83,6 @@ async function producir(page: Page, y: number, edificio: keyof typeof FICHAS): P
 }
 
 test('sin construir se pierde al pasar el 21 y se puede reiniciar', async ({ page }, info) => {
-  test.setTimeout(90_000);
   const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   await acelerar(page);
   for (let oleada = 1; oleada <= 2; oleada++) {
@@ -100,7 +99,6 @@ test('sin construir se pierde al pasar el 21 y se puede reiniciar', async ({ pag
 });
 
 test('los lotes de producción dan recursos, se dañan, se reparan y los iconos dicen su nombre', async ({ page }, info) => {
-  test.setTimeout(90_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
   const errores = await empezar(page, '/?nivel=incursion&semilla=1806&oleadas=corta');
   await captura('sin-edificios');
@@ -149,7 +147,6 @@ test('los lotes de producción dan recursos, se dañan, se reparan y los iconos 
 });
 
 test('un pabellón se mejora y se vende; la artillería no se elige', async ({ page }, info) => {
-  test.setTimeout(60_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
   const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   const [x, y] = [474, 500];
@@ -210,7 +207,6 @@ test('un edificio de producción se mejora y se vende, y lo que no alcanza queda
 });
 
 test('se construye entre oleadas y en pausa, y se gana produciendo', async ({ page }, info) => {
-  test.setTimeout(120_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
   const pabellones = (n: number) => expect(lienzo(page)).toHaveAttribute('data-pabellones', String(n));
   const errores = await empezar(page, '/?nivel=incursion&semilla=1806&oleadas=corta');

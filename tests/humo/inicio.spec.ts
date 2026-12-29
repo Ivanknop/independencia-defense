@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
 const lienzo = (page: Page) => page.locator('#juego canvas');
 const estado = (page: Page, valor: string) => expect(lienzo(page)).toHaveAttribute('data-estado', valor);
 

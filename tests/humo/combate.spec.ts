@@ -28,7 +28,6 @@ async function capturarDisparos(page: Page, nombre: string): Promise<void> {
 }
 
 test('en Quilmes los británicos tiran y los milicianos les responden', async ({ page }, info) => {
-  test.setTimeout(90_000);
   await page.clock.install();
   await page.goto('/?semilla=1806');
   await esperar(page, 'estado', 'inicio');
@@ -47,7 +46,6 @@ test('en Quilmes los británicos tiran y los milicianos les responden', async ({
 });
 
 test('en la plaza el rancho se convierte y los patricios tiran desde su lugar', async ({ page }, info) => {
-  test.setTimeout(90_000);
   const captura = (n: string) => page.screenshot({ path: `capturas/plaza-${n}-${info.project.name}.png` });
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
