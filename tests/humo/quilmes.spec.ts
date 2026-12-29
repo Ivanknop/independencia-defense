@@ -142,7 +142,7 @@ test('la lluvia se apaga desde Opciones', async ({ page }, info) => {
   await page.screenshot({ path: `capturas/quilmes-sin-lluvia-${info.project.name}.png` });
 });
 
-test('en la tercera carta se puede tocar un puesto iluminado', async ({ page }) => {
+test('en la tercera carta se puede tocar un puesto iluminado', { tag: ['@fundamental', '@webgl'] }, async ({ page }) => {
   await page.clock.install();
   await page.goto('/?semilla=1806');
   await esperarEstado(page, 'inicio');

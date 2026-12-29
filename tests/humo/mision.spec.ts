@@ -146,7 +146,7 @@ test('los lotes de producción dan recursos, se dañan, se reparan y los iconos 
   expect(errores).toEqual([]);
 });
 
-test('un pabellón se mejora y se vende; la artillería no se elige', async ({ page }, info) => {
+test('un pabellón se mejora y se vende; la artillería no se elige', { tag: '@fundamental' }, async ({ page }, info) => {
   const captura = (n: string) => page.screenshot({ path: `capturas/mision-${n}-${info.project.name}.png` });
   const errores = await empezar(page, '/?nivel=incursion&semilla=1806');
   const [x, y] = [474, 500];

@@ -19,7 +19,7 @@ async function abrir(page: Page): Promise<string[]> {
   return errores;
 }
 
-test('la portada entra sola, con su letra, y abre Opciones', async ({ page }, info) => {
+test('la portada entra sola, con su letra, y abre Opciones', { tag: '@fundamental' }, async ({ page }, info) => {
   const pedidos: string[] = [];
   page.on('request', (r) => pedidos.push(r.url()));
   const errores = await abrir(page);
@@ -99,7 +99,7 @@ test('la portada se usa con teclado', async ({ page }, info) => {
   await estado(page, 'preparacion');
 });
 
-test('en vertical pide girar el teléfono', async ({ page }, info) => {
+test('en vertical pide girar el teléfono', { tag: '@fundamental' }, async ({ page }, info) => {
   test.skip(info.project.name !== 'celular', 'El aviso es solo para pantallas táctiles');
   const aviso = page.locator('#girar');
 

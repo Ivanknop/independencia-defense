@@ -13,7 +13,8 @@
     "tipos": "tsc --noEmit",
     "lint": "eslint . && npm run tipos",
     "test": "vitest run",
-    "humo": "playwright test"
+    "humo": "playwright test",
+    "humo:github": "playwright test --grep @fundamental --project=celular --project=webgl"
   },
   "dependencies": {
     "@fontsource/ibarra-real-nova": "6.0.0",
