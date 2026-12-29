@@ -69,11 +69,12 @@ export const catalogo: Catalogo = {
   artilleria: {
     costo: { madera: 40, armas: 80 },
     alcanceMinimo: 70,
-    alcancePorNivel: [220, 220, 270],
+    alcancePorNivel: [220, 220, 260],
     radioDano: 45,
     gradosDeTiro: 45,
-    dano: 200,
-    segundosRecargaPorNivel: [5, 3.5, 3.5],
+    distanciaHostigado: 120,
+    dano: 310,
+    segundosRecargaPorNivel: [5, 4, 4],
     resistencia: 150,
   },
   reglas: {

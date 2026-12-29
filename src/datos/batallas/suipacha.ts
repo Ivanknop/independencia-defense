@@ -13,7 +13,7 @@ export const suipacha: Nivel = {
   conversiones: ['patricios'],
   retiradaFingida: true,
   produccion: ['aserradero', 'armeria'],
-  vecesVidaEnemigo: 1.7,
+  vecesVidaEnemigo: 2.2,
   oleadas: [
     [{ unidad: 'linea_realista', cantidad: 16, segundosEntreUnidades: 1.4 }],
     [{ unidad: 'linea_realista', cantidad: 26, segundosEntreUnidades: 0.8 }],
@@ -23,7 +23,7 @@ export const suipacha: Nivel = {
   recursos: ['madera', 'armas'],
   ajustes: {
     segundosHastaOleada: 3,
-    recursos: { caudales: 0, madera: 150, armas: 120, vestuario: 0 },
+    recursos: { caudales: 0, madera: 140, armas: 160, vestuario: 0 },
   },
   ventajas: { id: 'mayo', decision: ventajasDeMayo },
   cartas: cartasDeSuipacha,

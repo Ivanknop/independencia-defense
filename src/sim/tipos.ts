@@ -58,6 +58,8 @@ export interface DefArtilleria {
   readonly radioDano: number;
   /** Cuánto puede apartarse de la horizontal, a izquierda o a derecha. */
   readonly gradosDeTiro: number;
+  /** Con un enemigo suelto a esta distancia, los artilleros dejan de tirar. */
+  readonly distanciaHostigado: number;
   readonly dano: number;
   readonly segundosRecargaPorNivel: readonly number[];
   readonly resistencia: number;

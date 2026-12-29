@@ -993,13 +993,16 @@ export class Mision {
     return this.catalogo.artilleria.alcancePorNivel[nivel - 1] ?? 0;
   }
 
-  /** Tiene cerca a un enemigo libre, sin tropa que lo distraiga: los artilleros no pueden tirar. */
+  /** Tiene cerca a un enemigo que ningún propio frena: los artilleros no pueden tirar. */
   hostigado(canon: Canon): boolean {
-    return this.enemigos.some((e) => {
-      if (e.vida <= 0 || e.frenadoPor !== null || this.retirada?.seguidores.has(e.id)) return false;
-      const arma = this.catalogo.armas[this.defEnemigo(e.unidad).arma];
-      return this.aTiro(e, canon, arma) && !this.tropas.some((t) => t.vida > 0 && t.formado && this.aTiro(e, t, arma));
-    });
+    const { distanciaHostigado } = this.catalogo.artilleria;
+    return this.enemigos.some(
+      (e) =>
+        e.vida > 0 &&
+        e.frenadoPor === null &&
+        !this.retirada?.seguidores.has(e.id) &&
+        distancia(e, canon) <= distanciaHostigado,
+    );
   }
 
   private actuarArtilleria(): void {
