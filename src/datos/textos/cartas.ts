@@ -52,5 +52,15 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
     texto: () => 'Producí madera y armas, y cubrí más calles.',
     boton: 'Entendido',
   },
+  canon: {
+    titulo: 'El cañón',
+    texto: () => 'Hiere a todo un grupo, pero si se le acercan deja de tirar. Cubrilo con tropa.',
+    boton: 'Entendido',
+  },
+  retirada: {
+    titulo: 'Fingí la retirada',
+    texto: () => 'Una vez por batalla: tocá un pabellón y elegí Retirada. Los siguen y se amontonan.',
+    boton: 'Entendido',
+  },
   mejora: { titulo: 'Subilo de nivel', texto: () => 'Mejoralo: suma un soldado, más vida y más fuerza.' },
 };

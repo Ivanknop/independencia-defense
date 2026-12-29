@@ -1,6 +1,7 @@
 import type { Ajustes, DefMision, Mision } from '../../sim/mision';
 import type { Objetivo } from '../../sim/objetivo';
 import type { Punto, Recurso } from '../../sim/tipos';
+import type { VentajaDeExpedicion } from '../interludios/mayo';
 
 export interface Decorado {
   readonly imagen: string;
@@ -43,7 +44,9 @@ export type IdCarta =
   | 'porton'
   | 'conversion'
   | 'calles'
-  | 'mejora';
+  | 'mejora'
+  | 'canon'
+  | 'retirada';
 
 export interface Carta extends Punto {
   readonly id: IdCarta;
@@ -83,6 +86,8 @@ export interface Nivel extends DefMision {
   readonly azoteas: readonly Punto[];
   readonly recursos: readonly Recurso[];
   readonly ajustes: Ajustes;
+  /** Lo que se eligió en el interludio con este `id`. */
+  readonly ventajas?: { readonly id: string; readonly decision: readonly VentajaDeExpedicion[] };
   readonly cartas?: readonly Carta[];
   readonly quema?: DefQuema;
   readonly placa?: Placa;

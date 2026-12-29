@@ -10,7 +10,7 @@ const recursos: Record<Recurso, string> = {
 };
 
 const costo = (c: Partial<Recursos>) =>
-  (Object.keys(c) as Recurso[]).map((r) => `${c[r]} ${recursos[r].toLowerCase()}`).join(', ');
+  Object.keys(c).length === 0 ? 'gratis' : (Object.keys(c) as Recurso[]).map((r) => `${c[r]} ${recursos[r].toLowerCase()}`).join(', ');
 
 const cantidades = (c: Partial<Recursos>) =>
   (Object.keys(c) as Recurso[]).map((r) => `${c[r]} de ${recursos[r].toLowerCase()}`).join(', ');
@@ -76,6 +76,7 @@ export const textos = {
     titulo: '¿Salir al mapa?',
     detalle: 'Vas a perder lo que hiciste en esta batalla.',
     quedarse: 'Quedarme',
+    alInicio: '¿Salir al inicio?',
   },
   cerrar: 'X',
   confirmar: 'Confirmar',
@@ -83,6 +84,16 @@ export const textos = {
   artilleria: 'Artillería',
   proximamente: 'Próximamente',
   artilleriaPronto: 'Artillería: próximamente',
+  elegirPuesto: 'La tropa frena; el cañón tira.',
+  estadoCanon: (nivel: number, resiste: number) => `Cañón, nivel ${nivel}: resiste ${resiste} %`,
+  canonHostigado: 'Sin tropa cerca no puede tirar.',
+  sinCubrir: '¡Cubrilo!',
+  canonDanado: 'Dañado: no tira hasta repararlo.',
+  retirada: {
+    accion: 'Retirada',
+    explica: 'Fingir retirada: los siguen.',
+    enCurso: '¡Los siguen! Se amontonan.',
+  },
   produccion: {
     estancia: 'Estancia',
     aserradero: 'Aserradero',
@@ -113,7 +124,7 @@ export const textos = {
   tocarCalle: 'Tocá dónde poner la tropa.',
   listo: 'Listo',
   vender: 'Vender',
-  devuelve: (c: Partial<Recursos>) => `Vuelven ${costo(c)}`,
+  devuelveMadera: (madera: number) => (madera > 0 ? `Vuelven ${costo({ madera })}` : 'No vuelve nada.'),
   sinReemplazos: 'Sin armas no hay reemplazos.',
   porOleada: (cantidad: number) => `+${cantidad} por oleada`,
   rinde: (cantidad: number, segundos: number, porOleada: number) =>
@@ -138,6 +149,8 @@ export const textos = {
     'lote-ocupado': 'Ese lote ya está ocupado.',
     'lote-vacio': 'Ese lote está vacío.',
     'lote-sano': 'Ese edificio no está dañado.',
+    'retirada-usada': 'Ya fingiste una retirada.',
+    'nadie-los-sigue': 'No hay enemigos cerca.',
     'faltan-recursos': 'No te alcanzan los recursos.',
   } satisfies Record<MotivoRechazo, string>,
   mision: {

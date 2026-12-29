@@ -1,3 +1,4 @@
+import { alcanzados, elegirBlanco } from './artilleria';
 import { crearAzar, type Azar } from './azar';
 import { evaluar, OBJETIVO_COMUN, type Objetivo } from './objetivo';
 import { puntoEnTramo, Recorrido, type DefRecorrido, type Tramo, type Ubicacion } from './recorrido';
@@ -45,6 +46,8 @@ export interface DefMision extends DefRecorrido {
   readonly retaguardia: readonly Punto[];
   readonly pabellones: readonly TipoEntrenable[];
   readonly conversiones?: readonly TipoEntrenable[];
+  readonly artilleria?: boolean;
+  readonly retiradaFingida?: boolean;
   readonly produccion: readonly TipoProduccion[];
   readonly tropaPrestada?: TropaPrestada;
   readonly filtradosDanan?: boolean;
@@ -55,12 +58,16 @@ export interface DefMision extends DefRecorrido {
 export interface Ajustes {
   readonly segundosHastaOleada: number;
   readonly recursos: Recursos;
+  readonly canonesGratis?: number;
 }
 
-interface Unidad {
+interface Blanco extends Punto {
   readonly id: number;
   vida: number;
   vidaMaxima: number;
+}
+
+interface Unidad extends Blanco {
   x: number;
   y: number;
   xPrevio: number;
@@ -117,6 +124,18 @@ export interface Productor extends Edificio {
   danado: boolean;
 }
 
+export interface Canon extends Edificio, Blanco {
+  readonly puesto: number;
+  pasosParaTirar: number;
+}
+
+interface Retirada {
+  readonly puesto: number;
+  readonly reunion: Punto;
+  readonly seguidores: Set<number>;
+  pasos: number;
+}
+
 export type EstadoMision = 'preparacion' | 'entre-oleadas' | 'en-curso' | 'victoria' | 'derrota';
 
 export type Orden =
@@ -125,6 +144,9 @@ export type Orden =
   | { tipo: 'empezar' }
   | { tipo: 'seguir' }
   | { tipo: 'construir'; puesto: number; pabellon: TipoEntrenable }
+  | { tipo: 'emplazar'; puesto: number }
+  | { tipo: 'reparar-canon'; puesto: number }
+  | { tipo: 'fingir-retirada'; puesto: number }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
   | { tipo: 'convertir'; puesto: number }
@@ -149,6 +171,8 @@ export type MotivoRechazo =
   | 'lote-ocupado'
   | 'lote-vacio'
   | 'lote-sano'
+  | 'retirada-usada'
+  | 'nadie-los-sigue'
   | 'faltan-recursos';
 
 export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
@@ -156,6 +180,7 @@ export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
 export type EventoMision =
   | { tipo: 'disparo'; id: number; desde: Punto; hasta: Punto }
   | { tipo: 'golpe'; id: number; desde: Punto; hasta: Punto }
+  | { tipo: 'canonazo'; puesto: number; desde: Punto; hasta: Punto }
   | { tipo: 'baja'; id: number; bando: 'propio' | 'enemigo' }
   | { tipo: 'filtrado'; id: number }
   | { tipo: 'produccion'; lote: number; recurso: Recurso; cantidad: number }
@@ -176,6 +201,9 @@ function sumar(a: Partial<Recursos>, b: Partial<Recursos>): Partial<Recursos> {
   return total;
 }
 
+/** Al vender no se recuperan las armas ni el vestuario. */
+const loQueVuelve = ({ caudales = 0, madera = 0 }: Partial<Recursos>): Partial<Recursos> => ({ caudales, madera });
+
 export class Mision {
   paso = 0;
   estado: EstadoMision;
@@ -189,12 +217,16 @@ export class Mision {
   readonly grupos: number[] = [];
   readonly pabellones: Pabellon[] = [];
   readonly productores: Productor[] = [];
+  readonly canones: Canon[] = [];
+  retirada: Retirada | null = null;
+  retiradaUsada = false;
 
   private readonly recorrido: Recorrido;
   private readonly reuniones: Ubicacion[];
   private readonly azar: Azar;
   private salidas: Salida[] = [];
   private oleadasLanzadas = 0;
+  private canonesGratis: number;
   private proximoId = 1;
   private eventos: EventoMision[] = [];
 
@@ -206,6 +238,7 @@ export class Mision {
   ) {
     this.estado = definicion.tropaPrestada ? 'preparacion' : 'entre-oleadas';
     this.recursos = { ...ajustes.recursos };
+    this.canonesGratis = ajustes.canonesGratis ?? 0;
     this.recorrido = new Recorrido(definicion);
     this.reuniones = this.separarReuniones();
     this.azar = crearAzar(semilla);
@@ -229,6 +262,7 @@ export class Mision {
       return { ok: true };
     }
     if (orden.tipo === 'construir') return this.construir(orden);
+    if (orden.tipo === 'emplazar') return this.emplazar(orden.puesto);
     if (orden.tipo === 'producir') return this.producir(orden);
     if (orden.tipo === 'mejorar-lote' || orden.tipo === 'vender-lote' || orden.tipo === 'reparar-lote') {
       const productor = this.productores.find((p) => p.lote === orden.lote);
@@ -239,8 +273,19 @@ export class Mision {
       this.productores.splice(this.productores.indexOf(productor), 1);
       return { ok: true };
     }
+    const canon = this.canones.find((c) => c.puesto === orden.puesto);
+    if (canon) {
+      if (orden.tipo === 'mejorar') return this.subirNivel(canon);
+      if (orden.tipo === 'reparar-canon') return this.repararCanon(canon);
+      if (orden.tipo !== 'vender') return { ok: false, motivo: 'no-disponible' };
+      this.reintegrar(canon);
+      this.canones.splice(this.canones.indexOf(canon), 1);
+      return { ok: true };
+    }
     const pabellon = this.pabellones.find((p) => p.puesto === orden.puesto);
     if (!pabellon) return { ok: false, motivo: 'puesto-vacio' };
+    if (orden.tipo === 'reparar-canon') return { ok: false, motivo: 'no-disponible' };
+    if (orden.tipo === 'fingir-retirada') return this.fingirRetirada(pabellon);
     if (orden.tipo === 'convertir') return this.convertir(pabellon);
     if (orden.tipo === 'mover-tropa') return this.moverTropa(pabellon, orden.a);
     return orden.tipo === 'mejorar' ? this.mejorar(pabellon) : this.vender(pabellon);
@@ -293,9 +338,13 @@ export class Mision {
     }
   }
 
-  costoMejora(edificio: Pabellon | Productor): Partial<Recursos> | null {
-    const { costo } =
-      'puesto' in edificio ? this.catalogo.pabellones[edificio.tipo] : this.catalogo.produccion[edificio.tipo];
+  private defDe(edificio: Pabellon | Productor | Canon): { readonly costo: Partial<Recursos> } {
+    if (!('tipo' in edificio)) return this.catalogo.artilleria;
+    return 'puesto' in edificio ? this.catalogo.pabellones[edificio.tipo] : this.catalogo.produccion[edificio.tipo];
+  }
+
+  costoMejora(edificio: Pabellon | Productor | Canon): Partial<Recursos> | null {
+    const { costo } = this.defDe(edificio);
     const veces = this.catalogo.reglas.mejora.vecesCosto[edificio.nivel - 1];
     return veces === undefined ? null : multiplicarCosto(costo, veces);
   }
@@ -304,9 +353,13 @@ export class Mision {
     return multiplicarCosto(gastado, this.catalogo.reglas.fraccionDevuelta);
   }
 
-  costoReparar({ tipo }: Productor): Partial<Recursos> {
+  costoCanon(): Partial<Recursos> {
+    return this.canonesGratis > 0 ? {} : this.catalogo.artilleria.costo;
+  }
+
+  costoReparar(edificio: Productor | Canon): Partial<Recursos> {
     const { fraccionReparacion } = this.catalogo.reglas;
-    const { costo } = this.catalogo.produccion[tipo];
+    const { costo } = this.defDe(edificio);
     return Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.ceil(n * fraccionReparacion)]));
   }
 
@@ -326,12 +379,12 @@ export class Mision {
     return this.catalogo.pabellones[tipo].dotacion + (nivel - 1) * this.catalogo.reglas.mejora.soldadosExtra;
   }
 
-  private subirNivel(edificio: Pabellon | Productor): Respuesta {
+  private subirNivel(edificio: Pabellon | Productor | Canon): Respuesta {
     const costo = this.costoMejora(edificio);
     if (!costo) return { ok: false, motivo: 'nivel-maximo' };
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
     this.pagar(costo);
-    edificio.gastado = sumar(edificio.gastado, costo);
+    edificio.gastado = sumar(edificio.gastado, 'tipo' in edificio ? costo : loQueVuelve(costo));
     edificio.nivel++;
     return { ok: true };
   }
@@ -342,6 +395,15 @@ export class Mision {
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
     this.pagar(costo);
     productor.danado = false;
+    return { ok: true };
+  }
+
+  private repararCanon(canon: Canon): Respuesta {
+    if (canon.vida > 0) return { ok: false, motivo: 'lote-sano' };
+    const costo = this.costoReparar(canon);
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+    this.pagar(costo);
+    canon.vida = canon.vidaMaxima;
     return { ok: true };
   }
 
@@ -365,6 +427,7 @@ export class Mision {
     this.pabellones.splice(this.pabellones.indexOf(pabellon), 1);
     this.retirarTropa(pabellon.puesto);
     this.soltarBloqueos();
+    if (this.retirada?.puesto === pabellon.puesto) this.retirada = null;
     return { ok: true };
   }
 
@@ -379,8 +442,7 @@ export class Mision {
     const { a, costo } = conversion;
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
     this.pagar(costo);
-    const { caudales = 0, madera = 0 } = costo;
-    pabellon.gastado = sumar(pabellon.gastado, { caudales, madera });
+    pabellon.gastado = sumar(pabellon.gastado, loQueVuelve(costo));
     pabellon.tipo = a;
     this.equiparConvertidos();
     return { ok: true };
@@ -459,9 +521,7 @@ export class Mision {
   private construir(orden: Extract<Orden, { tipo: 'construir' }>): Respuesta {
     if (!this.definicion.pabellones.includes(orden.pabellon)) return { ok: false, motivo: 'no-disponible' };
     if (!this.definicion.puestos[orden.puesto]) return { ok: false, motivo: 'puesto-inexistente' };
-    if (this.pabellones.some((p) => p.puesto === orden.puesto)) {
-      return { ok: false, motivo: 'puesto-ocupado' };
-    }
+    if (this.hayEdificioEn(orden.puesto)) return { ok: false, motivo: 'puesto-ocupado' };
     const { costo } = this.catalogo.pabellones[orden.pabellon];
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
 
@@ -478,6 +538,88 @@ export class Mision {
     return { ok: true };
   }
 
+  private hayEdificioEn(puesto: number): boolean {
+    return [...this.pabellones, ...this.canones].some((e) => e.puesto === puesto);
+  }
+
+  private emplazar(puesto: number): Respuesta {
+    if (!this.definicion.artilleria) return { ok: false, motivo: 'no-disponible' };
+    const lugar = this.definicion.puestos[puesto];
+    if (!lugar) return { ok: false, motivo: 'puesto-inexistente' };
+    if (this.hayEdificioEn(puesto)) return { ok: false, motivo: 'puesto-ocupado' };
+    const costo = this.costoCanon();
+    if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
+
+    this.pagar(costo);
+    this.canonesGratis = Math.max(0, this.canonesGratis - 1);
+    const { resistencia } = this.catalogo.artilleria;
+    this.canones.push({
+      id: this.proximoId++,
+      puesto,
+      x: lugar.x,
+      y: lugar.y,
+      nivel: 1,
+      gastado: loQueVuelve(costo),
+      vida: resistencia,
+      vidaMaxima: resistencia,
+      pasosParaTirar: 0,
+    });
+    return { ok: true };
+  }
+
+  puedeFingirRetirada({ puesto }: Pabellon): boolean {
+    return this.estado === 'en-curso' && this.quienesSeguirian(puesto).length > 0;
+  }
+
+  private quienesSeguirian(puesto: number): Enemigo[] {
+    const grupo = this.tropas.filter((t) => t.puesto === puesto && t.formado);
+    const { alcancePersecucion } = this.catalogo.reglas;
+    return this.enemigos.filter((e) =>
+      e.frenadoPor === null
+        ? grupo.some((t) => this.recorrido.porCalle(e, t).largo <= alcancePersecucion)
+        : grupo.some((t) => t.id === e.frenadoPor),
+    );
+  }
+
+  private fingirRetirada(pabellon: Pabellon): Respuesta {
+    const { puesto } = pabellon;
+    if (!this.definicion.retiradaFingida) return { ok: false, motivo: 'no-disponible' };
+    if (this.retiradaUsada) return { ok: false, motivo: 'retirada-usada' };
+    if (!this.puedeFingirRetirada(pabellon)) return { ok: false, motivo: 'nadie-los-sigue' };
+    const seguidores = this.quienesSeguirian(puesto);
+    for (const e of seguidores) this.atraer(e);
+    for (const t of this.tropas) {
+      if (t.puesto === puesto) Object.assign(t, { frenaA: null, sale: false, apunta: null, formado: false, enMarcha: false });
+    }
+    this.retiradaUsada = true;
+    this.retirada = {
+      puesto,
+      reunion: this.puntoDelAncla(pabellon),
+      seguidores: new Set(seguidores.map((e) => e.id)),
+      pasos: enPasos(this.catalogo.reglas.segundosRetiradaFingida),
+    };
+    return { ok: true };
+  }
+
+  private atraer(enemigo: Enemigo): void {
+    Object.assign(enemigo, { frenadoPor: null, sale: false, apunta: null, enCamino: false });
+  }
+
+  private sostenerRetirada(): void {
+    const { retirada } = this;
+    if (!retirada) return;
+    const { alcancePersecucion } = this.catalogo.reglas;
+    for (const e of this.enemigos) {
+      if (e.frenadoPor !== null || retirada.seguidores.has(e.id)) continue;
+      if (this.recorrido.porCalle(e, retirada.reunion).largo > alcancePersecucion) continue;
+      this.atraer(e);
+      retirada.seguidores.add(e.id);
+    }
+    retirada.pasos--;
+    const quedaAlguno = this.enemigos.some((e) => retirada.seguidores.has(e.id));
+    if (retirada.pasos <= 0 || !quedaAlguno) this.retirada = null;
+  }
+
   avanzar(): EventoMision[] {
     if (this.estado !== 'en-curso' && this.estado !== 'entre-oleadas') return [];
     this.eventos = [];
@@ -490,6 +632,7 @@ export class Mision {
       u.pasosParaTirar = Math.max(0, u.pasosParaTirar - 1);
     }
 
+    this.sostenerRetirada();
     this.moverEnemigos();
     this.sacarEnemigos();
     if (this.estado === 'en-curso') this.entregarPorTiempo();
@@ -497,6 +640,7 @@ export class Mision {
     this.equiparConvertidos();
     this.asignarBloqueos();
     this.actuarTropas();
+    this.actuarArtilleria();
     this.actuarEnemigos();
     this.retirarBajas();
     if (this.estado === 'en-curso') this.revisarOleada();
@@ -543,6 +687,11 @@ export class Mision {
         continue;
       }
       if (e.apunta) continue;
+      if (this.retirada?.seguidores.has(e.id)) {
+        const { x, y } = this.retirada.reunion;
+        this.caminar(e, { x: x + e.desplazamiento.x, y: y + e.desplazamiento.y }, velocidad);
+        continue;
+      }
       if (!e.enCamino) {
         this.volverAlCamino(e, velocidad);
         continue;
@@ -619,12 +768,16 @@ export class Mision {
     let lugar = 0;
     while (ocupados.includes(lugar)) lugar++;
 
-    const { x: xPuesto, y: yPuesto } = this.definicion.puestos[puesto]!;
-    const { puertaDesdePuesto } = this.catalogo.reglas;
-    const en = { x: xPuesto + puertaDesdePuesto.x, y: yPuesto + puertaDesdePuesto.y };
+    const en = this.puerta(puesto);
     const tropa = this.tropaDe(tipo);
     const vida = this.vidaTropa(tropa, pabellon.nivel);
     this.agregarTropa({ tipo: tropa, puesto, lugarEnFormacion: lugar, vida, en });
+  }
+
+  private puerta(puesto: number): Punto {
+    const { x, y } = this.definicion.puestos[puesto]!;
+    const { puertaDesdePuesto } = this.catalogo.reglas;
+    return { x: x + puertaDesdePuesto.x, y: y + puertaDesdePuesto.y };
   }
 
   private agregarTropa({
@@ -725,6 +878,10 @@ export class Mision {
         this.pelear(tropa, rival, arma, golpe);
         continue;
       }
+      if (this.retirada?.puesto === tropa.puesto) {
+        this.caminar(tropa, this.puerta(tropa.puesto), def.velocidad);
+        continue;
+      }
       if (!tropa.formado) {
         this.salirALaCalle(tropa, def.velocidad);
         continue;
@@ -760,15 +917,45 @@ export class Mision {
         this.pelear(enemigo, rival, arma, def);
         continue;
       }
-      const elegir = () =>
-        this.tropas
-          .filter((t) => t.vida > 0 && t.formado && this.aTiro(enemigo, t, arma))
+      if (this.retirada?.seguidores.has(enemigo.id)) continue;
+      const masCerca = <T extends Blanco>(blancos: readonly T[]) =>
+        blancos
+          .filter((b) => b.vida > 0 && this.aTiro(enemigo, b, arma))
           .sort((a, b) => distancia(a, enemigo) - distancia(b, enemigo) || a.id - b.id)[0];
-      this.tirar(enemigo, arma, def.dano, this.tropas, elegir, (t) => this.responderAlTiro(t, enemigo, 'tropa'));
+      const elegir = () => masCerca(this.tropas.filter((t) => t.formado)) ?? masCerca(this.canones);
+      this.tirar(enemigo, arma, def.dano, [...this.tropas, ...this.canones], elegir, (blanco) => {
+        if ('frenaA' in blanco) this.responderAlTiro(blanco, enemigo, 'tropa');
+      });
     }
   }
 
-  private aTiro(u: Unidad, blanco: Unidad, { alcance, disparo }: DefArma): boolean {
+  alcanceCanon({ nivel }: Canon): number {
+    return this.catalogo.artilleria.alcancePorNivel[nivel - 1] ?? 0;
+  }
+
+  /** Tiene cerca a un enemigo libre, sin tropa que lo distraiga: los artilleros no pueden tirar. */
+  hostigado(canon: Canon): boolean {
+    return this.enemigos.some((e) => {
+      if (e.vida <= 0 || e.frenadoPor !== null || this.retirada?.seguidores.has(e.id)) return false;
+      const arma = this.catalogo.armas[this.defEnemigo(e.unidad).arma];
+      return this.aTiro(e, canon, arma) && !this.tropas.some((t) => t.vida > 0 && t.formado && this.aTiro(e, t, arma));
+    });
+  }
+
+  private actuarArtilleria(): void {
+    const { alcanceMinimo, radioDano, dano, segundosRecargaPorNivel } = this.catalogo.artilleria;
+    for (const canon of this.canones) {
+      canon.pasosParaTirar = Math.max(0, canon.pasosParaTirar - 1);
+      if (canon.vida <= 0 || canon.pasosParaTirar > 0 || this.hostigado(canon)) continue;
+      const blanco = elegirBlanco(canon, this.enemigos, { alcance: this.alcanceCanon(canon), alcanceMinimo, radioDano });
+      if (!blanco) continue;
+      canon.pasosParaTirar = enPasos(segundosRecargaPorNivel[canon.nivel - 1] ?? 0);
+      for (const e of alcanzados(blanco, this.enemigos, radioDano)) this.danar(e, dano);
+      this.eventos.push({ tipo: 'canonazo', puesto: canon.puesto, ...entre(canon, blanco) });
+    }
+  }
+
+  private aTiro(u: Unidad, blanco: Blanco, { alcance, disparo }: DefArma): boolean {
     const lejos = distancia(u, blanco);
     return disparo !== null && lejos > alcance && lejos <= disparo.alcance;
   }
@@ -788,7 +975,7 @@ export class Mision {
     return disparo ? { ...arma, disparo: { ...disparo, segundosRecarga: disparo.segundosRecarga / veces } } : arma;
   }
 
-  private tirar<T extends Unidad>(
+  private tirar<T extends Blanco>(
     u: Unidad,
     arma: DefArma,
     dano: number,
@@ -905,7 +1092,7 @@ export class Mision {
     for (const r of Object.keys(costo) as Recurso[]) this.recursos[r] -= costo[r] ?? 0;
   }
 
-  private danar(blanco: Unidad, dano: number): void {
+  private danar(blanco: Blanco, dano: number): void {
     blanco.vida -= dano * (1 + (this.azar() * 2 - 1) * this.catalogo.reglas.variacionDano);
   }
 

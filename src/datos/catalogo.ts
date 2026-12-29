@@ -66,6 +66,15 @@ export const catalogo: Catalogo = {
     },
     tienda: { costo: { caudales: 50, madera: 20 }, recurso: 'vestuario', cantidadPorNivel: [3, 5, 7] },
   },
+  artilleria: {
+    costo: { madera: 40, armas: 80 },
+    alcanceMinimo: 70,
+    alcancePorNivel: [220, 220, 270],
+    radioDano: 45,
+    dano: 130,
+    segundosRecargaPorNivel: [5, 3.5, 3.5],
+    resistencia: 150,
+  },
   reglas: {
     variacionDano: 0.2,
     desvioMaximo: 12,
@@ -81,5 +90,6 @@ export const catalogo: Catalogo = {
     fraccionReparacion: 0.25,
     ayudaVecinos: { madera: 20 },
     desvioMaximoAbajo: 10,
+    segundosRetiradaFingida: 6,
   },
 };

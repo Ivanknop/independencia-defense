@@ -51,6 +51,16 @@ export interface DefProduccion {
   readonly cantidadPorOleada?: readonly number[];
 }
 
+export interface DefArtilleria {
+  readonly costo: Partial<Recursos>;
+  readonly alcanceMinimo: number;
+  readonly alcancePorNivel: readonly number[];
+  readonly radioDano: number;
+  readonly dano: number;
+  readonly segundosRecargaPorNivel: readonly number[];
+  readonly resistencia: number;
+}
+
 export interface Reglas {
   readonly variacionDano: number;
   readonly desvioMaximo: number;
@@ -71,6 +81,7 @@ export interface Reglas {
   readonly fraccionReparacion: number;
   readonly ayudaVecinos: Partial<Recursos>;
   readonly desvioMaximoAbajo: number;
+  readonly segundosRetiradaFingida: number;
 }
 
 export interface Catalogo {
@@ -79,6 +90,7 @@ export interface Catalogo {
   readonly enemigos: Readonly<Record<string, DefEnemigo>>;
   readonly pabellones: Readonly<Record<TipoEntrenable, DefPabellon>>;
   readonly produccion: Readonly<Record<TipoProduccion, DefProduccion>>;
+  readonly artilleria: DefArtilleria;
   readonly reglas: Reglas;
 }
 

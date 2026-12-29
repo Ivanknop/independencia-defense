@@ -1,0 +1,85 @@
+import { ventajasDeMayo } from '../interludios/mayo';
+import { placas } from '../textos/placas';
+import type { Nivel } from './nivel';
+import { cartasDeSuipacha } from './suipacha-cartas';
+
+const QUEBRADA_SUR = 'sur';
+
+export const suipacha: Nivel = {
+  id: 'suipacha',
+  fondo: 'assets/mapas/suipacha-fondo.png',
+  decorado: [],
+  ingreso: 'ingreso',
+  llegada: 'salida',
+  objetivo: { tipo: 'no-dejar-pasar' },
+  limiteFiltrados: 15,
+  nodos: {
+    ingreso: { x: -40, y: 360 },
+    llano: { x: 240, y: 360 },
+    norte: { x: 400, y: 170 },
+    finNorte: { x: 760, y: 170 },
+    sur: { x: 400, y: 560 },
+    finSur: { x: 760, y: 560 },
+    junta: { x: 980, y: 360 },
+    salida: { x: 1320, y: 360 },
+  },
+  tramos: [
+    { desde: 'ingreso', hasta: 'llano', peso: 1 },
+    { desde: 'llano', hasta: 'junta', peso: 1 },
+    { desde: 'llano', hasta: 'norte', peso: 1 },
+    { desde: 'llano', hasta: QUEBRADA_SUR, peso: 1 },
+    { desde: 'norte', hasta: 'finNorte', peso: 1 },
+    { desde: 'finNorte', hasta: 'junta', peso: 1 },
+    { desde: 'sur', hasta: 'finSur', peso: 1 },
+    { desde: 'finSur', hasta: 'junta', peso: 1 },
+    { desde: 'junta', hasta: 'salida', peso: 1 },
+  ],
+  puestos: [
+    { x: 470, y: 265 },
+    { x: 590, y: 265 },
+    { x: 710, y: 265 },
+    { x: 470, y: 460 },
+    { x: 590, y: 460 },
+    { x: 710, y: 460 },
+    { x: 1035, y: 255 },
+    { x: 1035, y: 465 },
+  ],
+  reuniones: [
+    { x: 470, y: 170 },
+    { x: 590, y: 360 },
+    { x: 710, y: 170 },
+    { x: 470, y: 560 },
+    { x: 500, y: 360 },
+    { x: 710, y: 560 },
+    { x: 1035, y: 360 },
+    { x: 1120, y: 360 },
+  ],
+  muros: [],
+  azoteas: [],
+  retaguardia: [
+    { x: 1200, y: 190 },
+    { x: 1200, y: 490 },
+    { x: 1200, y: 610 },
+  ],
+  pabellones: ['milicianos'],
+  conversiones: ['patricios'],
+  artilleria: true,
+  retiradaFingida: true,
+  produccion: ['aserradero', 'armeria'],
+  vecesVidaEnemigo: 1.5,
+  oleadas: [
+    [{ unidad: 'linea_realista', cantidad: 12, segundosEntreUnidades: 1.6, evitaNodo: QUEBRADA_SUR }],
+    [{ unidad: 'linea_realista', cantidad: 26, segundosEntreUnidades: 0.9 }],
+    [{ unidad: 'linea_realista', cantidad: 45, segundosEntreUnidades: 0.55 }],
+    [{ unidad: 'linea_realista', cantidad: 60, segundosEntreUnidades: 0.3 }],
+  ],
+  recursos: ['madera', 'armas'],
+  ajustes: {
+    segundosHastaOleada: 3,
+    recursos: { caudales: 0, madera: 150, armas: 120, vestuario: 0 },
+  },
+  ventajas: { id: 'mayo', decision: ventajasDeMayo },
+  cartas: cartasDeSuipacha,
+  placaPrevia: placas.antesDeSuipacha,
+  placa: placas.suipacha,
+};
