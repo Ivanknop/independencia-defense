@@ -41,6 +41,26 @@ describe('progreso guardado', () => {
     },
   );
 
+  it('recuerda la última decisión, y olvidar las cartas no la borra', () => {
+    const guardado = almacen('{"versionEsquema":1,"pasos":[],"ganados":["quilmes"]}');
+    const progreso = crearProgreso(guardado);
+    expect(progreso.decision('mayo')).toBeUndefined();
+    progreso.decidir('mayo', 'armas');
+    progreso.decidir('mayo', 'madera');
+    progreso.olvidarPasos();
+    const despues = crearProgreso(guardado);
+    expect(despues.decision('mayo')).toBe('madera');
+    expect(despues.ganado('quilmes')).toBe(true);
+  });
+
+  it.each(['7', 'null', '["mayo"]', '{"mayo":3}'])('unas decisiones dañadas no arruinan lo demás: %s', (decisiones) => {
+    const progreso = crearProgreso(
+      almacen(`{"versionEsquema":1,"pasos":[],"ganados":["quilmes"],"decisiones":${decisiones}}`),
+    );
+    expect(progreso.decision('mayo')).toBeUndefined();
+    expect(progreso.ganado('quilmes')).toBe(true);
+  });
+
   it('no pisa lo guardado por una versión más nueva, y se sigue jugando', () => {
     const contenido = '{"versionEsquema":2,"ganados":["quilmes"]}';
     const guardado = almacen(contenido);
