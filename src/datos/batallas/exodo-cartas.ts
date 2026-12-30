@@ -8,7 +8,7 @@ export const cartasDeExodo: readonly Carta[] = [
     desde: antesDeOleada(1),
     x: 620,
     y: 440,
-    zonas: [{ forma: 'elipse', x: 90, y: 170, radioX: 120, radioY: 60 }],
+    zonas: [{ forma: 'elipse', x: 90, y: 330, radioX: 120, radioY: 60 }],
   },
   {
     id: 'quemar',

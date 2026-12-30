@@ -89,7 +89,7 @@ export const placas = {
   },
   exodo: {
     texto:
-      'El pueblo recorrió unos 250 kilómetros en cinco días. El 3 de septiembre, la retaguardia de Díaz Vélez venció a la avanzada realista en el combate de las Piedras.',
+      'El pueblo marchó cientos de kilómetros hacia Tucumán. El 3 de septiembre, la retaguardia de Díaz Vélez venció a la avanzada realista en el combate de las Piedras.',
     fuente: [
       'https://elhistoriador.com.ar/el-exodo-del-pueblo-jujeno/',
       'https://es.wikipedia.org/wiki/Combate_de_las_Piedras',

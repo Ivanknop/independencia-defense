@@ -1,23 +1,25 @@
 import type { Oleada, Tanda } from '../../sim/mision';
-import { mapaDeTucuman } from '../mapas/tucuman';
+import { mapaDeTucuman, PRIMER_PASO } from '../mapas/tucuman';
 import { placas } from '../textos/placas';
 import type { Nivel } from './nivel';
 import { cartasDeTucuman } from './tucuman-cartas';
 
-const linea = (ingreso: string, cantidad: number, segundosEntreUnidades: number): Tanda => ({
+const linea = (cantidad: number, segundosEntreUnidades: number, evitaNodo: string): Tanda => ({
   unidad: 'linea_realista',
   cantidad,
   segundosEntreUnidades,
-  ingreso,
+  evitaNodo,
 });
+const deFrente = (cantidad: number, segundos: number) => linea(cantidad, segundos, PRIMER_PASO.rodeo);
+const porElPuente = (cantidad: number, segundos: number) => linea(cantidad, segundos, PRIMER_PASO.camino);
 
 const oleadas: readonly Oleada[] = [
-  [linea('oC', 22, 1.5)],
-  [linea('oC', 17, 1.6), linea('oN', 17, 1.6)],
-  [linea('oN', 23, 1.4), linea('oS', 23, 1.4)],
-  [linea('oC', 20, 1.4), linea('oS', 20, 1.4), linea('nN', 18, 1.5)],
-  [linea('oN', 24, 1.2), linea('oC', 23, 1.2), linea('oS', 23, 1.2)],
-  [linea('oN', 24, 1), linea('oC', 24, 1), linea('oS', 22, 1), linea('nN', 20, 1.1)],
+  [deFrente(22, 1.5)],
+  [porElPuente(34, 1.2)],
+  [porElPuente(34, 1), deFrente(14, 1.2)],
+  [deFrente(20, 1), porElPuente(38, 0.9)],
+  [porElPuente(46, 0.8), deFrente(24, 0.9)],
+  [porElPuente(30, 0.7), deFrente(26, 0.7), porElPuente(34, 0.6)],
 ];
 
 export const tucuman: Nivel = {
@@ -30,7 +32,7 @@ export const tucuman: Nivel = {
   produccion: ['estancia', 'aserradero', 'armeria'],
   fortificable: true,
   sucesos: ['viento', 'langostas', 'viento', 'langostas', 'viento', 'langostas'],
-  vecesVidaEnemigo: 2.2,
+  vecesVidaEnemigo: 2.1,
   oleadas,
   recursos: ['caudales', 'madera', 'armas'],
   ajustes: {

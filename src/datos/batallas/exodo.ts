@@ -1,16 +1,17 @@
 import type { DefMarcha, Oleada, Tanda } from '../../sim/mision';
-import { mapaDeExodo } from '../mapas/exodo';
+import { caminoDeLaCaravana, mapaDeExodo } from '../mapas/exodo';
 import { placas } from '../textos/placas';
 import { cartasDeExodo } from './exodo-cartas';
 import type { Nivel } from './nivel';
 
+const [ATRAS, MONTE, SIERRA, LOMA] = mapaDeExodo.ingresos as [string, string, string, string];
 const CARRETAS = 10;
 const SEGUNDOS_ENTRE_CARRETAS = 4;
 
 const caravana: DefMarcha = {
   unidad: 'carreta',
-  grupos: Array.from({ length: CARRETAS }, (_, i) => ({ ingreso: 'atras', cantidad: 1, alSegundo: i * SEGUNDOS_ENTRE_CARRETAS })),
-  ruta: ['atras', 'quebrada', 'valleN', 'valle', 'vuelta', 'medio', 'loma', 'bajada', 'salida'],
+  grupos: Array.from({ length: CARRETAS }, (_, i) => ({ ingreso: ATRAS, cantidad: 1, alSegundo: i * SEGUNDOS_ENTRE_CARRETAS })),
+  ruta: caminoDeLaCaravana,
 };
 
 const linea = (ingreso: string, cantidad: number, segundosEntreUnidades: number): Tanda => ({
@@ -21,11 +22,12 @@ const linea = (ingreso: string, cantidad: number, segundosEntreUnidades: number)
 });
 
 const oleadas: readonly Oleada[] = [
-  [linea('flancoS', 6, 2)],
-  [linea('flancoS', 8, 2), linea('flancoN', 6, 2)],
-  [linea('atras', 10, 1.8), linea('flancoN', 10, 1.8)],
-  [linea('atras', 12, 1.6), linea('flancoS', 6, 2), linea('flancoN', 10, 1.8)],
-  [linea('atras', 14, 1.4), linea('flancoS', 8, 2), linea('flancoN', 12, 1.6)],
+  [linea(MONTE, 8, 1.8)],
+  [linea(MONTE, 10, 1.8)],
+  [linea(ATRAS, 10, 1.8), linea(SIERRA, 10, 1.6)],
+  [linea(ATRAS, 12, 1.6), linea(SIERRA, 10, 1.6), linea(LOMA, 6, 1.8)],
+  [linea(ATRAS, 14, 1.4), linea(LOMA, 12, 1.6)],
+  [linea(ATRAS, 16, 1.2), linea(LOMA, 10, 1.6)],
 ];
 
 export const exodo: Nivel = {
@@ -43,7 +45,7 @@ export const exodo: Nivel = {
   recursos: ['madera', 'armas'],
   ajustes: {
     segundosHastaOleada: 5,
-    recursos: { caudales: 0, madera: 240, armas: 180, vestuario: 0 },
+    recursos: { caudales: 0, madera: 360, armas: 260, vestuario: 0 },
   },
   cartas: cartasDeExodo,
   placaPrevia: placas.antesDelExodo,

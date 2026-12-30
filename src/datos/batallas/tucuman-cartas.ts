@@ -10,8 +10,8 @@ export const cartasDeTucuman: readonly Carta[] = [
     id: 'jinetes',
     tanda: 1,
     desde: antesDeOleada(1),
-    x: 620,
-    y: 440,
+    x: 320,
+    y: 160,
     zonas: [{ forma: 'elipse', ...puestos[3]!, radioX: 62, radioY: 58 }],
   },
   {

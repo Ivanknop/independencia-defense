@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { exodo } from '../src/datos/batallas/exodo';
 import { galvez } from '../src/datos/batallas/galvez';
 import type { Nivel } from '../src/datos/batallas/nivel';
 import { quilmes } from '../src/datos/batallas/quilmes';
+import { tucuman } from '../src/datos/batallas/tucuman';
 import { BOTON_EMPEZAR, BOTON_SALIR } from '../src/ui/posiciones';
 import type { Punto } from '../src/sim/tipos';
 import { leerOpacidad } from './png';
@@ -24,6 +26,13 @@ const caminoDe = (nivel: Nivel): Zona[] => nivel.tramos.map(({ desde, hasta }) =
     abajo: Math.max(a.y, b.y) + MEDIO_ANCHO_CAMINO,
   };
 });
+const pisaElCamino = ({ nodos, tramos }: Nivel, x: number, y: number) =>
+  tramos.some(({ desde, hasta }) => {
+    const [a, b] = [nodos[desde]!, nodos[hasta]!];
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const parte = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - a.x - dx * parte, y - a.y - dy * parte) < MEDIO_ANCHO_CAMINO;
+  });
 const lotesEn = (centros: readonly Punto[]): Zona[] => centros.map(({ x, y }) => ({
   izq: x - PUESTO.izquierda,
   der: x - PUESTO.izquierda + PUESTO.lado,
@@ -38,7 +47,10 @@ const botones: Zona[] = [BOTON_SALIR, BOTON_EMPEZAR].map(({ tipo, x, y }) => {
 describe.each([
   ['Quilmes', quilmes],
   ['Gálvez', galvez],
+  ['Éxodo', exodo],
+  ['Tucumán', tucuman],
 ] as const)('decorado de %s', (_, nivel) => {
+  const seMueveDebajo = nivel.tamano !== undefined;
   const camino = caminoDe(nivel);
   const puestos = lotesEn(nivel.puestos);
   const produccion = lotesEn(nivel.retaguardia);
@@ -53,7 +65,8 @@ describe.each([
         for (let i = 0; i < ancho; i++) {
           if (!opaco(espejado ? ancho - 1 - i : i, j)) continue;
           const [x, y] = [izquierda + i, base - alto + j];
-          for (const [nombre, zonas] of Object.entries({ camino, puestos, produccion, botones })) {
+          if (pisaElCamino(nivel, x, y)) pisados.add('camino');
+          for (const [nombre, zonas] of Object.entries({ puestos, produccion, botones: seMueveDebajo ? [] : botones })) {
             if (zonas.some((z) => adentro(z, x, y))) pisados.add(nombre);
           }
         }
@@ -62,7 +75,7 @@ describe.each([
     },
   );
 
-  it('los botones no tapan el camino, un puesto ni un lote', () => {
+  it.skipIf(seMueveDebajo)('los botones no tapan el camino, un puesto ni un lote', () => {
     for (const b of botones) {
       for (const z of [...camino, ...puestos, ...produccion]) {
         expect(b.izq < z.der && b.der > z.izq && b.arriba < z.abajo && b.abajo > z.arriba).toBe(false);

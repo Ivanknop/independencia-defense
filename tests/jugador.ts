@@ -47,3 +47,35 @@ export const defensaBuenaDeLasPiedras: Orden[] = [
 ];
 
 export const defensaBuenaDeHuaqui: Orden[] = [...cuartel(4), ...cuartel(5), rancho(0)];
+
+export const estancia = (lote: number): Orden => ({ tipo: 'producir', lote, edificio: 'estancia' });
+
+export const defensaBuenaDelExodo: Orden[] = [
+  ...cuartel(2),
+  aserradero(0),
+  ...cuartel(0),
+  armeria(1),
+  ...cuartel(5),
+  aserradero(2),
+  canon(7),
+  ...cuartel(10),
+  mejorar(5),
+  ...cuartel(9),
+  ...cuartel(6),
+];
+
+export const defensaBuenaDeTucuman: Orden[] = [
+  ...cuartel(0),
+  aserradero(0),
+  ...cuartel(1),
+  armeria(1),
+  ...cuartel(3),
+  estancia(2),
+  canon(2),
+  mejorar(0),
+  mejorar(1),
+  ...cuartel(12),
+  mejorar(3),
+  canon(5),
+  ...cuartel(10),
+];

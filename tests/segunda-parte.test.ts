@@ -3,43 +3,35 @@ import { exodo } from '../src/datos/batallas/exodo';
 import { huaqui } from '../src/datos/batallas/huaqui';
 import { lasPiedras } from '../src/datos/batallas/las-piedras';
 import { tucuman } from '../src/datos/batallas/tucuman';
+import { CAMARA } from '../src/datos/camara';
 import type { Orden } from '../src/sim/mision';
-import { CARTA } from '../src/ui/posiciones';
+import { aPantalla, esMasGrandeQueLaPantalla, marcoDe, mostrarJuntoA, union, vistaInicial } from '../src/escenas/encuadre';
+import { CARTA, loQueTapaLaCarta } from '../src/ui/posiciones';
 import { cajaDe } from '../src/ui/zonas';
-import { armeria, aserradero, canon, convertir, corral, cuartel, defensaBuenaDeHuaqui, defensaBuenaDeLasPiedras, jugar, mejorar, moverTropa, rancho } from './jugador';
+import { defensaBuenaDeHuaqui, defensaBuenaDeLasPiedras, defensaBuenaDelExodo, defensaBuenaDeTucuman, jugar } from './jugador';
 
 const niveles = [lasPiedras, huaqui, exodo, tucuman].map((n) => [n.id, n] as const);
 
 const buenos: Record<string, Orden[]> = {
   'las-piedras': defensaBuenaDeLasPiedras,
   huaqui: defensaBuenaDeHuaqui,
-  exodo: [
-    rancho(2),
-    moverTropa(2, 330, 560),
-    aserradero(0),
-    convertir(2),
-    rancho(4),
-    moverTropa(4, 800, 360),
-    armeria(1),
-    convertir(4),
-    ...cuartel(0),
-    canon(5),
-    mejorar(2),
-    mejorar(4),
-  ],
-  tucuman: [
-    ...cuartel(6),
-    aserradero(0),
-    ...cuartel(7),
-    armeria(1),
-    corral(3),
-    corral(1),
-    canon(5),
-    ...cuartel(4),
-    mejorar(6),
-    mejorar(7),
-  ],
+  exodo: defensaBuenaDelExodo,
+  tucuman: defensaBuenaDeTucuman,
 };
+
+describe.each([
+  ['Éxodo', exodo, 2520],
+  ['Tucumán', tucuman, 1920],
+] as const)('%s: mapa más grande que la pantalla', (_, nivel, ancho) => {
+  it('arranca de cerca mirando al primer ingreso', () => {
+    const marco = marcoDe(nivel, { ancho: 1280, alto: 720 });
+    expect(marco.mapa).toEqual({ ancho, alto: 1080 });
+    const vista = vistaInicial(marco, nivel.nodos[nivel.ingresos[0]!]!);
+    const primero = aPantalla(vista, nivel.nodos[nivel.tramos.find((t) => t.desde === nivel.ingresos[0])!.hasta]!);
+    expect([vista.x, vista.zoom]).toEqual([0, 1]);
+    expect(primero.x > 0 && primero.y > 97 && primero.y < 652).toBe(true);
+  });
+});
 
 describe.each(niveles)('%s', (id, nivel) => {
   it.each([1, 2, 3])('sin construir se pierde, y con un buen plan se gana (semilla %i)', { timeout: 30_000 }, (semilla) => {
@@ -62,9 +54,19 @@ describe.each(niveles)('%s', (id, nivel) => {
   });
 
   it('las cartas entran en la pantalla y no tapan lo que iluminan', () => {
-    for (const { x, y, zonas } of nivel.cartas!) {
+    const marco = marcoDe(nivel, { ancho: 1280, alto: 720 });
+    let vista = vistaInicial(marco, nivel.nodos[nivel.ingresos[0]!]!);
+    for (const carta of nivel.cartas!) {
+      const { x, y, zonas } = carta;
       expect(x + CARTA.ancho <= 1280 && y + CARTA.alto <= 720).toBe(true);
-      for (const c of zonas.map(cajaDe)) {
+      if (zonas.length > 0 && esMasGrandeQueLaPantalla(marco)) {
+        vista = mostrarJuntoA(marco, vista, union(zonas.map(cajaDe)), loQueTapaLaCarta(carta));
+      }
+      for (const zona of zonas.map(cajaDe)) {
+        const c = { ...aPantalla(vista, zona), ancho: zona.ancho * vista.zoom, alto: zona.alto * vista.zoom };
+        const centro = { x: c.x + c.ancho / 2, y: c.y + c.alto / 2 };
+        if (esMasGrandeQueLaPantalla(marco)) expect(centro.y).toBeGreaterThan(CAMARA.franjaDeArriba);
+        expect(centro.x > 0 && centro.x < 1280 && centro.y > 0 && centro.y < 720).toBe(true);
         const separadas = c.x >= x + CARTA.ancho || c.x + c.ancho <= x || c.y >= y + CARTA.alto || c.y + c.alto <= y;
         expect(separadas).toBe(true);
       }
