@@ -58,6 +58,7 @@ import { opciones } from './opciones';
 import { Vigia } from './peligros';
 import { QuemaDelPuente } from './quemaDelPuente';
 import { dibujarMartillo } from './senales';
+import { musicaDe } from './musica';
 import { cargarSonidos, Sonido } from './sonido';
 import { cargarSprites, crearSprite, usarFiltroPixelArt } from './sprites';
 import { VeloDeSuceso } from './sucesos';
@@ -243,7 +244,12 @@ export class EscenaMision extends Phaser.Scene {
 
   private mostrarPlacaPrevia(): void {
     const { id, placaPrevia } = this.nivel;
-    if (!placaPrevia || progreso.pasoVisto(id, PLACA_PREVIA)) return;
+    const musica = musicaDe(this);
+    if (!placaPrevia || progreso.pasoVisto(id, PLACA_PREVIA)) {
+      musica.irA('batalla');
+      return;
+    }
+    musica.irA('placa-previa');
     const { titulo, detalle, texto } = placaPrevia;
     const { dataset } = this.game.canvas;
     dataset.placa = PLACA_PREVIA;
@@ -251,6 +257,7 @@ export class EscenaMision extends Phaser.Scene {
     const seguir = () => {
       progreso.marcarPaso(id, PLACA_PREVIA);
       delete dataset.placa;
+      musica.irA('batalla');
       this.recuadroAbierto = false;
       cerrar();
     };

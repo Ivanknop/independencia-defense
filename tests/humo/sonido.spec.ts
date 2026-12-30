@@ -4,7 +4,7 @@ import { correr, dato, esperar, lienzo, tocar } from './jugador';
 const JUGAR = [514, 654] as const;
 const OPCIONES = [960, 654] as const;
 const EFECTOS = [482, 308] as const;
-const CREDITOS = [798, 420] as const;
+const CREDITOS = [482, 532] as const;
 const PAUSA = [1214, 51] as const;
 const EFECTOS_EN_PAUSA = [1182, 674] as const;
 const SALTEAR = [1180, 44] as const;

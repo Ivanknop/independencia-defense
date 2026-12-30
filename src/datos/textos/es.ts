@@ -62,6 +62,7 @@ export const textos = {
   opciones: {
     titulo: 'Opciones',
     efectos: (si: boolean) => `Efectos: ${si ? 'Sí' : 'No'}`,
+    musica: (si: boolean) => `Música: ${si ? 'Sí' : 'No'}`,
     lluvia: (si: boolean) => `Lluvia: ${si ? 'Sí' : 'No'}`,
     repetirTutorial: 'Ver tutorial',
     tutorialListo: 'Se repetirá',
@@ -69,13 +70,14 @@ export const textos = {
   },
   creditos: {
     titulo: 'Créditos',
-    detalle: 'Sonidos',
+    detalle: 'Música y sonidos',
     texto: [
+      'Música, autor y licencia: Gemini.',
       'Disparo: National Park Service.',
       'Cañón y clarín: craigsmith, Freesound.',
       'Espadas y peleas: StarNinjas, Ben Jaszczak y Brian Nelson, OpenGameArt.',
       'Martillos: paquete game-sound-effects, npm.',
-      'Todos de dominio público o con licencia CC0.',
+      'Los sonidos son de dominio público o con licencia CC0.',
     ].join('\n'),
     volver: 'Volver',
   },

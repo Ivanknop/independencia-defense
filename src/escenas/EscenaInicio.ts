@@ -4,6 +4,7 @@ import { textos } from '../datos/textos/es';
 import { episodiosLiberados, todosLosEpisodios, type Llegada } from '../registro/campana';
 import { progreso } from '../registro/progreso';
 import { abrirEpisodio } from './abrirEpisodio';
+import { musicaDe } from './musica';
 import { opciones } from './opciones';
 import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
@@ -32,6 +33,7 @@ export class EscenaInicio extends Phaser.Scene {
   }
 
   create(): void {
+    musicaDe(this).irA('inicio');
     const { width, height } = this.scale;
     const imagen = this.add.image(width / 2, height / 2, 'portada').setDisplaySize(width, height);
     const titulo = this.crearTitulo();
@@ -128,7 +130,7 @@ export class EscenaInicio extends Phaser.Scene {
   }
 
   private abrirOpciones(): void {
-    const { efectos, lluvia, titulo, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
+    const { efectos, musica, lluvia, titulo, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
     this.abrirPanel('opciones', (alCerrar) => ({
       titulo,
       filas: [
@@ -143,14 +145,23 @@ export class EscenaInicio extends Phaser.Scene {
           },
           {
             tipo: 'secundario',
+            texto: musica(progreso.musica),
+            alTocar: (boton) => {
+              progreso.ponerMusica(!progreso.musica);
+              musicaDe(this).prender(progreso.musica);
+              boton.cambiarTexto(musica(progreso.musica));
+            },
+          },
+        ],
+        [
+          {
+            tipo: 'secundario',
             texto: lluvia(preferencias.lluvia),
             alTocar: (boton) => {
               preferencias.lluvia = !preferencias.lluvia;
               boton.cambiarTexto(lluvia(preferencias.lluvia));
             },
           },
-        ],
-        [
           {
             tipo: 'secundario',
             texto: repetirTutorial,
@@ -159,6 +170,8 @@ export class EscenaInicio extends Phaser.Scene {
               boton.cambiarTexto(tutorialListo);
             },
           },
+        ],
+        [
           {
             tipo: 'secundario',
             texto: textos.creditos.titulo,
@@ -167,8 +180,8 @@ export class EscenaInicio extends Phaser.Scene {
               this.abrirCreditos();
             },
           },
+          { tipo: 'principal', texto: cerrar, alTocar: alCerrar },
         ],
-        [{ tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
       ],
     }));
   }

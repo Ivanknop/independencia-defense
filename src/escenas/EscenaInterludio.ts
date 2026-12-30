@@ -5,6 +5,7 @@ import { progreso } from '../registro/progreso';
 import { cargarBotonesColoniales } from '../ui/botonColonial';
 import { crearCartaInterludio, type VistaInterludio } from '../ui/cartaInterludio';
 import { alTerminarInterludio } from './abrirEpisodio';
+import { musicaDe } from './musica';
 import { opciones } from './opciones';
 
 export class EscenaInterludio extends Phaser.Scene {
@@ -31,6 +32,7 @@ export class EscenaInterludio extends Phaser.Scene {
   }
 
   create(): void {
+    musicaDe(this).irA('interludio');
     this.add.image(0, 0, this.interludio.id).setOrigin(0);
     this.mostrarCarta(0);
     this.game.canvas.dataset.estado = 'interludio';

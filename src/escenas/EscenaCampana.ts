@@ -9,6 +9,7 @@ import { BOTON_JUGAR_NIVEL, BOTON_OTRA_PARTE, BOTON_VOLVER, PANEL_NIVEL, TITULO_
 import { cargarSellos, crearSelloNivel, type SelloNivel } from '../ui/selloNivel';
 import { usarTeclado } from '../ui/teclado';
 import { abrirEpisodio } from './abrirEpisodio';
+import { musicaDe } from './musica';
 
 const PANEL = 'panel-campana';
 
@@ -43,6 +44,7 @@ export class EscenaCampana extends Phaser.Scene {
   }
 
   create(): void {
+    musicaDe(this).irA('mapa');
     const { parte, elegido, finDeParte } = alLlegarAlMapa<Episodio, Parte>(partes, progreso, this.llegada);
     this.parte = parte;
     this.add.image(0, 0, claveFondo(parte)).setOrigin(0);

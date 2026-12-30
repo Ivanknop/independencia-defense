@@ -45,11 +45,11 @@ describe('progreso guardado', () => {
     const guardado = almacen('{"versionEsquema":1,"pasos":[],"ganados":["quilmes"]}');
     const progreso = crearProgreso(guardado);
     expect(progreso.decision('mayo')).toBeUndefined();
+    progreso.decidir('mayo', 'canon');
     progreso.decidir('mayo', 'armas');
-    progreso.decidir('mayo', 'madera');
     progreso.olvidarPasos();
     const despues = crearProgreso(guardado);
-    expect(despues.decision('mayo')).toBe('madera');
+    expect(despues.decision('mayo')).toBe('armas');
     expect(despues.ganado('quilmes')).toBe(true);
   });
 
@@ -62,6 +62,18 @@ describe('progreso guardado', () => {
     expect(crearProgreso(guardado).efectos).toBe(false);
     progreso.ponerEfectos(true);
     expect(crearProgreso(guardado).efectos).toBe(true);
+  });
+
+  it('la música se recuerda aparte de los efectos, y un guardado de antes la trae prendida', () => {
+    const guardado = almacen('{"versionEsquema":1,"pasos":[],"ganados":["quilmes"],"efectos":false}');
+    const progreso = crearProgreso(guardado);
+    expect([progreso.musica, progreso.efectos]).toEqual([true, false]);
+    progreso.ponerMusica(false);
+    progreso.ponerEfectos(true);
+    const despues = crearProgreso(guardado);
+    expect([despues.musica, despues.efectos]).toEqual([false, true]);
+    despues.ponerMusica(true);
+    expect(crearProgreso(guardado).musica).toBe(true);
   });
 
   it.each(['7', 'null', '["mayo"]', '{"mayo":3}'])('unas decisiones dañadas no arruinan lo demás: %s', (decisiones) => {

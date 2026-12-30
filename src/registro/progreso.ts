@@ -9,6 +9,8 @@ export interface Progreso {
   readonly todoLiberado: boolean;
   readonly efectos: boolean;
   ponerEfectos(si: boolean): void;
+  readonly musica: boolean;
+  ponerMusica(si: boolean): void;
 }
 
 export interface Almacen {
@@ -33,6 +35,7 @@ interface Recuperado {
   readonly ganados: string[];
   readonly decisiones?: [string, string][];
   readonly efectos?: boolean;
+  readonly musica?: boolean;
   readonly esDeVersionPosterior?: boolean;
 }
 
@@ -45,6 +48,7 @@ function recuperar(almacen: Almacen): Recuperado {
         ganados: textosDe(guardado.ganados),
         decisiones: decisionesDe(guardado.decisiones),
         efectos: guardado.efectos !== false,
+        musica: guardado.musica !== false,
       };
     }
     const esDeVersionPosterior = Number(guardado.versionEsquema) > VERSION_ESQUEMA;
@@ -60,6 +64,7 @@ export function crearProgreso(almacen: Almacen, todoLiberado = false): Progreso 
   const ganados = new Set(inicial.ganados);
   const decisiones = new Map(inicial.decisiones);
   let efectos = inicial.efectos ?? true;
+  let musica = inicial.musica ?? true;
   const guardarSiSePuede = () => {
     if (inicial.esDeVersionPosterior) return;
     const contenido = {
@@ -68,6 +73,7 @@ export function crearProgreso(almacen: Almacen, todoLiberado = false): Progreso 
       ganados: [...ganados],
       ...(decisiones.size > 0 && { decisiones: Object.fromEntries(decisiones) }),
       ...(!efectos && { efectos }),
+      ...(!musica && { musica }),
     };
     try {
       almacen.escribir(JSON.stringify(contenido));
@@ -100,6 +106,13 @@ export function crearProgreso(almacen: Almacen, todoLiberado = false): Progreso 
     },
     ponerEfectos: (si) => {
       efectos = si;
+      guardarSiSePuede();
+    },
+    get musica() {
+      return musica;
+    },
+    ponerMusica: (si) => {
+      musica = si;
       guardarSiSePuede();
     },
   };
