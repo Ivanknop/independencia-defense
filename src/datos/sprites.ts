@@ -6,7 +6,6 @@ export const spritePorUnidad = {
   jinete: 'jinete_criollo',
   retirado: 'patricio',
   miliciano_paraguayo: 'miliciano_paraguayo',
-  fusilero_paraguayo: 'fusilero_paraguayo',
 } as const satisfies Record<string, string>;
 
 export type Unidad = keyof typeof spritePorUnidad;
@@ -48,7 +47,6 @@ export const formas: Record<IdSprite, FormaDeSprite> = {
   linea_britanica: soldado,
   miliciano: soldado,
   miliciano_paraguayo: soldado,
-  fusilero_paraguayo: soldado,
   jinete_criollo: {
     quieto: { lado: 96, pies: 93 },
     marcha: { lado: 96, pies: 93, vistas: VISTAS_PROPIAS, cuadros: 4, pxPorCiclo: 80 },
@@ -90,5 +88,4 @@ export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeA
   },
   miliciano: posesDelMiliciano,
   miliciano_paraguayo: posesDelMiliciano,
-  fusilero_paraguayo: posesDelMiliciano,
 };

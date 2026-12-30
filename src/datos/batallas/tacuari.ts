@@ -5,14 +5,10 @@ import type { Nivel } from './nivel';
 import { cartasDeTacuari } from './tacuari-cartas';
 
 const SEGUNDOS_POR_OLEADA = 45;
-const LANCEROS_POR_FUSILERO = 3;
+const POR_GRUPO = 4;
 
-/** Grupos de cuatro: tres con lanza y uno con fusil. */
 const milicia = (ingreso: string, grupos: number, segundosEntreUnidades: number): Tanda[] =>
-  Array.from({ length: grupos }).flatMap(() => [
-    { unidad: 'miliciano_paraguayo', cantidad: LANCEROS_POR_FUSILERO, segundosEntreUnidades, ingreso },
-    { unidad: 'fusilero_paraguayo', cantidad: 1, segundosEntreUnidades, ingreso },
-  ]);
+  grupos > 0 ? [{ unidad: 'miliciano_paraguayo', cantidad: grupos * POR_GRUPO, segundosEntreUnidades, ingreso }] : [];
 
 const oleada = (norte: number, oeste: number, sur: number, segundos: number): Oleada => [
   ...milicia('norte', norte, segundos),

@@ -44,7 +44,6 @@ export const catalogo: Catalogo = {
     linea_realista: infanteriaDeLinea,
     linea_britanica: infanteriaDeLinea,
     miliciano_paraguayo: milicianoParaguayo,
-    fusilero_paraguayo: { ...milicianoParaguayo, arma: 'fusil' },
   },
   pabellones: {
     milicianos: {

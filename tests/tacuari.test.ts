@@ -17,12 +17,11 @@ const correr = (m: Mision, segundos: number) => {
 };
 
 describe('Tacuarí', () => {
-  it('son cinco oleadas cada vez más grandes, con un fusilero cada cuatro, y todas entran a tiempo', () => {
+  it('son cinco oleadas cada vez más grandes, solo con lanceros que pelean de cerca, y todas entran a tiempo', () => {
     const totales = tacuari.oleadas.map((o) => o.reduce((n, t) => n + t.cantidad, 0));
     expect(totales).toEqual([24, 32, 40, 48, 56]);
     for (const o of tacuari.oleadas) {
-      const fusileros = o.filter((t) => t.unidad === 'fusilero_paraguayo').reduce((n, t) => n + t.cantidad, 0);
-      expect(fusileros * 4).toBe(o.reduce((n, t) => n + t.cantidad, 0));
+      for (const { unidad } of o) expect(catalogo.armas[catalogo.enemigos[unidad]!.arma].disparo).toBeNull();
       for (const ingreso of tacuari.ingresos) {
         const tarda = o.filter((t) => t.ingreso === ingreso).reduce((s, t) => s + t.cantidad * t.segundosEntreUnidades, 0);
         expect(tacuari.ajustes.segundosHastaOleada + tarda).toBeLessThan(SEGUNDOS);
