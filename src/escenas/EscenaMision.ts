@@ -43,7 +43,7 @@ import { cargarCaravana, Caravana } from './caravana';
 import { cargarDecorado, dibujarDecorado } from './decorado';
 import { cargarHeroe, dibujarAliento, FiguraDelHeroe } from './heroe';
 import { dibujarLlama, Fuego } from './fuego';
-import { dibujarMuro, PuntoDeMuro } from './muros';
+import { cargarMuros, crearMuro, PuntoDeMuro } from './muros';
 import { BotonEspecial } from '../ui/botonEspecial';
 import { crearDepuracion } from './depuracion';
 import { EfectosCombate } from './efectosCombate';
@@ -193,6 +193,7 @@ export class EscenaMision extends Phaser.Scene {
     cargarLotes(this);
     cargarSonidos(this);
     if (this.nivel.marcha) cargarCaravana(this);
+    if (this.nivel.fortificable) cargarMuros(this);
     if (this.nivel.heroe) cargarHeroe(this, this.nivel.heroe);
   }
 
@@ -769,10 +770,8 @@ export class EscenaMision extends Phaser.Scene {
     ]);
   }
 
-  private dibujarMuroEnMenu({ x, y }: Punto, nivel: number): Phaser.GameObjects.Graphics {
-    const dibujo = this.add.graphics({ x, y: y + 12 }).setScale(0.6);
-    dibujarMuro(dibujo, { x: 0, y: 0 }, { x: 1, y: 0 }, nivel, false);
-    return dibujo;
+  private dibujarMuroEnMenu({ x, y }: Punto, nivel: number): Phaser.GameObjects.Image {
+    return crearMuro(this, nivel, x, y + 16).setScale(0.6);
   }
 
   private abrirMenuCanon(lote: Lote, canon: Canon): void {

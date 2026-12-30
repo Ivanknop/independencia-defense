@@ -4,33 +4,31 @@ import type { Punto } from '../sim/tipos';
 import { COLOR, PROFUNDIDAD, TACTIL } from '../ui/estilo';
 
 const MEDIO_CAMINO = 40;
-const BLOQUES = 5;
-const ESTILOS = [
-  { relleno: 0x8a5a2b, luz: 0xb07a40, ancho: 22, alto: 20 },
-  { relleno: 0xa8734a, luz: 0xcf9d6f, ancho: 26, alto: 28 },
-  { relleno: 0x84807a, luz: 0xb5b0a6, ancho: 30, alto: 36 },
-] as const;
+const MARCA = 0x8a5a2b;
+const MUROS = ['barricada', 'tapial', 'parapeto'] as const;
+const ESCOMBROS = 'escombros';
+/** Cuánto baja la imagen desde el centro del camino. */
+const BASE = { horizontal: 52, vertical: 20 } as const;
+type Camino = keyof typeof BASE;
+const claveMuro = (nombre: string, camino: Camino) => `muro-${nombre}-${camino}`;
 
-export function dibujarMuro(g: Phaser.GameObjects.Graphics, { x, y }: Punto, cruza: Punto, nivel: number, roto: boolean): void {
-  const { relleno, luz, ancho, alto } = ESTILOS[nivel - 1]!;
-  const bloques = Array.from({ length: BLOQUES }, (_, i) => {
-    const lejos = ((i + 0.5) / BLOQUES - 0.5) * 2 * MEDIO_CAMINO;
-    return { x: x + cruza.x * lejos, y: y + cruza.y * lejos };
-  }).sort((a, b) => a.y - b.y);
-  bloques.forEach((b, i) => {
-    const altura = roto ? 6 + (i % 2) * 5 : alto + (nivel === ESTILOS.length && i % 2 === 0 ? 8 : 0);
-    const corrido = roto ? ((i % 3) - 1) * 9 : 0;
-    const izquierda = b.x - ancho / 2 + corrido;
-    const techo = b.y + MEDIO_CAMINO / BLOQUES - altura;
-    g.fillStyle(relleno).fillRect(izquierda, techo, ancho, altura);
-    g.fillStyle(luz).fillRect(izquierda, techo, ancho, Math.min(6, altura));
-    g.lineStyle(2, COLOR.tinta).strokeRect(izquierda, techo, ancho, altura);
-  });
+export function cargarMuros(escena: Phaser.Scene): void {
+  for (const nombre of [...MUROS, ESCOMBROS]) {
+    for (const camino of ['horizontal', 'vertical'] as const) {
+      const clave = claveMuro(nombre, camino);
+      if (!escena.textures.exists(clave)) escena.load.image(clave, `assets/sprites/muros/${nombre}-camino-${camino}.png`);
+    }
+  }
 }
+
+export const crearMuro = (escena: Phaser.Scene, nivel: number, x: number, base: number): Phaser.GameObjects.Image =>
+  escena.add.image(x, base, claveMuro(MUROS[nivel - 1]!, 'vertical')).setOrigin(0.5, 1);
 
 export class PuntoDeMuro {
   private readonly dibujo: Phaser.GameObjects.Graphics;
+  private readonly imagen: Phaser.GameObjects.Image;
   private readonly cruza: Punto;
+  private readonly camino: Camino;
   private mostrado = '';
 
   constructor(
@@ -40,7 +38,9 @@ export class PuntoDeMuro {
     alTocar: () => void,
   ) {
     this.cruza = { x: -direccion.y, y: direccion.x };
+    this.camino = Math.abs(direccion.x) >= Math.abs(direccion.y) ? 'horizontal' : 'vertical';
     this.dibujo = escena.add.graphics();
+    this.imagen = crearMuro(escena, 1, centro.x, centro.y + BASE[this.camino]).setVisible(false);
     escena.add
       .zone(centro.x, centro.y, TACTIL, TACTIL)
       .setDepth(PROFUNDIDAD.puestos)
@@ -54,12 +54,15 @@ export class PuntoDeMuro {
     if (clave === this.mostrado) return;
     this.mostrado = clave;
     this.dibujo.clear();
+    this.imagen.setVisible(muro !== undefined);
     if (!muro) {
       this.marcar();
       return;
     }
     const enPie = muro.vida > 0;
-    dibujarMuro(this.dibujo.setDepth(enPie ? this.centro.y : PROFUNDIDAD.puestos), this.centro, this.cruza, muro.nivel, !enPie);
+    this.imagen
+      .setTexture(claveMuro(enPie ? MUROS[muro.nivel - 1]! : ESCOMBROS, this.camino))
+      .setDepth(enPie ? this.centro.y : PROFUNDIDAD.puestos);
   }
 
   private marcar(): void {
@@ -67,9 +70,9 @@ export class PuntoDeMuro {
     dibujo.setDepth(PROFUNDIDAD.puestos);
     for (const lado of [-1, 1]) {
       const en = { x: centro.x + cruza.x * MEDIO_CAMINO * lado * 0.85, y: centro.y + cruza.y * MEDIO_CAMINO * lado * 0.85 };
-      dibujo.fillStyle(ESTILOS[0].relleno).fillCircle(en.x, en.y, 7).lineStyle(2, COLOR.tinta).strokeCircle(en.x, en.y, 7);
+      dibujo.fillStyle(MARCA).fillCircle(en.x, en.y, 7).lineStyle(2, COLOR.tinta).strokeCircle(en.x, en.y, 7);
     }
-    dibujo.fillStyle(ESTILOS[0].relleno).fillCircle(centro.x, centro.y, 21);
+    dibujo.fillStyle(MARCA).fillCircle(centro.x, centro.y, 21);
     dibujo.lineStyle(3, COLOR.tinta).strokeCircle(centro.x, centro.y, 21);
     dibujo.lineStyle(5, COLOR.papel).lineBetween(centro.x - 10, centro.y, centro.x + 10, centro.y);
     dibujo.lineBetween(centro.x, centro.y - 10, centro.x, centro.y + 10);
