@@ -27,6 +27,12 @@ interface Brillo {
   vida: number;
 }
 
+interface Bala {
+  readonly desde: Punto;
+  readonly hasta: Punto;
+  vida: number;
+}
+
 interface Nube {
   readonly imagen: Phaser.GameObjects.Image;
   readonly vx: number;
@@ -38,6 +44,7 @@ const QUIETO: Punto = { x: 0, y: 0 };
 export class EfectosCombate {
   private readonly impulsos = new Map<number, Impulso>();
   private brillos: Brillo[] = [];
+  private balas: Bala[] = [];
   private nubes: Nube[] = [];
 
   constructor(
@@ -65,6 +72,9 @@ export class EfectosCombate {
     if (tipo === 'disparo') {
       this.brillos.push({ en, ...EFECTOS.fogonazo, vida: 0 });
       this.humear(en, rumbo);
+      const pecho = { x: hasta.x + x - desde.x, y: hasta.y + y - desde.y - EFECTOS.altoDelArma };
+      this.balas.push({ desde: en, hasta: pecho, vida: 0 });
+      this.brillos.push({ en: pecho, ms: EFECTOS.destello.ms, radio: EFECTOS.bala.impacto, vida: -EFECTOS.bala.ms });
     } else if (conLanza) {
       const alPegar = { x: en.x + rumbo.x * golpe.px, y: en.y + rumbo.y * golpe.px };
       this.brillos.push({ en: alPegar, ...EFECTOS.destello, vida: -golpe.ida });
@@ -112,6 +122,7 @@ export class EfectosCombate {
       this.marcas.fillStyle(COLOR.fogonazoCentro, parte).fillCircle(b.en.x, b.en.y, b.radio * 0.5 * parte);
     }
     this.brillos = this.brillos.filter((b) => b.vida < b.ms);
+    this.dibujarBalas(delta);
     const { ms, subida, desde, hasta, opacidad } = EFECTOS.humo;
     for (const n of this.nubes) {
       n.vida += delta;
@@ -122,6 +133,20 @@ export class EfectosCombate {
       if (parte === 1) n.imagen.destroy();
     }
     this.nubes = this.nubes.filter((n) => n.vida < ms);
+  }
+
+  private dibujarBalas(delta: number): void {
+    const { ms, largo, grosor } = EFECTOS.bala;
+    for (const b of this.balas) {
+      b.vida += delta;
+      const tramo = new Phaser.Geom.Line(b.desde.x, b.desde.y, b.hasta.x, b.hasta.y);
+      const punta = Math.min(1, b.vida / ms);
+      const cola = tramo.getPoint(Math.max(0, punta - largo / Math.max(1, Phaser.Geom.Line.Length(tramo))));
+      const { x, y } = tramo.getPoint(punta);
+      this.marcas.lineStyle(grosor + 4, COLOR.tinta, 0.7).lineBetween(cola.x, cola.y, x, y);
+      this.marcas.lineStyle(grosor, COLOR.fogonazoCentro).lineBetween(cola.x, cola.y, x, y);
+    }
+    this.balas = this.balas.filter((b) => b.vida < ms);
   }
 
   private humear({ x, y }: Punto, rumbo: Punto): void {
