@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { DefQuema, Nivel } from '../datos/batallas/nivel';
+import { tamanoDe } from '../datos/mapas/mapa';
 import { PIES_BAJO_CAMINO } from '../datos/ajustes';
 import { Recorrido, type Tramo } from '../sim/recorrido';
 import type { Punto } from '../sim/tipos';
@@ -29,16 +30,18 @@ export class QuemaDelPuente {
   private readonly marchas: Marcha[];
   private readonly quemado: Phaser.GameObjects.Image;
   private readonly fuego: Fuego;
+  private readonly orilla: number;
   private ardiendo = 0;
   private termino = false;
 
   constructor(
-    private readonly escena: Phaser.Scene,
+    escena: Phaser.Scene,
     nivel: Nivel,
     private readonly def: DefQuema,
     retirados: readonly Retirado[],
     private readonly alTerminar: () => void,
   ) {
+    this.orilla = tamanoDe(nivel).ancho;
     this.fuego = new Fuego(escena, def.fuego, FUEGO.cada);
     const recorrido = new Recorrido(nivel);
     this.marchas = retirados.map(({ caminante, x, y }) => {
@@ -76,7 +79,7 @@ export class QuemaDelPuente {
     m.y += avance?.y ?? 0;
     const pies = m.y + PIES_BAJO_CAMINO;
     m.caminante.mover({ x: m.x, pies, avance, miraQuieto: { x: 1, y: 0 }, ahoraMs: ahora });
-    const alfa = Phaser.Math.Clamp((this.escena.scale.width - m.x) / PX_DE_DESVANECIDO, 0, 1);
+    const alfa = Phaser.Math.Clamp((this.orilla - m.x) / PX_DE_DESVANECIDO, 0, 1);
     m.caminante.dibujo.setAlpha(alfa);
     if (alfa > 0) dibujarSombra(sombras, m.x, pies, alfa);
     if (paso === falta) m.puntos.shift();

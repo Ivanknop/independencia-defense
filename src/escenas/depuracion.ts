@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { Nivel } from '../datos/batallas/nivel';
+import { tamanoDe } from '../datos/mapas/mapa';
 import { textos } from '../datos/textos/es';
 import { letra, PAPEL, PROFUNDIDAD, TAMANO, TINTA } from '../ui/estilo';
 
@@ -35,6 +36,7 @@ export function crearDepuracion(escena: Phaser.Scene, mision: Nivel): Phaser.Gam
   g.fillStyle(0x7a2fa0, 0.8);
   for (const { x, y } of mision.azoteas) g.fillTriangle(x - 22, y + 18, x + 22, y + 18, x, y - 22);
 
-  rotulo(640, 700, textos.mision.leyenda);
+  const { ancho, alto } = tamanoDe(mision);
+  rotulo(ancho / 2, alto - 20, textos.mision.leyenda);
   return escena.add.container(0, 0, piezas).setDepth(PROFUNDIDAD.depuracion);
 }

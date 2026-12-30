@@ -1,10 +1,10 @@
 import type * as Phaser from 'phaser';
 import { catalogo } from '../datos/catalogo';
+import { TAMANO_COMUN } from '../datos/mapas/mapa';
 import { SONIDO } from '../datos/sonidos';
 import type { EventoMision, Mision, Orden } from '../sim/mision';
 import type { Punto } from '../sim/tipos';
 
-const ANCHO_MAPA = 1280;
 const varias = (nombre: string, cuantas: number) => Array.from({ length: cuantas }, (_, i) => `${nombre}-${i + 1}`);
 const CHOQUES = varias('espada', SONIDO.choque.variantes);
 const PELEAS = varias('pelea', SONIDO.pelea.variantes);
@@ -56,8 +56,6 @@ export function parejasPeleando({ tropas, enemigos }: Pick<Mision, 'tropas' | 'e
   });
 }
 
-const ladoDe = (x: number) => Math.max(-1, Math.min(1, (2 * x) / ANCHO_MAPA - 1)) * SONIDO.lado;
-
 export class Banda {
   private reloj = 0;
   private readonly ultimaVez = new Map<string, number>();
@@ -69,6 +67,7 @@ export class Banda {
   constructor(
     private readonly parlante: Parlante,
     private readonly azar: () => number,
+    private readonly anchoDelMapa = TAMANO_COMUN.ancho,
   ) {}
 
   avanzar(delta: number, eventos: readonly EventoMision[], parejas: readonly Punto[]): void {
@@ -89,7 +88,7 @@ export class Banda {
   private seguirPelea(parejas: readonly Punto[]): void {
     const { volumen, desdeParejas, msAlCallar } = SONIDO.pelea;
     const sigue = parejas.length >= desdeParejas;
-    const lado = parejas.length > 0 ? ladoDe(parejas.reduce((suma, p) => suma + p.x, 0) / parejas.length) : null;
+    const lado = parejas.length > 0 ? this.ladoDe(parejas.reduce((suma, p) => suma + p.x, 0) / parejas.length) : null;
     if (this.pelea) {
       const { voz } = this.pelea;
       if (!sigue) this.pelea.callaEn ??= this.reloj + msAlCallar;
@@ -124,6 +123,10 @@ export class Banda {
     this.tocarSiPaso(sonido, msEntreDos, sonido, this.entre(volumen), x, this.entre(tono));
   }
 
+  private ladoDe(x: number): number {
+    return Math.max(-1, Math.min(1, (2 * x) / this.anchoDelMapa - 1)) * SONIDO.lado;
+  }
+
   private entre([min, max]: readonly [number, number]): number {
     return min + this.azar() * (max - min);
   }
@@ -136,7 +139,7 @@ export class Banda {
   }
 
   private tocar(sonido: string, volumen: number, x: number, tono = 1): boolean {
-    return this.parlante.tocar(sonido, { volumen, tono, lado: ladoDe(x) }) !== null;
+    return this.parlante.tocar(sonido, { volumen, tono, lado: this.ladoDe(x) }) !== null;
   }
 }
 
@@ -175,11 +178,15 @@ export class Sonido {
   private readonly tocados = new Map<string, number>();
   private detenido = false;
 
-  constructor(private readonly escena: Phaser.Scene, efectos: boolean) {
+  constructor(
+    private readonly escena: Phaser.Scene,
+    efectos: boolean,
+    anchoDelMapa: number,
+  ) {
     this.sonido = escena.sound;
     this.sonido.setVolume(SONIDO.volumen);
     this.activar(efectos);
-    this.banda = new Banda(crearParlante(this.sonido, (s) => this.publicar(s)), Math.random);
+    this.banda = new Banda(crearParlante(this.sonido, (s) => this.publicar(s)), Math.random, anchoDelMapa);
     const { events } = escena.game;
     events.on('hidden', this.alOcultar).on('visible', this.alVolver);
     escena.events.once('shutdown', () => {

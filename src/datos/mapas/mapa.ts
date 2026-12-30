@@ -11,7 +11,16 @@ export interface Decorado {
   readonly mecido?: true;
 }
 
+export interface Tamano {
+  readonly ancho: number;
+  readonly alto: number;
+}
+
+export const TAMANO_COMUN: Tamano = { ancho: 1280, alto: 720 };
+
 export interface Mapa extends DefMapa {
+  /** Sin dato, `TAMANO_COMUN`: entra justo en una pantalla. */
+  readonly tamano?: Tamano;
   readonly fondo: string;
   readonly decorado: readonly Decorado[];
   readonly agua?: { readonly desdeX: number; readonly hastaX: number };
@@ -21,6 +30,8 @@ export interface Mapa extends DefMapa {
 }
 
 export const ANCHO_CAMINO = 80;
+
+export const tamanoDe = ({ tamano = TAMANO_COMUN }: Pick<Mapa, 'tamano'>): Tamano => tamano;
 
 export const camino = (...nodos: readonly string[]): DefTramo[] =>
   nodos.slice(1).map((hasta, i) => ({ desde: nodos[i]!, hasta }));

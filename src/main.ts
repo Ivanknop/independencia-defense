@@ -8,9 +8,11 @@ import { EscenaMision } from './escenas/EscenaMision';
 import { EscenaMuestra } from './escenas/EscenaMuestra';
 import { EscenaPabellones } from './escenas/EscenaPabellones';
 import { opciones } from './escenas/opciones';
+import { impedirZoomDelNavegador } from './ui/zoomDelNavegador';
 import { cargarLetraAntesDelJuego } from './ui/letra';
 
 await cargarLetraAntesDelJuego();
+impedirZoomDelNavegador();
 
 function escenas() {
   if (opciones.muestraTropas) return [EscenaMuestra];
@@ -28,6 +30,7 @@ new Phaser.Game({
   height: 720,
   backgroundColor: '#d9c69c',
   pixelArt: false,
+  input: { activePointers: 2 },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

@@ -8,6 +8,7 @@ const AL_COSTADO = { x: 20, y: 100 } as const;
 export const cartasDeTacuari: readonly Carta[] = [
   {
     id: 'resistir',
+    senalaInterfaz: true,
     tanda: 1,
     desde: antesDeOleada(1),
     ...AL_COSTADO,
@@ -23,6 +24,7 @@ export const cartasDeTacuari: readonly Carta[] = [
   },
   {
     id: 'tambor',
+    senalaInterfaz: true,
     tanda: 2,
     desde: (m) => m.estado === 'en-curso' && m.alientosUsados === 0 && m.tropas.some((t) => t.frenaA !== null),
     cumplida: (m) => m.alientosUsados > 0,

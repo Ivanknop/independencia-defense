@@ -7,6 +7,7 @@ const AL_CENTRO = { x: 320, y: 240 } as const;
 export const cartasDeLasPiedras: readonly Carta[] = [
   {
     id: 'columna',
+    senalaInterfaz: true,
     tanda: 1,
     desde: antesDeOleada(2),
     ...AL_CENTRO,

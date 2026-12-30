@@ -10,6 +10,7 @@ import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from 
 import { COLOR_PORTADA, letra, PESO, TAMANO } from '../ui/estilo';
 import { abrirRecuadro, type OpcionesRecuadro } from '../ui/recuadro';
 import { usarTeclado } from '../ui/teclado';
+import { conMovimientoReducido } from './movimiento';
 
 const CENTRO = 710;
 const ENTRADA = {
@@ -113,7 +114,7 @@ export class EscenaInicio extends Phaser.Scene {
       dataset.estado = 'inicio';
     };
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (conMovimientoReducido()) {
       terminar();
       return;
     }

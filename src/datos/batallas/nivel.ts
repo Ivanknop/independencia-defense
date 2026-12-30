@@ -60,6 +60,8 @@ export interface Carta extends Punto {
   readonly cumplida?: (m: Mision) => boolean;
   readonly demora?: number;
   readonly zonas: readonly Zona[];
+  /** Sus zonas y flechas se miden en la pantalla y no en el mapa. */
+  readonly senalaInterfaz?: true;
   readonly flechas?: readonly (Punto & { readonly angulo: number })[];
   readonly recorrido?: true;
 }

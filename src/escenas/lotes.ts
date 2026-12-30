@@ -145,7 +145,7 @@ export class Lote {
       })
       .setOrigin(0.5)
       .setDepth(PROFUNDIDAD.marcas);
-    this.cartel.setText(texto);
+    this.cartel.setText(texto).setScale(Math.max(1, 1 / this.escena.cameras.main.zoom));
   }
 
   private ponerBanderines(): void {

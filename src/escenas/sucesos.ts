@@ -1,8 +1,10 @@
 import type * as Phaser from 'phaser';
+import { TAMANO_COMUN, type Tamano } from '../datos/mapas/mapa';
 import type { IdSuceso } from '../sim/tipos';
 import { COLOR, PROFUNDIDAD } from '../ui/estilo';
 
 interface Aspecto {
+  /** En una pantalla: un mapa más grande lleva más, en proporción. */
   readonly cuantos: number;
   readonly pxPorSegundo: number;
   readonly velo: { readonly color: number; readonly alfa: number };
@@ -35,7 +37,10 @@ export class VeloDeSuceso {
   private fuerza = 0;
   private segundos = 0;
 
-  constructor(private readonly escena: Phaser.Scene) {
+  constructor(
+    escena: Phaser.Scene,
+    private readonly mapa: Tamano,
+  ) {
     this.lapiz = escena.add.graphics().setDepth(PROFUNDIDAD.lluvia);
   }
 
@@ -46,11 +51,12 @@ export class VeloDeSuceso {
     this.lapiz.clear();
     if (!this.ultimo || this.fuerza === 0) return;
     const { cuantos, pxPorSegundo, velo, trazo, aleteo } = ASPECTOS[this.ultimo];
-    const { width, height } = this.escena.scale;
+    const { ancho: width, alto: height } = this.mapa;
+    const veces = (width * height) / (TAMANO_COMUN.ancho * TAMANO_COMUN.alto);
     this.lapiz.fillStyle(velo.color, velo.alfa * this.fuerza).fillRect(0, 0, width, height);
     this.lapiz.lineStyle(trazo.grosor, trazo.color, trazo.alfa * this.fuerza);
     const recorrido = width + trazo.largo * 2;
-    for (let i = 0; i < cuantos; i++) {
+    for (let i = 0; i < cuantos * veces; i++) {
       const ritmo = 0.7 + ((i * DORADO) % 1) * 0.6;
       const x = ((i * DORADO * recorrido + this.segundos * pxPorSegundo * ritmo) % recorrido) - trazo.largo;
       const y = ((i * 97.3) % height) + Math.sin(this.segundos * 5 * ritmo + i) * aleteo;

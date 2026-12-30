@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { Punto } from '../sim/tipos';
+import { dejarArrastrar } from './capas';
 import { COLOR, letra, PAPEL, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from './estilo';
 
 const RADIO = 104;
@@ -61,6 +62,7 @@ export class MenuCircular<T> {
       .rectangle(width / 2, (o.techo + height) / 2, width, height - o.techo, COLOR.tinta, 0.25)
       .setDepth(PROFUNDIDAD.menu)
       .setInteractive();
+    dejarArrastrar(fuera);
     fuera.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, o.alCerrar);
     this.piezas.push(fuera);
 

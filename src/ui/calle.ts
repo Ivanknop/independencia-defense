@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import type { Tamano } from '../datos/mapas/mapa';
 import type { Punto } from '../sim/tipos';
 import { COLOR, PROFUNDIDAD } from './estilo';
 
@@ -8,20 +9,27 @@ export type TramoDeCalle = readonly [Punto, Punto];
 
 export function resaltarCalle(
   escena: Phaser.Scene,
+  mapa: Tamano,
   tramos: readonly TramoDeCalle[],
   dentroDe?: Punto & { readonly radio: number },
 ): Phaser.GameObjects.Image {
-  pintar(escena, tramos, dentroDe);
+  pintar(escena, mapa, tramos, dentroDe);
   return escena.add.image(0, 0, CALLE.clave).setOrigin(0).setDepth(PROFUNDIDAD.suelo);
 }
 
-function pintar({ textures, scale }: Phaser.Scene, tramos: readonly TramoDeCalle[], dentroDe?: Punto & { readonly radio: number }): void {
+function pintar(
+  { textures }: Phaser.Scene,
+  { ancho, alto }: Tamano,
+  tramos: readonly TramoDeCalle[],
+  dentroDe?: Punto & { readonly radio: number },
+): void {
   const textura = textures.exists(CALLE.clave)
     ? (textures.get(CALLE.clave) as Phaser.Textures.CanvasTexture)
-    : textures.createCanvas(CALLE.clave, scale.width, scale.height);
+    : textures.createCanvas(CALLE.clave, ancho, alto);
   if (!textura) return;
+  if (textura.width !== ancho || textura.height !== alto) textura.setSize(ancho, alto);
   const pincel = textura.context;
-  pincel.clearRect(0, 0, scale.width, scale.height);
+  pincel.clearRect(0, 0, ancho, alto);
   pincel.save();
   if (dentroDe) {
     pincel.beginPath();

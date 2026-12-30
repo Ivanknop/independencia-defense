@@ -1,6 +1,7 @@
 export const BOTON_SALIR = { tipo: 'medio', x: 98, y: 674 } as const;
 export const BOTON_EFECTOS = { tipo: 'medio', x: 1182, y: 674 } as const;
 export const BOTON_ESPECIAL = { x: 264, y: 660, radio: 48 } as const;
+export const BOTON_ZOOM = { x: 1228, y: 148 } as const;
 export const BOTON_EMPEZAR = { tipo: 'principal', x: 1132, y: 51 } as const;
 export const CARTA = { ancho: 640, alto: 240, anchoTexto: 350 } as const;
 export const BOTON_JUGAR_NIVEL = { tipo: 'principal', x: 1096, y: 640 } as const;

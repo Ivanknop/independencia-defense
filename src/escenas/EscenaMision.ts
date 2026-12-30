@@ -5,6 +5,7 @@ import { catalogo } from '../datos/catalogo';
 import { BASE_EDIFICIO } from '../datos/edificios';
 import { EFECTOS } from '../datos/efectos';
 import { nivelesEnObra } from '../datos/batallas/niveles';
+import { tamanoDe, type Tamano } from '../datos/mapas/mapa';
 import { textos } from '../datos/textos/es';
 import {
   alcanza,
@@ -20,6 +21,8 @@ import {
 } from '../sim/mision';
 import type { IdHeroe, Punto, Recurso, Recursos, TipoProduccion } from '../sim/tipos';
 import { AvisoIngresos } from '../ui/avisoIngresos';
+import { AvisosLejanos } from '../ui/avisosLejanos';
+import { BotonZoom } from '../ui/botonZoom';
 import { BarraRecursos, cargarBarraRecursos, claveIcono } from '../ui/barraRecursos';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '../ui/estilo';
@@ -36,6 +39,7 @@ import { progreso } from '../registro/progreso';
 import { ajustesConVentaja } from '../registro/ventajas';
 import { Ambiente } from './ambiente';
 import { Cadencia } from './cadencia';
+import { Camara } from './camara';
 import { Caminante } from './caminante';
 import { Curvas } from './curvas';
 import { alTerminarEpisodio } from './abrirEpisodio';
@@ -51,6 +55,7 @@ import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
 import { claveArtilleria } from './emplazamiento';
 import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
+import { Vigia } from './peligros';
 import { QuemaDelPuente } from './quemaDelPuente';
 import { dibujarMartillo } from './senales';
 import { cargarSonidos, Sonido } from './sonido';
@@ -78,7 +83,6 @@ const PX_FUNDIDO_ENEMIGO = 20;
 const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
 const DURACION_AVISO = 4000;
 const JINETE_DEL_BOTON = { x: -6, pies: 24, escala: 0.8 } as const;
-const CENTRO_DEL_MAPA: Punto = { x: 640, y: 360 };
 const SIN_RETRASO: Punto = { x: 0, y: 0 };
 const FUEGO_DE_EDIFICIO = { ancho: 80, alto: 50, msEntreLlamas: 22 } as const;
 const PLACA_PREVIA = 'placa-previa';
@@ -132,6 +136,10 @@ export class EscenaMision extends Phaser.Scene {
   private botonEmpezar: BotonColonial | null = null;
   private cartas!: CartasTutorial;
   private avisoIngresos!: AvisoIngresos;
+  private avisosLejanos!: AvisosLejanos;
+  private vigia!: Vigia;
+  private camara!: Camara;
+  private botonZoom!: BotonZoom;
   private recuadroAbierto = false;
   private yaChocaron = false;
   private yaPasoUno = false;
@@ -199,20 +207,30 @@ export class EscenaMision extends Phaser.Scene {
 
   create(): void {
     usarFiltroPixelArt(this);
+    this.camara = new Camara(this, this.nivel, {
+      puedeMover: () => this.puedeMoverLaCamara,
+      puedeMoverConElBorde: () => this.menu === null || this.eligeLugar,
+      alMover: () => {
+        if (!this.eligeLugar) this.cerrarMenu();
+      },
+    });
     this.ambiente = new Ambiente(this, this.nivel, dibujarDecorado(this, this.nivel));
     this.sombras = this.add.graphics().setDepth(PROFUNDIDAD.suelo);
     this.marcas = this.add.graphics().setDepth(PROFUNDIDAD.marcas);
     this.efectos = new EfectosCombate(this, this.marcas);
     this.caravana = new Caravana(this, this.sombras, this.marcas);
-    this.velo = new VeloDeSuceso(this);
-    this.sonido = new Sonido(this, progreso.efectos);
+    this.velo = new VeloDeSuceso(this, this.mapa);
+    this.sonido = new Sonido(this, progreso.efectos, this.mapa.ancho);
     this.crearLotes();
     this.crearMuros();
     this.crearInterfaz();
     this.crearHeroe();
     this.crearColumna();
-    this.avisoIngresos = new AvisoIngresos(this, this.nivel);
-    this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
+    this.avisoIngresos = new AvisoIngresos(this, this.nivel, this.camara);
+    this.avisosLejanos = new AvisosLejanos(this, this.camara);
+    this.vigia = new Vigia(this.nivel);
+    this.botonZoom = new BotonZoom(this, () => this.camara.alternarZoom());
+    this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, this.camara, () =>
       this.curvas.trazar(this.nivel.ingresos[0]!),
     );
     if (this.mision.estado === 'preparacion') this.crearPreparacion();
@@ -246,6 +264,7 @@ export class EscenaMision extends Phaser.Scene {
   }
 
   override update(_: number, deltaReal: number): void {
+    this.camara.avanzar(deltaReal);
     if (!this.pausada && !this.recuadroAbierto) this.avanzarCartas(deltaReal);
     this.acomodarBotones();
     const { detiene } = this.cartas;
@@ -284,6 +303,22 @@ export class EscenaMision extends Phaser.Scene {
     this.efectos.avanzar(this.pausada ? 0 : delta);
     this.actualizarTextos(delta);
     this.avisarIngresos();
+    this.avisarPeligros(delta);
+  }
+
+  private get mapa(): Tamano {
+    return tamanoDe(this.nivel);
+  }
+
+  private get puedeMoverLaCamara(): boolean {
+    const juega = this.corre() || this.mision.estado === 'preparacion';
+    return juega && !this.recuadroAbierto && !this.cartas.aLaVista && !this.cartas.detiene;
+  }
+
+  private avisarPeligros(delta: number): void {
+    const peligros = this.vigia.mirar(delta, this.mision);
+    const avisa = this.mision.estado === 'en-curso' && this.puedeMoverLaCamara;
+    this.game.canvas.dataset.peligros = this.avisosLejanos.mostrar(avisa ? peligros : []);
   }
 
   private avisarIngresos(): void {
@@ -307,6 +342,7 @@ export class EscenaMision extends Phaser.Scene {
     this.botonPausa.mostrar(!preparando && arriba);
     this.botonPausa.cambiarTexto(this.pausada || estado === 'entre-oleadas' ? textos.seguir : textos.pausa);
     this.botonEfectos.mostrar(this.pausada && arriba);
+    this.botonZoom.actualizar(arriba && (this.camara.mapaGrande || !this.camara.alejada), this.camara.alejada);
     this.botonSalir.mostrar(!this.quema && !this.eligeLugar && (preparando || this.pausada || estado === 'entre-oleadas'));
   }
 
@@ -439,6 +475,7 @@ export class EscenaMision extends Phaser.Scene {
       return;
     }
     const vista = new MarcarPunto(this, {
+      mapa: this.mapa,
       tramos: this.calles(),
       textoCancelar: textos.columna.cancelar,
       alTocar: (a) => this.mandarColumna(a),
@@ -916,6 +953,7 @@ export class EscenaMision extends Phaser.Scene {
     const { puesto } = pabellon;
     const vista = new MoverTropa(this, {
       centro: nivel.puestos[puesto]!,
+      mapa: this.mapa,
       tramos: this.calles(),
       radio: () => mision.radioDelAncla(pabellon),
       radioSiguiente: () => mision.radioDelAnclaSiguiente(pabellon),
@@ -1047,7 +1085,7 @@ export class EscenaMision extends Phaser.Scene {
     if ('puesto' in orden) return this.nivel.puestos[orden.puesto]!;
     if ('lote' in orden) return this.nivel.retaguardia[orden.lote]!;
     if ('punto' in orden) return this.nivel.muros[orden.punto]!;
-    return CENTRO_DEL_MAPA;
+    return { x: this.mapa.ancho / 2, y: this.mapa.alto / 2 };
   }
 
   private accionConCosto(
@@ -1078,7 +1116,7 @@ export class EscenaMision extends Phaser.Scene {
   private abrirMenu(lote: Pick<Lote, 'centro'>, ayuda: () => string, acciones: readonly Accion[]): void {
     if (!this.corre()) return;
     const circular = new MenuCircular<Accion>(this, {
-      centro: lote.centro,
+      centro: this.camara.aPantalla(lote.centro),
       techo: TECHO_MENU,
       piso: PISO_MENU,
       textoCerrar: textos.cerrar,
@@ -1137,8 +1175,9 @@ export class EscenaMision extends Phaser.Scene {
         strokeThickness: 6,
       })
       .setOrigin(0, 0.5);
-    const y = Math.max(terreno.techo + 30, TECHO_MENU + 20 + SUBIDA_AVISO_PRODUCCION);
-    const cartel = this.add.container(terreno.centro.x, y, [icono, texto]).setDepth(PROFUNDIDAD.barra + 1);
+    const desde = this.camara.aPantalla({ x: terreno.centro.x, y: terreno.techo });
+    const y = Math.max(desde.y + 30, TECHO_MENU + 20 + SUBIDA_AVISO_PRODUCCION);
+    const cartel = this.add.container(desde.x, y, [icono, texto]).setDepth(PROFUNDIDAD.barra + 1);
     const contador = this.barra.centroIcono(recurso);
     const vuelo = this.tweens.chain({
       targets: cartel,

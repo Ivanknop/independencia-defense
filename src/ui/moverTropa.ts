@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import type { Tamano } from '../datos/mapas/mapa';
 import type { Punto } from '../sim/tipos';
 import { crearBotonColonial, type BotonColonial } from './botonColonial';
 import { resaltarCalle, type TramoDeCalle } from './calle';
@@ -12,6 +13,7 @@ const CAIDA = { ms: 220, desde: 34 } as const;
 
 export interface OpcionesMoverTropa {
   readonly centro: Punto;
+  readonly mapa: Tamano;
   readonly tramos: readonly TramoDeCalle[];
   readonly radio: () => number;
   readonly radioSiguiente: () => number | null;
@@ -40,16 +42,15 @@ export class MoverTropa {
     private readonly escena: Phaser.Scene,
     private readonly o: OpcionesMoverTropa,
   ) {
-    const { width, height } = escena.scale;
     const { x, y } = o.centro;
-    this.calle = resaltarCalle(escena, o.tramos, { x, y, radio: o.radio() });
+    this.calle = resaltarCalle(escena, o.mapa, o.tramos, { x, y, radio: o.radio() });
     this.circulos = escena.add.graphics({ x, y }).setDepth(PROFUNDIDAD.marcas);
     this.circulo(o.radio(), 1);
     const siguiente = o.radioSiguiente();
     if (siguiente !== null) this.circulo(siguiente, CIRCULO.tenue);
     this.ancla = dibujarAncla(escena, o.ancla());
     this.zona = escena.add
-      .zone(0, 0, width, height)
+      .zone(0, 0, o.mapa.ancho, o.mapa.alto)
       .setOrigin(0)
       .setDepth(PROFUNDIDAD.marcas)
       .setInteractive()

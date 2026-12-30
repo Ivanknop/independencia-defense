@@ -2,6 +2,8 @@ import * as Phaser from 'phaser';
 import type { Carta, Nivel, Zona } from '../datos/batallas/nivel';
 import { textosCartas } from '../datos/textos/cartas';
 import { textos } from '../datos/textos/es';
+import type { Camara } from '../escenas/camara';
+import { union } from '../escenas/encuadre';
 import type { Progreso } from '../registro/progreso';
 import type { Mision } from '../sim/mision';
 import type { Punto } from '../sim/tipos';
@@ -11,10 +13,11 @@ import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '.
 import { CARTA } from './posiciones';
 import { escucharPulsacion } from './pulsacion';
 import { SecuenciaCartas } from './secuenciaCartas';
-import { contiene, contorno, largoDe } from './zonas';
+import { ampliada, cajaDe, contiene, contorno, largoDe } from './zonas';
 
 const IMAGENES = ['pergamino', 'lacre', 'flecha-tutorial'] as const;
 const VELO = { clave: 'velo-carta', opacidad: 0.58, borde: 22, capas: 11 } as const;
+const AIRE = 28;
 const VARILLA = 26;
 const CONTENIDO_DESDE = 0.6;
 const FLECHA = { px: 6, porSegundo: 1.1 } as const;
@@ -41,6 +44,7 @@ export class CartasTutorial {
     private readonly nivel: Nivel,
     private readonly mision: Mision,
     progreso: Progreso,
+    private readonly camara: Camara,
     private readonly recorrido: () => readonly Punto[],
   ) {
     this.secuencia = new SecuenciaCartas(nivel, mision, progreso);
@@ -64,13 +68,18 @@ export class CartasTutorial {
 
   avanzar(delta: number, hayMenu: boolean): void {
     this.segundos += delta / 1000;
+    if (this.esperaLaCamara) return;
     this.secuencia.avanzar(delta, !hayMenu);
     const { carta, apertura } = this.secuencia;
-    if (this.vista && this.vista.carta !== carta) {
+    if (this.vista && this.vista.carta.id !== carta?.id) {
       this.vista.destruir();
       this.vista = null;
     }
-    if (carta && !this.vista) this.vista = this.crearVista(carta);
+    if (carta && !this.vista) {
+      this.llevarLaCamara(carta);
+      if (this.esperaLaCamara) return;
+      this.vista = this.crearVista(carta);
+    }
     this.vista?.mostrar(!hayMenu);
     this.vista?.avanzar(delta, apertura);
 
@@ -81,10 +90,30 @@ export class CartasTutorial {
     this.aros = this.aros.filter(({ sigue }) => sigue());
   }
 
+  private get esperaLaCamara(): boolean {
+    return this.secuencia.carta !== null && this.vista === null && this.camara.viajando;
+  }
+
+  private llevarLaCamara({ x, y, zonas, senalaInterfaz }: Carta): void {
+    if (senalaInterfaz || zonas.length === 0) return;
+    const tapado = { x: x - AIRE, y: y - AIRE, ancho: CARTA.ancho + AIRE * 2, alto: CARTA.alto + AIRE * 2 };
+    this.camara.mostrarJuntoA(union(zonas.map(cajaDe)), tapado);
+  }
+
+  private enPantalla(carta: Carta): Carta {
+    if (carta.senalaInterfaz) return carta;
+    const { zoom } = this.camara.vista;
+    return {
+      ...carta,
+      zonas: carta.zonas.map((z) => ampliada(z, this.camara.aPantalla(z), zoom)),
+      ...(carta.flechas && { flechas: carta.flechas.map((f) => ({ ...f, ...this.camara.aPantalla(f) })) }),
+    };
+  }
+
   private crearVista(carta: Carta): VistaCarta {
-    return new VistaCarta(this.escena, carta, this.nivel, {
+    return new VistaCarta(this.escena, this.enPantalla(carta), this.nivel, {
       numero: this.secuencia.numero,
-      recorrido: carta.recorrido ? this.recorrido() : [],
+      recorrido: carta.recorrido ? this.recorrido().map((p) => this.camara.aPantalla(p)) : [],
       bloquea: () => this.secuencia.detiene,
       alSeguir: () => {
         if (this.secuencia.abierta) this.secuencia.seguir();
@@ -93,16 +122,16 @@ export class CartasTutorial {
         this.salteado = true;
         this.secuencia.saltear();
       },
-      alCerrar: () => this.dejarAros(carta.zonas),
+      alCerrar: () => this.dejarAros(carta),
     });
   }
 
-  private dejarAros(zonas: readonly Zona[]): void {
+  private dejarAros({ zonas, senalaInterfaz }: Carta): void {
     if (this.salteado) return;
     for (const zona of zonas) {
       const { sigueMientras } = zona;
       if (!sigueMientras?.(this.mision)) continue;
-      const aro = new Aro(this.escena, zona, PROFUNDIDAD.puestos);
+      const aro = new Aro(this.escena, zona, senalaInterfaz ? PROFUNDIDAD.interfaz : PROFUNDIDAD.puestos);
       this.aros.push({ aro, sigue: () => sigueMientras(this.mision) });
     }
   }
