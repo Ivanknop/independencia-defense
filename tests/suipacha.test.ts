@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { suipacha } from '../src/datos/batallas/suipacha';
 import { catalogo } from '../src/datos/catalogo';
+import { textos } from '../src/datos/textos/es';
 import { crearProgresoHastaRecargar } from '../src/registro/progreso';
-import { ajustesConVentaja } from '../src/registro/ventajas';
+import { ajustesConVentaja, avisoDeVentaja } from '../src/registro/ventajas';
 import { Mision, type Orden } from '../src/sim/mision';
 import { contiene } from '../src/ui/zonas';
 import { CARTA } from '../src/ui/posiciones';
 import { puntoEnTramo, Recorrido } from '../src/sim/recorrido';
 import { distancia } from '../src/sim/tipos';
 
-function conEleccion(opcion?: string) {
+function progresoCon(opcion?: string) {
   const progreso = crearProgresoHastaRecargar();
   if (opcion) progreso.decidir('mayo', opcion);
-  return ajustesConVentaja(suipacha, progreso);
+  return progreso;
 }
+const conEleccion = (opcion?: string) => ajustesConVentaja(suipacha, progresoCon(opcion));
+const avisoCon = (opcion?: string) => avisoDeVentaja(suipacha, progresoCon(opcion));
 
 describe('Suipacha', () => {
   it('son cuatro oleadas de línea realista, ninguna de más de 60, y pueden pasar 15', () => {
@@ -50,12 +53,27 @@ describe('Suipacha', () => {
 describe('ventaja elegida en Mayo', () => {
   const { recursos } = suipacha.ajustes;
 
-  it('suma armas o madera, o regala un cañón; sin elegir no cambia nada', () => {
-    expect(conEleccion()).toEqual(suipacha.ajustes);
-    expect(conEleccion('otra')).toEqual(suipacha.ajustes);
+  it('suma armas o regala un cañón', () => {
     expect(conEleccion('armas').recursos).toEqual({ ...recursos, armas: recursos.armas + 60 });
-    expect(conEleccion('madera').recursos).toEqual({ ...recursos, madera: recursos.madera + 5 });
     expect(conEleccion('canon')).toMatchObject({ recursos, canonesGratis: 1 });
+  });
+
+  it('avisa al empezar lo que llegó', () => {
+    expect(avisoCon('canon')).toBe('De Buenos Aires llegó un cañón: el primero es gratis.');
+    expect(avisoCon('armas')).toBe('De Buenos Aires llegaron 60 fusiles.');
+  });
+
+  it.each([undefined, 'madera'])('sin elegir, o con la madera de una partida vieja, no hay ventaja ni aviso: %s', (opcion) => {
+    expect(conEleccion(opcion)).toEqual(suipacha.ajustes);
+    expect(avisoCon(opcion)).toBe('');
+  });
+
+  it('el cañón se ofrece gratis hasta que se usa', () => {
+    const m = new Mision(suipacha, catalogo, conEleccion('canon'), 1);
+    expect(textos.cuesta(textos.artilleria, m.costoCanon())).toBe('Artillería: Gratis');
+    expect(m.ordenar({ tipo: 'emplazar', puesto: 2 }).ok).toBe(true);
+    expect(m.recursos).toEqual(suipacha.ajustes.recursos);
+    expect(m.costoCanon()).toEqual(catalogo.artilleria.costo);
   });
 });
 
@@ -98,9 +116,5 @@ describe('la artillería cambia la batalla', () => {
     expect(victorias([])).toBe(0);
     expect(victorias(sinCanon)).toBe(0);
     expect(victorias(soloCanones)).toBe(0);
-  }, 30_000);
-
-  it('con solo tropa se pierde también con la madera de Mayo', () => {
-    expect(victorias(sinCanon, conEleccion('madera'))).toBe(0);
   }, 30_000);
 });

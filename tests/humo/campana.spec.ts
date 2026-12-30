@@ -204,7 +204,7 @@ test('la segunda parte empieza en Mayo y sigue en Suipacha', async ({ page }, in
     await tocar(page, [1044, 642]);
   }
   await esperar(page, 'carta', '4');
-  await tocar(page, [214, 642]);
+  await tocar(page, [356, 500]);
   await tocar(page, [1044, 642]);
   await esperar(page, 'estado', 'campana');
   await expect(lienzo(page)).toHaveAttribute('data-elegido', 'suipacha');

@@ -4,7 +4,7 @@ import { textos } from '../datos/textos/es';
 import { crearBotonColonial, type BotonColonial } from './botonColonial';
 import { COLOR, letra, PESO, TAMANO, TINTA } from './estilo';
 import { crearOpcionDecision } from './opcionDecision';
-import { CARTA_INTERLUDIO, OPCION_DECISION } from './posiciones';
+import { CARTA_DECISION, CARTA_INTERLUDIO, OPCION_DECISION } from './posiciones';
 import { usarTeclado } from './teclado';
 
 export interface OpcionesCartaInterludio {
@@ -23,10 +23,9 @@ export interface VistaInterludio {
   destruir: () => void;
 }
 
-const { x, y, ancho, alto, margen, yBotones, xSeguir, xSaltear } = CARTA_INTERLUDIO;
-
 export function crearCartaInterludio(escena: Phaser.Scene, o: OpcionesCartaInterludio): VistaInterludio {
   const { carta, opciones } = o;
+  const { x, y, ancho, alto, margen, yBotones, xSeguir, xSaltear } = opciones.length > 0 ? CARTA_DECISION : CARTA_INTERLUDIO;
   const [izquierda, derecha, techo] = [x - ancho / 2 + margen, x + ancho / 2 - margen, y - alto / 2];
   const texto = escena.add.text(izquierda, techo + 72, carta.texto, {
     ...letra(TAMANO.detalle, TINTA),
@@ -52,14 +51,13 @@ export function crearCartaInterludio(escena: Phaser.Scene, o: OpcionesCartaInter
     const confirmar = boton('principal', xSeguir, textos.confirmar, () => {
       if (elegida) o.alSeguir();
     });
-    const vistas = opciones.map(({ id, texto: contenido }, i) =>
+    const vistas = opciones.map((opcion, i) =>
       crearOpcionDecision(escena, {
         x: izquierda + OPCION_DECISION.ancho / 2 + i * (OPCION_DECISION.ancho + OPCION_DECISION.separacion),
-        y: yBotones,
-        texto: contenido,
+        opcion,
         alTocar: () => {
-          elegida = id;
-          o.alElegir(id);
+          elegida = opcion.id;
+          o.alElegir(opcion.id);
           mostrarElegida();
         },
       }),

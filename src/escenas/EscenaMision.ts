@@ -36,7 +36,7 @@ import { cargarCartas, CartasTutorial } from '../ui/carta';
 import { BOTON_EFECTOS, BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
 import { progreso } from '../registro/progreso';
-import { ajustesConVentaja } from '../registro/ventajas';
+import { ajustesConVentaja, avisoDeVentaja } from '../registro/ventajas';
 import { Ambiente } from './ambiente';
 import { Cadencia } from './cadencia';
 import { Camara } from './camara';
@@ -235,6 +235,7 @@ export class EscenaMision extends Phaser.Scene {
       this.curvas.trazar(this.nivel.ingresos[0]!),
     );
     if (this.mision.estado === 'preparacion') this.crearPreparacion();
+    this.avisar(avisoDeVentaja(this.nivel, progreso));
     this.mostrarPlacaPrevia();
 
     const guia = crearDepuracion(this, this.nivel).setVisible(opciones.depuracion);
@@ -256,8 +257,8 @@ export class EscenaMision extends Phaser.Scene {
     this.recuadroAbierto = true;
     const seguir = () => {
       progreso.marcarPaso(id, PLACA_PREVIA);
-      delete dataset.placa;
       musica.irA('batalla');
+      delete dataset.placa;
       this.recuadroAbierto = false;
       cerrar();
     };
@@ -1344,7 +1345,7 @@ export class EscenaMision extends Phaser.Scene {
     }
 
     this.menu?.vista.actualizar();
-    this.aviso.resta -= delta;
+    if (!this.recuadroAbierto && !this.cartas.aLaVista) this.aviso.resta -= delta;
     let texto = '';
     if (this.quema) texto = '';
     else if (this.menu) texto = this.menu.texto();
@@ -1360,6 +1361,8 @@ export class EscenaMision extends Phaser.Scene {
       texto = textos.entreOleadas.llegan(Math.ceil(mision.segundosHastaOleada));
     }
     this.mensaje.mostrar(texto);
+    const { dataset } = this.game.canvas;
+    if (dataset.mensaje !== texto) dataset.mensaje = texto;
   }
 
   private ayudaPreparacion(): string {
@@ -1444,6 +1447,7 @@ export class EscenaMision extends Phaser.Scene {
       .map((p) => this.mision.puntoDelAncla(p))
       .map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`)
       .join(' ');
+    dataset.armas = String(this.mision.recursos.armas);
     dataset.canones = String(this.mision.canones.length);
     dataset.nivelesCanon = this.mision.canones.map((c) => c.nivel).join(',');
     dataset.rotos = String(this.mision.canones.filter((c) => c.vida <= 0).length);

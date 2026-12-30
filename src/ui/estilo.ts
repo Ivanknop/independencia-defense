@@ -25,6 +25,7 @@ export const TAMANO = {
   titulo: 68,
   sello: 60,
   tituloInterludio: 42,
+  tituloOpcion: 38,
   bajada: 29,
   fechas: 30,
   botonColonial: 35,

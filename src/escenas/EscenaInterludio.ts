@@ -2,9 +2,11 @@ import * as Phaser from 'phaser';
 import type { Interludio } from '../datos/interludios/interludio';
 import { opcionElegida } from '../registro/decisiones';
 import { progreso } from '../registro/progreso';
+import { cargarBarraRecursos } from '../ui/barraRecursos';
 import { cargarBotonesColoniales } from '../ui/botonColonial';
 import { crearCartaInterludio, type VistaInterludio } from '../ui/cartaInterludio';
 import { alTerminarInterludio } from './abrirEpisodio';
+import { cargarEmplazamiento } from './emplazamiento';
 import { musicaDe } from './musica';
 import { opciones } from './opciones';
 
@@ -26,9 +28,13 @@ export class EscenaInterludio extends Phaser.Scene {
   }
 
   preload(): void {
-    const { id, fondo } = this.interludio;
+    const { id, fondo, decision } = this.interludio;
     if (!this.textures.exists(id)) this.load.image(id, fondo);
     cargarBotonesColoniales(this);
+    if (decision) {
+      cargarBarraRecursos(this);
+      cargarEmplazamiento(this);
+    }
   }
 
   create(): void {

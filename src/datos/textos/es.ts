@@ -10,7 +10,7 @@ const recursos: Record<Recurso, string> = {
 };
 
 const costo = (c: Partial<Recursos>) =>
-  Object.keys(c).length === 0 ? 'gratis' : (Object.keys(c) as Recurso[]).map((r) => `${c[r]} ${recursos[r].toLowerCase()}`).join(', ');
+  Object.keys(c).length === 0 ? 'Gratis' : (Object.keys(c) as Recurso[]).map((r) => `${c[r]} ${recursos[r].toLowerCase()}`).join(', ');
 
 const cantidades = (c: Partial<Recursos>) =>
   (Object.keys(c) as Recurso[]).map((r) => `${c[r]} de ${recursos[r].toLowerCase()}`).join(', ');

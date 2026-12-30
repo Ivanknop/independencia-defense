@@ -26,4 +26,5 @@ export const CARTA_INTERLUDIO = {
   xSeguir: 1044,
   xSaltear: 736,
 } as const;
-export const OPCION_DECISION = { ancho: 256, alto: 90, separacion: 16 } as const;
+export const CARTA_DECISION = { ...CARTA_INTERLUDIO, y: 476, alto: 458 } as const;
+export const OPCION_DECISION = { y: 500, ancho: 540, alto: 160, separacion: 28 } as const;

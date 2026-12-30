@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SEGUIR = [1044, 642] as const;
 const SALTEAR = [736, 642] as const;
-const OPCIONES = { canon: [214, 642], armas: [486, 642], madera: [758, 642] } as const;
+const OPCIONES = { canon: [356, 500], armas: [924, 500] } as const;
 
 const lienzo = (page: Page) => page.locator('#juego canvas');
 
@@ -53,11 +53,11 @@ test('se leen las cuatro cartas, se elige y la elección se puede cambiar', asyn
   await expect(lienzo(page)).toHaveAttribute('data-elegida', 'armas');
   await tocar(page, SALTEAR);
   await esperar(page, 'carta', '4');
-  await tocar(page, OPCIONES.madera);
+  await tocar(page, OPCIONES.canon);
   await tocar(page, SEGUIR);
   await esperar(page, 'estado', 'campana');
   await page.reload();
-  await esperar(page, 'elegida', 'madera');
+  await esperar(page, 'elegida', 'canon');
   expect(errores).toEqual([]);
 });
 

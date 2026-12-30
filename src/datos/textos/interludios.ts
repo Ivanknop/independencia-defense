@@ -28,15 +28,24 @@ export const textosMayo = {
     {
       titulo: 'Hacia el norte',
       texto:
-        'La Junta manda una expedición al interior para hacerse reconocer. Las carretas no alcanzan para todo. ¿Qué sumás?',
+        'La Junta manda una expedición al interior para hacerse reconocer. En las carretas entra una sola carga más. ¿Qué llevás a la primera batalla?',
       fuente: [
         'https://www.infobae.com/historia/2024/05/25/la-resistencia-de-cordoba-luego-del-25-de-mayo-de-1810-un-gobernador-opositor-un-cabildo-voluble-y-la-tragedia-de-liniers/',
       ],
     },
   ] satisfies readonly CartaInterludio[],
-  canon: 'Un cañón más',
-  armas: (n: number) => `${n} armas`,
-  madera: (n: number) => `${n} de madera`,
+  opciones: {
+    canon: {
+      titulo: 'Un cañón',
+      detalle: 'El primero que pongas en Suipacha no cuesta nada.',
+      aviso: 'De Buenos Aires llegó un cañón: el primero es gratis.',
+    },
+    armas: (fusiles: number, soldados: number) => ({
+      titulo: `${fusiles} fusiles`,
+      detalle: `Alcanzan para armar ${soldados} soldados más en Suipacha.`,
+      aviso: `De Buenos Aires llegaron ${fusiles} fusiles.`,
+    }),
+  },
 };
 
 const ARGENTINA_GOB = 'https://www.argentina.gob.ar/node/102563';

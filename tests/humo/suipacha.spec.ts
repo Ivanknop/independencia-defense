@@ -167,3 +167,85 @@ test('con la primera parte ganada, Jugar abre Mayo', async ({ page }) => {
   await esperar(page, 'estado', 'interludio');
   await esperar(page, 'carta', '1');
 });
+
+const PRIMERA = ['quilmes', 'galvez', 'incursion'];
+const VER_MAPA = [764, 654] as const;
+const JUGAR_NIVEL = [1096, 640] as const;
+const CONFIRMAR = [1044, 642] as const;
+const SALTEAR_INTERLUDIO = [736, 642] as const;
+
+async function abrirConGuardado(page: Page, guardado: object): Promise<string[]> {
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+  await page.clock.install();
+  await page.addInitScript((g) => window.localStorage.setItem('independencia.progreso', JSON.stringify(g)), {
+    versionEsquema: 1,
+    pasos: [],
+    ...guardado,
+  });
+  await page.goto('/?semilla=1810');
+  await esperar(page, 'estado', 'inicio');
+  return errores;
+}
+
+async function empezarSuipacha(page: Page): Promise<void> {
+  await tocar(page, JUGAR_NIVEL);
+  await esperar(page, 'placa', 'placa-previa');
+  await page.keyboard.press('Escape');
+  await esperar(page, 'carta', 'canon');
+  await tocar(page, SALTEAR);
+  await page.clock.runFor(600);
+}
+
+for (const { id, en, aviso, armas, menu } of [
+  {
+    id: 'canon',
+    en: [356, 500],
+    aviso: 'De Buenos Aires llegó un cañón: el primero es gratis.',
+    armas: '160',
+    menu: 'Artillería: Gratis',
+  },
+  { id: 'armas', en: [924, 500], aviso: 'De Buenos Aires llegaron 60 fusiles.', armas: '220', menu: 'Artillería: 40 madera, 80 armas' },
+] as const) {
+  test(`lo que se elige en Mayo se ve en Suipacha: ${id}`, async ({ page }, info) => {
+    const foto = (n: string) => page.screenshot({ path: `capturas/${n}-${id}-${info.project.name}.png` });
+    const errores = await abrirConGuardado(page, { ganados: PRIMERA });
+    await tocar(page, JUGAR);
+    await esperar(page, 'estado', 'interludio');
+    await tocar(page, SALTEAR_INTERLUDIO);
+    await esperar(page, 'carta', '4');
+    expect(Number(await dato(page, 'renglones'))).toBeLessThanOrEqual(3);
+    await foto('mayo-sin-elegir');
+    await tocar(page, CONFIRMAR);
+    await expect(lienzo(page)).toHaveAttribute('data-estado', 'interludio');
+    await tocar(page, en);
+    await foto('mayo-decision');
+    await tocar(page, CONFIRMAR);
+    await esperar(page, 'elegido', 'suipacha');
+    await empezarSuipacha(page);
+    await expect(lienzo(page)).toHaveAttribute('data-mensaje', aviso);
+    await expect(lienzo(page)).toHaveAttribute('data-armas', armas);
+    await foto('suipacha-empieza');
+    await tocar(page, PUESTO_CANON);
+    await tocar(page, opcion(PUESTO_CANON, 1));
+    await expect(lienzo(page)).toHaveAttribute('data-mensaje', menu);
+    await foto('suipacha-menu');
+    await tocar(page, opcion(PUESTO_CANON, 1));
+    await expect(lienzo(page)).toHaveAttribute('data-canones', '1');
+    await tocar(page, PUESTO_TROPA);
+    await tocar(page, opcion(PUESTO_TROPA, 1));
+    await expect(lienzo(page)).toHaveAttribute('data-mensaje', 'Artillería: 40 madera, 80 armas');
+    expect(errores).toEqual([]);
+  });
+}
+
+test('una partida vieja que eligió madera juega Suipacha sin ventaja ni mensaje', async ({ page }) => {
+  const errores = await abrirConGuardado(page, { ganados: [...PRIMERA, 'mayo'], decisiones: { mayo: 'madera' } });
+  await tocar(page, VER_MAPA);
+  await esperar(page, 'elegido', 'suipacha');
+  await empezarSuipacha(page);
+  await expect(lienzo(page)).toHaveAttribute('data-mensaje', 'Construí y tocá Seguir.');
+  await expect(lienzo(page)).toHaveAttribute('data-armas', '160');
+  expect(errores).toEqual([]);
+});

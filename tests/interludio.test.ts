@@ -3,9 +3,10 @@ import { interludios } from '../src/datos/interludios/interludios';
 import { mayo, ventajasDeMayo } from '../src/datos/interludios/mayo';
 import { opcionElegida } from '../src/registro/decisiones';
 import { crearProgresoHastaRecargar } from '../src/registro/progreso';
-import { CARTA_INTERLUDIO, OPCION_DECISION } from '../src/ui/posiciones';
+import { CARTA_DECISION, OPCION_DECISION } from '../src/ui/posiciones';
 
 const ESCALA_CELULAR = 390 / 720;
+const ALTO_BOTON = 96;
 
 describe('interludio de Mayo', () => {
   it('son cuatro cartas, todas con fuente', () => {
@@ -18,12 +19,12 @@ describe('interludio de Mayo', () => {
     for (const { fuente } of interludios.flatMap((i) => i.cartas)) expect(fuente?.length).toBeGreaterThan(0);
   });
 
-  it('ofrece un cañón, 60 armas o 5 de madera', () => {
-    expect(ventajasDeMayo).toEqual([
-      { id: 'canon', texto: 'Un cañón más', canones: 1 },
-      { id: 'armas', texto: '60 armas', recursos: { armas: 60 } },
-      { id: 'madera', texto: '5 de madera', recursos: { madera: 5 } },
+  it('ofrece un cañón o 60 fusiles, y dice para qué sirve cada uno', () => {
+    expect(ventajasDeMayo).toMatchObject([
+      { id: 'canon', titulo: 'Un cañón', detalle: 'El primero que pongas en Suipacha no cuesta nada.', canones: 1 },
+      { id: 'armas', titulo: '60 fusiles', detalle: 'Alcanzan para armar 12 soldados más en Suipacha.', recursos: { armas: 60 } },
     ]);
+    expect(ventajasDeMayo).toHaveLength(2);
   });
 
   it('la elección se puede cambiar, y una que no existe cuenta como no elegida', () => {
@@ -36,11 +37,11 @@ describe('interludio de Mayo', () => {
     expect(opcionElegida(mayo, progreso)).toBeUndefined();
   });
 
-  it('las opciones se tocan bien en el celular y no llegan a Confirmar', () => {
-    const { ancho, alto, separacion } = OPCION_DECISION;
+  it('las opciones se tocan bien en el celular, entran en la carta y no llegan a Confirmar', () => {
+    const { y, ancho, alto, separacion } = OPCION_DECISION;
     expect(alto * ESCALA_CELULAR).toBeGreaterThanOrEqual(44);
-    const { x, ancho: carta, margen, xSeguir } = CARTA_INTERLUDIO;
-    const fin = x - carta / 2 + margen + ancho * 3 + separacion * 2;
-    expect(fin).toBeLessThan(xSeguir - 284 / 2);
+    const { ancho: carta, margen, yBotones } = CARTA_DECISION;
+    expect(ancho * 2 + separacion).toBeLessThanOrEqual(carta - margen * 2);
+    expect(y + alto / 2).toBeLessThan(yBotones - ALTO_BOTON / 2);
   });
 });
