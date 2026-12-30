@@ -6,13 +6,14 @@ import type { Punto } from '../sim/tipos';
 import { COLOR } from '../ui/estilo';
 import { Caminante } from './caminante';
 import { dibujarSombra, dibujarVida } from './figuras';
+import { archivoDe, VISTAS_CON_ARCHIVO } from './sprites';
 import { vistaHacia, type Vista } from './vistas';
 
 const CARRETA = { sombra: { este: 74, sur: 50, norte: 50 }, pxPorBarquinazo: 14 } as const;
 const claveCarreta = (vista: VistaPropia) => `carreta-${vista}`;
 
 export function cargarCaravana(escena: Phaser.Scene): void {
-  for (const vista of ['sur', 'este', 'norte'] as const) {
+  for (const vista of VISTAS_CON_ARCHIVO) {
     if (!escena.textures.exists(claveCarreta(vista))) escena.load.image(claveCarreta(vista), `assets/sprites/carreta/${vista}.png`);
   }
 }
@@ -42,12 +43,10 @@ export class Caravana {
       caminante.mover({ x, pies, avance: p.detenido ? null : direccion, miraQuieto: direccion, ahoraMs: ahora });
     } else {
       const barquinazo = p.detenido ? 0 : Math.abs(Math.sin((x + y) / CARRETA.pxPorBarquinazo)) * 2;
-      const hacia = vistaHacia(direccion.x, direccion.y, figura.vista) ?? figura.vista;
-      figura.vista = hacia;
-      const espejada = hacia === 'oeste';
-      const vista = hacia === 'oeste' ? 'este' : hacia;
+      figura.vista = vistaHacia(direccion.x, direccion.y, figura.vista) ?? figura.vista;
+      const vista = archivoDe(figura.vista);
       this.suelo.fillStyle(COLOR.tinta, 0.28).fillEllipse(x, pies, CARRETA.sombra[vista], 14);
-      dibujo.setTexture(claveCarreta(vista)).setFlipX(espejada).setPosition(x, pies + 4 - barquinazo).setDepth(pies);
+      dibujo.setTexture(claveCarreta(vista)).setFlipX(figura.vista === 'oeste').setPosition(x, pies + 4 - barquinazo).setDepth(pies);
     }
     if (p.vida < p.vidaMaxima) dibujarVida(this.marcas, x, pies, p.vida / p.vidaMaxima, false);
   }

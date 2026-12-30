@@ -5,8 +5,8 @@ import { ALTO_FIGURA } from './figuras';
 import type { Vista } from './vistas';
 
 
-const VISTAS_CON_ARCHIVO: readonly VistaPropia[] = ['sur', 'este', 'norte'];
-const archivoDe = (vista: Vista): VistaPropia => (vista === 'oeste' ? 'este' : vista);
+export const VISTAS_CON_ARCHIVO: readonly VistaPropia[] = ['sur', 'este', 'norte'];
+export const archivoDe = (vista: Vista): VistaPropia => (vista === 'oeste' ? 'este' : vista);
 const claveMarcha = (id: IdSprite, vista: VistaPropia) => `${id}-marcha-${vista}`;
 const claveAtaque = (id: IdSprite, vista: VistaPropia) => `${id}-ataque-${vista}`;
 const ALTO_PATRICIO_EN_SPRITE = 61;
