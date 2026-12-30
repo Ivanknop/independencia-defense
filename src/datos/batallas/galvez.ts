@@ -29,5 +29,4 @@ export const galvez: Nivel = {
     caminoY: 360,
   },
   placa: placas.galvez,
-  siguiente: 'incursion',
 };

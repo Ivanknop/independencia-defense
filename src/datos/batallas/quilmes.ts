@@ -19,7 +19,6 @@ export const quilmes: Nivel = {
   ],
   recursos: [],
   cartas: cartasDeQuilmes(mapaDeQuilmes.puestos),
-  siguiente: 'galvez',
   ajustes: {
     segundosHastaOleada: 3,
     recursos: { caudales: 0, madera: 0, armas: 0, vestuario: 0 },
