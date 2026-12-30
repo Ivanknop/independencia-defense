@@ -28,7 +28,7 @@ describe('mapa de campaña', () => {
   it('son dos partes, y están todos los niveles menos los de prueba', () => {
     expect(partes.map((p) => p.episodios.map((e) => e.id))).toEqual([PRIMERA, SEGUNDA]);
     expect(episodios.flatMap((e) => ('nivel' in e ? [e.nivel] : []))).toEqual(niveles);
-    expect(nivelesEnObra.map((n) => n.id)).toEqual(['muestra-caminos']);
+    expect(nivelesEnObra.map((n) => n.id)).toEqual(['muestra-caminos', 'muestra-grande', 'muestra-ancha']);
   });
 
   it('cada episodio está ganado, disponible o bloqueado', () => {

@@ -3,7 +3,9 @@ import { galvez } from './galvez';
 import { huaqui } from './huaqui';
 import { incursion } from './incursion';
 import { lasPiedras } from './las-piedras';
+import { muestraAncha } from './muestra-ancha';
 import { muestraCaminos } from './muestra-caminos';
+import { muestraGrande } from './muestra-grande';
 import type { Nivel } from './nivel';
 import { quilmes } from './quilmes';
 import { suipacha } from './suipacha';
@@ -21,4 +23,4 @@ export const niveles: readonly Nivel[] = [
   exodo,
   tucuman,
 ];
-export const nivelesEnObra: readonly Nivel[] = [muestraCaminos];
+export const nivelesEnObra: readonly Nivel[] = [muestraCaminos, muestraGrande, muestraAncha];

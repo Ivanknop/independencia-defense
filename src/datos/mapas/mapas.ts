@@ -4,7 +4,9 @@ import { mapaDeHuaqui } from './huaqui';
 import { mapaDeIncursion } from './incursion';
 import { mapaDeLasPiedras } from './las-piedras';
 import type { Mapa } from './mapa';
+import { mapaDeMuestraAncha } from './muestra-ancha';
 import { mapaDeMuestra } from './muestra-caminos';
+import { mapaDeMuestraGrande } from './muestra-grande';
 import { mapaDeQuilmes } from './quilmes';
 import { mapaDeSuipacha } from './suipacha';
 import { mapaDeTacuari } from './tacuari';
@@ -21,4 +23,6 @@ export const mapas: Readonly<Record<string, Mapa>> = {
   exodo: mapaDeExodo,
   tucuman: mapaDeTucuman,
   muestra: mapaDeMuestra,
+  muestraGrande: mapaDeMuestraGrande,
+  muestraAncha: mapaDeMuestraAncha,
 };
