@@ -2,7 +2,12 @@ import { camino, type Mapa } from './mapa';
 
 export const mapaDeTucuman: Mapa = {
   fondo: 'assets/mapas/tucuman-fondo.webp',
-  decorado: [],
+  decorado: [
+    { imagen: 'llegada-atras', x: 1210, base: 127, profundidad: 127 },
+    { imagen: 'llegada-adelante', x: 1210, base: 232, profundidad: 232 },
+    { imagen: 'llegada-atras', x: 1210, base: 517, profundidad: 517 },
+    { imagen: 'llegada-adelante', x: 1210, base: 622, profundidad: 622 },
+  ],
   ingresos: ['oN', 'oC', 'oS', 'nN'],
   salidas: ['salidaN', 'salidaS'],
   nodos: {

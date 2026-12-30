@@ -68,7 +68,12 @@ const montevideo = curva('montevideo', [
 
 export const mapaDeLasPiedras: Mapa = {
   fondo: 'assets/mapas/las-piedras-fondo.webp',
-  decorado: [],
+  decorado: [
+    { imagen: 'llegada-atras', x: 138, base: 518, profundidad: 518, espejado: true },
+    { imagen: 'llegada-adelante', x: 110, base: 623, profundidad: 623, espejado: true },
+    { imagen: 'llegada-abajo-izquierda', x: 573, base: 702, profundidad: 702 },
+    { imagen: 'llegada-abajo-derecha', x: 748, base: 702, profundidad: 702 },
+  ],
   ingresos: [entrada.nombres[0]!],
   salidas: [capilla.nombres.at(-1)!, montevideo.nombres.at(-1)!],
   nodos: {

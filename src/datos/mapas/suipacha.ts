@@ -67,7 +67,10 @@ const quebrada = curva('quebrada', [
 
 export const mapaDeSuipacha: Mapa = {
   fondo: 'assets/mapas/suipacha-fondo.webp',
-  decorado: [],
+  decorado: [
+    { imagen: 'llegada-izquierda', x: 907, base: 718, profundidad: 718 },
+    { imagen: 'llegada-derecha', x: 1052, base: 718, profundidad: 718 },
+  ],
   ingresos: [barranca.nombres[0]!],
   salidas: [quebrada.nombres.at(-1)!],
   nodos: {

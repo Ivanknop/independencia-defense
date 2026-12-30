@@ -10,6 +10,8 @@ export const mapaDeGalvez: Mapa = {
     { imagen: 'talas', x: 870, base: 160, profundidad: 160, espejado: true },
     { imagen: 'talas', x: 205, base: 715, profundidad: 715, espejado: true },
     { imagen: 'talas', x: 890, base: 715, profundidad: 715 },
+    { imagen: 'llegada-atras', x: 1208, base: 317, profundidad: 317 },
+    { imagen: 'llegada-adelante', x: 1190, base: 422, profundidad: 422 },
   ],
   ingresos: ['ingreso'],
   salidas: ['salida'],

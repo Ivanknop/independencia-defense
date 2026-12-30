@@ -21,6 +21,8 @@ export const mapaDeQuilmes: Mapa = {
     { imagen: 'talas', x: 985, base: 655, profundidad: 655, espejado: true },
     { imagen: 'canon', x: 940, base: 228, profundidad: 228 },
     { imagen: 'canon', x: 938, base: 575, profundidad: 575 },
+    { imagen: 'llegada-atras', x: 1218, base: 257, profundidad: 257 },
+    { imagen: 'llegada-adelante', x: 1188, base: 362, profundidad: 362 },
   ],
   agua: { desdeX: 130, hastaX: 215 },
   ingresos: ['desembarco'],

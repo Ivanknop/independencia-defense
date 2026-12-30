@@ -7,6 +7,8 @@ import type { Punto } from '../src/sim/tipos';
 import { leerOpacidad } from './png';
 
 const MEDIO_ANCHO_CAMINO = 42;
+/** De una llegada, solo el pie queda en el suelo: lo demás se levanta por delante del camino. */
+const PIE_DE_LLEGADA = 16;
 const PUESTO = { izquierda: 48, arriba: 45, lado: 96 };
 
 type Zona = { izq: number; der: number; arriba: number; abajo: number };
@@ -46,7 +48,8 @@ describe.each([
     (_nombre, { imagen, x: izquierda, base, espejado }) => {
       const { ancho, alto, opaco } = leerOpacidad(`public/assets/mapas/${nivel.id}/${imagen}.png`);
       const pisados = new Set<string>();
-      for (let j = 0; j < alto; j++) {
+      const desde = imagen.startsWith('llegada-') ? alto - PIE_DE_LLEGADA : 0;
+      for (let j = desde; j < alto; j++) {
         for (let i = 0; i < ancho; i++) {
           if (!opaco(espejado ? ancho - 1 - i : i, j)) continue;
           const [x, y] = [izquierda + i, base - alto + j];

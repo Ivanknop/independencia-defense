@@ -72,7 +72,10 @@ const itapua = curva('itapua', [
 
 export const mapaDeTacuari: Mapa = {
   fondo: 'assets/mapas/tacuari-fondo.webp',
-  decorado: [],
+  decorado: [
+    { imagen: 'llegada-atras', x: 1180, base: 534, profundidad: 534 },
+    { imagen: 'llegada-adelante', x: 1177, base: 639, profundidad: 639 },
+  ],
   ingresos: [paso.nombres[0]!, botes.nombres[0]!, picada.nombres[0]!],
   salidas: [itapua.nombres.at(-1)!],
   nodos: { ...paso.nodos, ...picada.nodos, ...botes.nodos, cruce: { x: 720, y: 420 }, ...itapua.nodos },

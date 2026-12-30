@@ -2,7 +2,10 @@ import { camino, type Mapa } from './mapa';
 
 export const mapaDeExodo: Mapa = {
   fondo: 'assets/mapas/exodo-fondo.webp',
-  decorado: [],
+  decorado: [
+    { imagen: 'llegada-atras', x: 1190, base: 517, profundidad: 517 },
+    { imagen: 'llegada-adelante', x: 1182, base: 622, profundidad: 622 },
+  ],
   ingresos: ['atras', 'flancoS', 'flancoN'],
   salidas: ['salida'],
   nodos: {
