@@ -19,7 +19,6 @@ const CARTAS: Record<string, { x: number; y: number }> = {
 const LISTO = [98, 674] as const;
 const FUERA = [640, 700] as const;
 
-/** Un paso del plan: devuelve si se pudo cumplir. */
 type Paso = (page: Page) => Promise<boolean>;
 
 const orden = (accion: Accion): Paso => (page) => intentar(page, accion, FUERA);
@@ -43,7 +42,6 @@ interface Partida {
   readonly alFinal?: (page: Page) => Promise<void>;
 }
 
-/** Con corral, el menú de un puesto trae tres opciones; sin corral, dos. */
 const conCorral = {
   rancho: (en: Lugar) => orden({ en, elegir: enRonda(en, 0, 3), dato: 'pabellones' }),
   corral: (en: Lugar) => orden({ en, elegir: enRonda(en, 1, 3), dato: 'pabellones' }),

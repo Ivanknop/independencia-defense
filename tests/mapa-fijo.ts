@@ -1,6 +1,5 @@
 import { camino, type Mapa } from '../src/datos/mapas/mapa';
 
-/** Geometría fija para probar el motor: no acompaña los cambios de ninguna batalla. */
 export const mapaFijo: Mapa = {
   fondo: '',
   decorado: [],
@@ -57,7 +56,6 @@ export const mapaFijo: Mapa = {
   ],
 };
 
-/** Con tres ingresos y muros, también fijo. */
 export const mapaFijoConMuros: Mapa = {
   fondo: '',
   decorado: [],

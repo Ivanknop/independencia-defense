@@ -8,7 +8,6 @@ import { distancia, type Punto } from '../src/sim/tipos';
 const LADO_PUESTO = 80;
 const RADIO_ANCLA = catalogo.reglas.radioAnclaPorNivel[0]!;
 
-/** Qué tan metido está el camino en el cuadrado del puesto: 0 si apenas se tocan. */
 function pisada({ nodos, tramos }: Mapa, puesto: Punto): number {
   let menor = Infinity;
   for (const { desde, hasta } of tramos) {

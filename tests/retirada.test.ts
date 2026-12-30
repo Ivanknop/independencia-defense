@@ -13,7 +13,6 @@ const PUESTO = 5;
 const fingir = { tipo: 'fingir-retirada', puesto: PUESTO } as const;
 const { alcancePersecucion, segundosRetiradaFingida } = catalogo.reglas;
 
-/** Avanza hasta que haya pelea y varios enemigos cerca del grupo de la salida. */
 function enPelea(nivel = nivelDePrueba, cerca = 4) {
   const m = new Mision(
     { ...nivel, limiteFiltrados: 1000, vecesVidaEnemigo: 20, oleadas: [nivelDePrueba.oleadas[2]!] },

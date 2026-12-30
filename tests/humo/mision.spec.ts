@@ -14,7 +14,6 @@ async function correr(page: Page, segundos: number): Promise<void> {
   await page.clock.runFor(100);
 }
 
-/** La carga de imágenes usa el reloj real y la escena, el simulado: por eso avanza de a poco. */
 async function esperarEstado(page: Page, estado: string): Promise<void> {
   await expect
     .poll(async () => {

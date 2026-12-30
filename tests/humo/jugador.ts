@@ -24,13 +24,11 @@ export async function correr(page: Page, segundos: number): Promise<void> {
   await page.clock.runFor(100);
 }
 
-/** Menú de dos opciones: la primera arriba a la izquierda y la segunda arriba a la derecha. */
 export function opcion([x, y]: readonly [number, number], lado: -1 | 1): [number, number] {
   const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
   return [entre(x, 148, 1132) + lado * 84, entre(y, 285, 608) - 61];
 }
 
-/** Las opciones de un menú de tres o más, en ronda desde arriba. */
 export function enRonda([x, y]: readonly [number, number], i: number, cuantas: number): [number, number] {
   const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
   const angulo = -Math.PI / 2 + ((i - 0.5) * 2 * Math.PI) / cuantas;
@@ -41,11 +39,9 @@ export function enRonda([x, y]: readonly [number, number], i: number, cuantas: n
 export interface Accion {
   readonly en: readonly [number, number];
   readonly elegir: readonly [number, number];
-  /** El dato del lienzo que cambia si la orden se cumplió. */
   readonly dato: string;
 }
 
-/** Intenta una acción como un jugador: abrir, elegir y confirmar. Si no alcanza, cierra. */
 export async function intentar(page: Page, { en, elegir, dato: nombre }: Accion, fuera: readonly [number, number]): Promise<boolean> {
   const antes = await dato(page, nombre);
   await tocar(page, en);
