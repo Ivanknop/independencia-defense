@@ -10,14 +10,13 @@ import type { Punto } from '../sim/tipos';
 import { Aro, dibujarTrazos } from './aro';
 import { crearBotonColonial, type BotonColonial } from './botonColonial';
 import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from './estilo';
-import { CARTA } from './posiciones';
+import { CARTA, loQueTapaLaCarta } from './posiciones';
 import { escucharPulsacion } from './pulsacion';
 import { SecuenciaCartas } from './secuenciaCartas';
 import { ampliada, cajaDe, contiene, contorno, largoDe } from './zonas';
 
 const IMAGENES = ['pergamino', 'lacre', 'flecha-tutorial'] as const;
 const VELO = { clave: 'velo-carta', opacidad: 0.58, borde: 22, capas: 11 } as const;
-const AIRE = 28;
 const VARILLA = 26;
 const CONTENIDO_DESDE = 0.6;
 const FLECHA = { px: 6, porSegundo: 1.1 } as const;
@@ -94,10 +93,10 @@ export class CartasTutorial {
     return this.secuencia.carta !== null && this.vista === null && this.camara.viajando;
   }
 
-  private llevarLaCamara({ x, y, zonas, senalaInterfaz }: Carta): void {
+  private llevarLaCamara(carta: Carta): void {
+    const { zonas, senalaInterfaz } = carta;
     if (senalaInterfaz || zonas.length === 0) return;
-    const tapado = { x: x - AIRE, y: y - AIRE, ancho: CARTA.ancho + AIRE * 2, alto: CARTA.alto + AIRE * 2 };
-    this.camara.mostrarJuntoA(union(zonas.map(cajaDe)), tapado);
+    this.camara.mostrarJuntoA(union(zonas.map(cajaDe)), loQueTapaLaCarta(carta));
   }
 
   private enPantalla(carta: Carta): Carta {

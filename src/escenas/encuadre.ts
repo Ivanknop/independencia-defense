@@ -1,5 +1,5 @@
 import { CAMARA } from '../datos/camara';
-import type { Tamano } from '../datos/mapas/mapa';
+import { tamanoDe, type Mapa, type Tamano } from '../datos/mapas/mapa';
 import type { Punto } from '../sim/tipos';
 
 export interface Vista extends Punto {
@@ -15,8 +15,15 @@ export interface Marco {
   readonly techo: number;
 }
 
+const MEDIO_PUESTO = 45;
 const TOLERANCIA = 0.001;
 const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+export const marcoDe = (mapa: Mapa, pantalla: Tamano): Marco => ({
+  pantalla,
+  mapa: tamanoDe(mapa),
+  techo: Math.min(...[...mapa.puestos, ...mapa.retaguardia, ...mapa.muros].map(({ y }) => y - MEDIO_PUESTO)),
+});
 
 export const zoomMinimo = ({ pantalla, mapa }: Marco): number =>
   Math.max(pantalla.ancho / mapa.ancho, pantalla.alto / mapa.alto);
@@ -90,7 +97,7 @@ export function mostrarJuntoA(marco: Marco, vista: Vista, senalado: Caja, tapado
   const despejado = (v: Vista) => {
     const { x, y } = aPantalla(v, lugar);
     const visto = { x, y, ancho: lugar.ancho * v.zoom, alto: lugar.alto * v.zoom };
-    const entero = x >= 0 && y >= 0 && x + visto.ancho <= pantalla.ancho && y + visto.alto <= pantalla.alto;
+    const entero = x >= 0 && y >= CAMARA.pisoDeLaBarra && x + visto.ancho <= pantalla.ancho && y + visto.alto <= pantalla.alto;
     return entero && !sePisan(visto, tapado);
   };
   if (despejado(vista)) return vista;

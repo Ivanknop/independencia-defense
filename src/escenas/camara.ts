@@ -1,7 +1,6 @@
 import * as Phaser from 'phaser';
 import { CAMARA } from '../datos/camara';
 import type { Nivel } from '../datos/batallas/nivel';
-import { tamanoDe } from '../datos/mapas/mapa';
 import type { Punto } from '../sim/tipos';
 import { esDeInterfaz, frenaElArrastre } from '../ui/capas';
 import {
@@ -13,6 +12,7 @@ import {
   estaAlejada,
   limitar,
   llevar,
+  marcoDe,
   mostrarJuntoA,
   seVe,
   vistaInicial,
@@ -23,7 +23,6 @@ import {
 import { Gestos } from './gestos';
 import { conMovimientoReducido } from './movimiento';
 
-const MEDIO_PUESTO = 45;
 const { Events } = Phaser.Input;
 
 export interface OpcionesCamara {
@@ -55,13 +54,8 @@ export class Camara {
     private readonly o: OpcionesCamara,
   ) {
     const { width, height } = escena.scale;
-    const { puestos, retaguardia, muros, ingresos, nodos } = nivel;
-    this.marco = {
-      pantalla: { ancho: width, alto: height },
-      mapa: tamanoDe(nivel),
-      techo: Math.min(...[...puestos, ...retaguardia, ...muros].map(({ y }) => y - MEDIO_PUESTO)),
-    };
-    this.inicial = vistaInicial(this.marco, nodos[ingresos[0]!]!);
+    this.marco = marcoDe(nivel, { ancho: width, alto: height });
+    this.inicial = vistaInicial(this.marco, nivel.nodos[nivel.ingresos[0]!]!);
     this.actual = this.inicial;
     this.mundo = escena.cameras.main.setOrigin(0, 0);
     this.interfaz = escena.cameras.add(0, 0, width, height, false, 'interfaz');
