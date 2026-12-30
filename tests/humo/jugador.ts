@@ -51,3 +51,30 @@ export async function intentar(page: Page, { en, elegir, dato: nombre }: Accion,
   await tocar(page, fuera);
   return false;
 }
+
+export async function enPantalla(page: Page, [x, y]: readonly [number, number]): Promise<[number, number]> {
+  const [desdeX, desdeY, zoom] = (await dato(page, 'camara'))!.split(',').map(Number) as [number, number, number];
+  return [(x - desdeX) * zoom, (y - desdeY) * zoom];
+}
+
+export async function tocarMapa(page: Page, lugar: readonly [number, number]): Promise<void> {
+  await tocar(page, await enPantalla(page, lugar));
+}
+
+export async function arrastrar(page: Page, desde: readonly [number, number], hasta: readonly [number, number]): Promise<void> {
+  const caja = (await lienzo(page).boundingBox())!;
+  const en = ([x, y]: readonly [number, number]) => [caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height] as const;
+  await page.mouse.move(...en(desde));
+  await page.mouse.down();
+  await page.mouse.move(...en(hasta), { steps: 6 });
+  await page.mouse.up();
+  await page.clock.runFor(100);
+}
+
+export async function rodar(page: Page, [x, y]: readonly [number, number], px: number): Promise<void> {
+  const caja = (await lienzo(page).boundingBox())!;
+  await page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+  await page.mouse.wheel(0, px);
+  await page.waitForTimeout(100);
+  await page.clock.runFor(100);
+}
