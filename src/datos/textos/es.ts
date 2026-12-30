@@ -176,6 +176,7 @@ export const textos = {
   mejora: (nivel: number, c: Partial<Recursos>) => `Nivel ${nivel}: ${costo(c)}`,
   nivelMaximo: 'Nivel máximo',
   convertir: 'Convertir',
+  tiranDeLejos: 'Los Patricios tiran hasta el círculo.',
   convierte: (tropa: string, c: Partial<Recursos>) => `${tropa}: ${costo(c)}`,
   moverTropa: 'Mover tropa',
   tocarCalle: 'Tocá dónde poner la tropa.',

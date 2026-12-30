@@ -154,13 +154,15 @@ describe('los muros cambian la batalla', () => {
     expect(victorias(plan)).toBeGreaterThanOrEqual(5);
   }, 60_000);
 
-  it('sin construir, solo con tropa o solo con muros, se pierde', () => {
-    const tropa = [
-      mil(5), madera, armas, conv(5), masMadera, mil(6), conv(6), mil(4), conv(4), mejorar(5), mejorar(6), mil(3), conv(3),
-    ];
+  it('dos cuarteles, con madera y armas, alcanzan casi siempre', () => {
+    expect(victorias([mil(5), conv(5), madera, armas, mil(6), conv(6)])).toBeGreaterThanOrEqual(4);
+  }, 60_000);
+
+  it('sin construir, solo con milicianos o solo con muros, se pierde', () => {
+    const milicianos = [mil(5), madera, armas, masMadera, mil(6), mil(4), mejorar(5), mejorar(6), mil(3), mejorar(4), mil(2)];
     const muros = [
       muro(SALIDA), madera, masMadera, muro(PICADA), muro(1), muro(PASO), muro(3), mejorarMuro(SALIDA), mejorarMuro(SALIDA), mejorarMuro(PICADA),
     ];
-    expect([[], tropa, muros].map(victorias)).toEqual([0, 0, 0]);
+    expect([[], milicianos, muros].map(victorias)).toEqual([0, 0, 0]);
   }, 60_000);
 });

@@ -5,9 +5,9 @@ import { quilmes } from '../src/datos/batallas/quilmes';
 import { catalogo } from '../src/datos/catalogo';
 import { Mision, type DefMision, type Enemigo, type EventoMision, type Tropa } from '../src/sim/mision';
 import { Recorrido } from '../src/sim/recorrido';
-import { distancia, type TipoTropa } from '../src/sim/tipos';
+import { distancia, type Arma, type TipoTropa } from '../src/sim/tipos';
 
-const { fusil, lanza } = catalogo.armas;
+const { fusil, fusil_patricio: fusilDePatricio, lanza } = catalogo.armas;
 const { alcancePersecucion } = catalogo.reglas;
 const sinVariacion = { ...catalogo, reglas: { ...catalogo.reglas, variacionDano: 0, desvioMaximo: 0 } };
 
@@ -66,7 +66,7 @@ describe('ataque según el arma', () => {
       m.ordenar({ tipo: 'construir', puesto, pabellon: 'milicianos' });
     }
     m.ordenar({ tipo: 'empezar' });
-    const armaDe = new Map<number, 'lanza' | 'fusil'>();
+    const armaDe = new Map<number, Arma>();
     let [golpes, disparos] = [0, 0];
     while (m.estado === 'en-curso' || m.estado === 'entre-oleadas') {
       m.ordenar({ tipo: 'seguir' });
@@ -81,9 +81,9 @@ describe('ataque según el arma', () => {
           expect(lejos).toBeLessThanOrEqual(catalogo.armas[arma].alcance);
         } else {
           disparos++;
-          expect(arma).toBe('fusil');
+          expect(catalogo.armas[arma].disparo).not.toBeNull();
           expect(lejos).toBeGreaterThan(fusil.alcance);
-          expect(lejos).toBeLessThanOrEqual(fusil.disparo!.alcance);
+          expect(lejos).toBeLessThanOrEqual(catalogo.armas[arma].disparo!.alcance);
         }
       }
     }
@@ -140,6 +140,7 @@ describe('responder al tiro', () => {
     hasta(m, tira(tropa.id));
     const enemigo = m.enemigos[0]!;
     enemigo.vida = 1e6;
+    hasta(m, () => enemigo.frenadoPor !== null);
     expect([enemigo.frenadoPor, enemigo.sale]).toEqual([tropa.id, true]);
     hasta(m, (e) => e.some((x) => x.tipo === 'golpe' && x.id === enemigo.id));
     expect(distancia(tropa, enemigo)).toBeLessThanOrEqual(fusil.alcance);
@@ -149,6 +150,20 @@ describe('responder al tiro', () => {
     expect(enemigo.x).toBeGreaterThanOrEqual(x);
     hasta(m, (e) => e.some((f) => f.tipo === 'filtrado'));
     expect(m.filtrados).toBe(1);
+  });
+
+  it('el patricio pega desde lejos, antes de que le puedan tirar, y varias veces hasta que llegan', () => {
+    const m = empezar(calleRecta('patricio'));
+    const tropa = m.tropas[0]!;
+    tropa.vida = 1e6;
+    hasta(m, tira(tropa.id));
+    const enemigo = m.enemigos[0]!;
+    const primera = distancia(tropa, enemigo);
+    expect(primera).toBeGreaterThan(fusilDePatricio.disparo!.alcance - 20);
+    expect(primera).toBeGreaterThan(fusil.disparo!.alcance);
+    enemigo.vida = 1e6;
+    const vistos = hasta(m, () => distancia(tropa, enemigo) <= fusil.alcance);
+    expect(vistos.filter((e) => e.tipo === 'disparo' && e.id === tropa.id).length).toBeGreaterThanOrEqual(2);
   });
 
   it('si está a más de 160 px caminando, no va', () => {

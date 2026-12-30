@@ -933,6 +933,30 @@ export class EscenaMision extends Phaser.Scene {
       ...this.accionQuemar(lote, pabellon),
     ]);
     this.acompanarMenu(dibujarAncla(this, mision.puntoDelAncla(pabellon)));
+    const alcance = this.dibujarAlcanceDeTiro(pabellon);
+    if (alcance) this.acompanarMenu(alcance);
+  }
+
+  private dibujarAlcanceDeTiro(pabellon: Pabellon): Phaser.GameObjects.Graphics | null {
+    const alcance = this.mision.alcanceDeTiro(pabellon);
+    if (alcance === null) return null;
+    const { x, y } = this.mision.puntoDelAncla(pabellon);
+    return this.add
+      .graphics()
+      .setDepth(PROFUNDIDAD.marcas)
+      .fillStyle(COLOR.papel, 0.22)
+      .fillCircle(x, y, alcance)
+      .lineStyle(9, COLOR.tinta, 0.5)
+      .strokeCircle(x, y, alcance)
+      .lineStyle(5, COLOR.papel)
+      .strokeCircle(x, y, alcance);
+  }
+
+  private mostrarAlcanceUnRato(pabellon: Pabellon): void {
+    const alcance = this.dibujarAlcanceDeTiro(pabellon);
+    if (!alcance) return;
+    this.avisar(textos.tiranDeLejos);
+    this.tweens.add({ targets: alcance, alpha: 0, delay: DURACION_AVISO, duration: DURACION_FUNDIDO_PUERTA, onComplete: () => alcance.destroy() });
   }
 
   private accionConvertir(lote: Lote, pabellon: Pabellon): Accion[] {
@@ -952,6 +976,7 @@ export class EscenaMision extends Phaser.Scene {
         alCumplir: () => {
           lote.construir(a);
           lote.mostrarNivel(a, pabellon.nivel);
+          this.mostrarAlcanceUnRato(pabellon);
         },
       },
     ];

@@ -1604,7 +1604,16 @@ export class Mision {
 
   private aTiro(u: Unidad, blanco: Blanco, { alcance, disparo }: DefArma): boolean {
     const lejos = distancia(u, blanco);
-    return disparo !== null && lejos > alcance && lejos <= disparo.alcance * (this.efectoDelSuceso?.vecesAlcanceDelFusil ?? 1);
+    return disparo !== null && lejos > alcance && lejos <= disparo.alcance * this.vecesAlcanceDelFusil;
+  }
+
+  private get vecesAlcanceDelFusil(): number {
+    return this.efectoDelSuceso?.vecesAlcanceDelFusil ?? 1;
+  }
+
+  alcanceDeTiro({ tipo }: Pabellon): number | null {
+    const { disparo } = this.catalogo.armas[this.catalogo.tropas[this.tropaDe(tipo)].arma];
+    return disparo && disparo.alcance * this.vecesAlcanceDelFusil;
   }
 
   private pelear(u: Unidad, rival: Unidad, arma: DefArma, golpe: { dano: number; segundosEntreAtaques: number }): void {

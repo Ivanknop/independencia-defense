@@ -9,7 +9,7 @@ export type TipoProduccion = 'estancia' | 'aserradero' | 'armeria' | 'tienda';
 export type Recurso = 'caudales' | 'madera' | 'armas' | 'vestuario';
 export type Recursos = Record<Recurso, number>;
 
-export type Arma = 'lanza' | 'fusil';
+export type Arma = 'lanza' | 'fusil' | 'fusil_patricio';
 
 export interface DefArma {
   readonly alcance: number;

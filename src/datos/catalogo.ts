@@ -8,7 +8,7 @@ const miliciano: DefTropa = {
   velocidad: 70,
   radioBloqueo: 80,
 };
-const patricio: DefTropa = { ...miliciano, arma: 'fusil', vida: 360, dano: 28, radioBloqueo: 30 };
+const patricio: DefTropa = { ...miliciano, arma: 'fusil_patricio', vida: 360, dano: 28, radioBloqueo: 30 };
 const jinete: DefTropa = {
   arma: 'lanza',
   montada: true,
@@ -25,7 +25,7 @@ const infanteriaDeLinea: DefEnemigo = {
   segundosEntreAtaques: 1.2,
   velocidad: 42,
 };
-const milicianoParaguayo: DefEnemigo = { ...infanteriaDeLinea, arma: 'lanza', vida: 100, dano: 12, velocidad: 52 };
+const milicianoParaguayo: DefEnemigo = { ...infanteriaDeLinea, arma: 'lanza', vida: 65, dano: 12, velocidad: 52 };
 
 export const catalogo: Catalogo = {
   armas: {
@@ -33,6 +33,10 @@ export const catalogo: Catalogo = {
     fusil: {
       alcance: 30,
       disparo: { alcance: 120, segundosApuntar: 0.4, segundosRecarga: 2.5, vecesDano: 0.5 },
+    },
+    fusil_patricio: {
+      alcance: 30,
+      disparo: { alcance: 220, segundosApuntar: 0.4, segundosRecarga: 1.5, vecesDano: 0.75 },
     },
   },
   tropas: {
@@ -118,7 +122,7 @@ export const catalogo: Catalogo = {
     vecesDano: 3,
     segundosEntreCargas: 4,
     segundosFrenado: 2,
-    probabilidadDeFreno: { lanza: 1, fusil: 0.5 },
+    probabilidadDeFreno: { lanza: 1, fusil: 0.5, fusil_patricio: 0.5 },
     vecesDanoDeLanza: 2,
     pxHastaElCamino: 60,
     separacionEnColumna: 36,

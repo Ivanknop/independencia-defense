@@ -51,6 +51,19 @@ describe('sucesos', () => {
     expect(m.enemigos.every((x) => x.apunta === null)).toBe(true);
   });
 
+  it('el alcance que se muestra del cuartel también baja con el viento, y el rancho no tiene', () => {
+    const { m, correr } = conSuceso('viento');
+    m.ordenar({ tipo: 'construir', puesto: 0, pabellon: 'milicianos' });
+    const [rancho] = m.pabellones;
+    expect(m.alcanceDeTiro(rancho!)).toBeNull();
+    const cuartel = { ...rancho!, tipo: 'patricios' as const };
+    const { alcance } = catalogo.armas.fusil_patricio.disparo!;
+    expect(m.alcanceDeTiro(cuartel)).toBe(alcance);
+    m.ordenar({ tipo: 'seguir' });
+    correr(sucesos.viento.demora + 0.5);
+    expect(m.alcanceDeTiro(cuartel)).toBe(alcance / 2);
+  });
+
   it('con viento los fusiles tiran desde la mitad de lejos', () => {
     const maximo = (suceso: IdSuceso | null) => {
       const { m } = conSuceso(suceso, { vecesVidaEnemigo: 50 });

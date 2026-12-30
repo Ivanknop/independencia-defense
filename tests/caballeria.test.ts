@@ -28,7 +28,7 @@ function conJinetes(cambios: Partial<DefMision> = {}, cat: Catalogo = catalogo):
 
 const conFreno = (probabilidad: number): Catalogo => ({
   ...catalogo,
-  caballeria: { ...caballeria, probabilidadDeFreno: { lanza: probabilidad, fusil: probabilidad } },
+  caballeria: { ...caballeria, probabilidadDeFreno: { lanza: probabilidad, fusil: probabilidad, fusil_patricio: probabilidad } },
 });
 
 const alCargar = (m: Mision): Tropa => {
