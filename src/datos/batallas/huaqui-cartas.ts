@@ -9,7 +9,7 @@ export const cartasDeHuaqui: readonly Carta[] = [
     desde: antesDeOleada(1),
     x: 320,
     y: 240,
-    zonas: [170, 360, 560].map((y) => ({ forma: 'elipse', x: 70, y, radioX: 100, radioY: 56 })),
+    zonas: [196, 540].map((y) => ({ forma: 'elipse', x: 70, y, radioX: 100, radioY: 56 })),
   },
   {
     id: 'obraAntes',
@@ -17,6 +17,6 @@ export const cartasDeHuaqui: readonly Carta[] = [
     desde: antesDeOleada(1),
     x: 600,
     y: 440,
-    zonas: mapaDeHuaqui.puestos.slice(0, 2).map((p) => ({ forma: 'elipse', ...p, radioX: 60, radioY: 56 })),
+    zonas: mapaDeHuaqui.puestos.slice(4, 6).map((p) => ({ forma: 'elipse', ...p, radioX: 60, radioY: 56 })),
   },
 ];

@@ -45,3 +45,5 @@ export const defensaBuenaDeLasPiedras: Orden[] = [
   mejorar(2),
   canon(1),
 ];
+
+export const defensaBuenaDeHuaqui: Orden[] = [...cuartel(4), ...cuartel(5), rancho(0)];

@@ -6,7 +6,8 @@ import type { Nivel } from './nivel';
 
 const HOMBRES_POR_GRUPO = 4;
 const SEGUNDOS_ENTRE_GRUPOS = 7;
-const INGRESOS = ['oC', 'oN', 'oS', 'oC', 'oN', 'oS', 'oC', 'oN', 'oS', 'oC'] as const;
+const [LAGO, PAMPA] = mapaDeHuaqui.ingresos as [string, string];
+const INGRESOS = [LAGO, PAMPA, LAGO, PAMPA, LAGO, PAMPA, LAGO, PAMPA, LAGO, PAMPA];
 
 const retirada: DefMarcha = {
   unidad: 'retirado',
@@ -14,9 +15,8 @@ const retirada: DefMarcha = {
 };
 
 const persecucion: Oleada = [
-  { unidad: 'linea_realista', cantidad: 24, segundosEntreUnidades: 2.6, ingreso: 'oN' },
-  { unidad: 'linea_realista', cantidad: 30, segundosEntreUnidades: 2.2, ingreso: 'oC' },
-  { unidad: 'linea_realista', cantidad: 24, segundosEntreUnidades: 2.6, ingreso: 'oS' },
+  { unidad: 'linea_realista', cantidad: 42, segundosEntreUnidades: 1.6, ingreso: LAGO },
+  { unidad: 'linea_realista', cantidad: 36, segundosEntreUnidades: 1.8, ingreso: PAMPA },
 ];
 
 export const huaqui: Nivel = {
@@ -30,7 +30,7 @@ export const huaqui: Nivel = {
   pabellones: ['milicianos'],
   conversiones: ['patricios'],
   produccion: ['aserradero', 'armeria'],
-  vecesVidaEnemigo: 2.6,
+  vecesVidaEnemigo: 2.9,
   oleadas: [persecucion],
   recursos: ['madera', 'armas'],
   ajustes: {
