@@ -44,6 +44,7 @@ export class Lote {
   private cartel: Phaser.GameObjects.Text | null = null;
   private pabellon: TipoPabellon | null = null;
   private nivel = 0;
+  private libre = true;
   private senales: Senales | null = null;
   private emplazamiento: Emplazamiento | null = null;
   private marca: Phaser.GameObjects.Image | null = null;
@@ -66,6 +67,7 @@ export class Lote {
 
   vaciar(): void {
     this.limpiar();
+    this.libre = true;
     const imagen = this.escena.add.image(this.centro.x - 48, this.centro.y - 45, this.tipo).setOrigin(0);
     this.imagen = this.activar(imagen.setDepth(PROFUNDIDAD.puestos));
     if (!this.admiteCanon) return;
@@ -77,12 +79,19 @@ export class Lote {
       .setDepth(PROFUNDIDAD.puestos);
   }
 
+  ofrecer(si: boolean): void {
+    if (!this.libre) return;
+    this.imagen.setVisible(si);
+    this.marca?.setVisible(si);
+  }
+
   atenuar(si: boolean): void {
     this.imagen.setAlpha(si ? 0.4 : 1);
   }
 
   construir(tipo: TipoEdificio): void {
     this.limpiar();
+    this.libre = false;
     const { x, y } = this.centro;
     const esCanon = tipo === 'artilleria';
     const base = y + (esCanon ? EMPLAZAMIENTO.base : BASE_EDIFICIO[this.tipo]);

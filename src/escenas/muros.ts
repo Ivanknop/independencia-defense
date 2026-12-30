@@ -27,6 +27,7 @@ export const crearMuro = (escena: Phaser.Scene, nivel: number, x: number, base: 
 export class PuntoDeMuro {
   private readonly dibujo: Phaser.GameObjects.Graphics;
   private readonly imagen: Phaser.GameObjects.Image;
+  private readonly zona: Phaser.GameObjects.Zone;
   private readonly cruza: Punto;
   private readonly camino: Camino;
   private mostrado = '';
@@ -41,22 +42,23 @@ export class PuntoDeMuro {
     this.camino = Math.abs(direccion.x) >= Math.abs(direccion.y) ? 'horizontal' : 'vertical';
     this.dibujo = escena.add.graphics();
     this.imagen = crearMuro(escena, 1, centro.x, centro.y + BASE[this.camino]).setVisible(false);
-    escena.add
+    this.zona = escena.add
       .zone(centro.x, centro.y, TACTIL, TACTIL)
       .setDepth(PROFUNDIDAD.puestos)
       .setInteractive({ useHandCursor: true })
       .on('pointerup', alTocar);
-    this.actualizar(undefined);
+    this.actualizar(undefined, true);
   }
 
-  actualizar(muro: Muro | undefined): void {
-    const clave = muro ? `${muro.nivel} ${muro.vida > 0}` : 'libre';
+  actualizar(muro: Muro | undefined, obraAbierta: boolean): void {
+    const clave = muro ? `${muro.nivel} ${muro.vida > 0}` : `libre ${obraAbierta}`;
     if (clave === this.mostrado) return;
     this.mostrado = clave;
     this.dibujo.clear();
     this.imagen.setVisible(muro !== undefined);
+    this.zona.setVisible(muro !== undefined || obraAbierta);
     if (!muro) {
-      this.marcar();
+      if (obraAbierta) this.marcar();
       return;
     }
     const enPie = muro.vida > 0;

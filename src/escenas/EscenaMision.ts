@@ -284,7 +284,9 @@ export class EscenaMision extends Phaser.Scene {
     this.marcas.clear();
     this.actualizarHeroe(delta);
     this.actualizarColumna();
-    this.puntosDeMuro.forEach((p, i) => p.actualizar(this.mision.muros.find((m) => m.punto === i)));
+    const obraAbierta = !this.mision.obraCerrada;
+    for (const lote of [...this.puestos, ...this.retaguardia]) lote.ofrecer(obraAbierta);
+    this.puntosDeMuro.forEach((p, i) => p.actualizar(this.mision.muros.find((m) => m.punto === i), obraAbierta));
     if (this.quema) this.quema.avanzar(delta, ahora, this.sombras);
     else this.dibujarSoldados(ahora);
     this.dibujarGrupoElegido();
