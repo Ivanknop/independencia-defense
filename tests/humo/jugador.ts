@@ -3,10 +3,18 @@ import { expect, type Page } from '@playwright/test';
 export const lienzo = (page: Page) => page.locator('#juego canvas');
 export const dato = (page: Page, nombre: string) => lienzo(page).getAttribute(`data-${nombre}`);
 
-export async function tocar(page: Page, [x, y]: readonly [number, number]): Promise<void> {
+async function enPagina(page: Page, [x, y]: readonly [number, number]): Promise<[number, number]> {
   const caja = await lienzo(page).boundingBox();
   if (!caja) throw new Error('No se ve el lienzo.');
-  await page.mouse.click(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+  return [caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height];
+}
+
+export async function apuntar(page: Page, lugar: readonly [number, number]): Promise<void> {
+  await page.mouse.move(...(await enPagina(page, lugar)));
+}
+
+export async function tocar(page: Page, lugar: readonly [number, number]): Promise<void> {
+  await page.mouse.click(...(await enPagina(page, lugar)));
   await page.clock.runFor(100);
 }
 
@@ -61,11 +69,9 @@ export async function tocarMapa(page: Page, lugar: readonly [number, number]): P
 }
 
 export async function arrastrar(page: Page, desde: readonly [number, number], hasta: readonly [number, number]): Promise<void> {
-  const caja = (await lienzo(page).boundingBox())!;
-  const en = ([x, y]: readonly [number, number]) => [caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height] as const;
-  await page.mouse.move(...en(desde));
+  await apuntar(page, desde);
   await page.mouse.down();
-  await page.mouse.move(...en(hasta), { steps: 6 });
+  await page.mouse.move(...(await enPagina(page, hasta)), { steps: 6 });
   await page.mouse.up();
   await page.clock.runFor(100);
 }
@@ -85,9 +91,8 @@ export async function traerALaVista(page: Page, lugar: readonly [number, number]
   return enPantalla(page, lugar);
 }
 
-export async function rodar(page: Page, [x, y]: readonly [number, number], px: number): Promise<void> {
-  const caja = (await lienzo(page).boundingBox())!;
-  await page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+export async function rodar(page: Page, lugar: readonly [number, number], px: number): Promise<void> {
+  await apuntar(page, lugar);
   await page.mouse.wheel(0, px);
   await page.waitForTimeout(100);
   await page.clock.runFor(100);

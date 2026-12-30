@@ -9,9 +9,9 @@ export const CAMARA = {
   pxDeBorde: 14,
   /** Cuánto acerca cada píxel de rueda. */
   zoomPorPxDeRueda: 0.0015,
-  /** Lo que tapan arriba la barra de recursos y los botones. */
   /** Hasta dónde bajan la barra de recursos y "Saltear tutorial". */
   pisoDeLaBarra: 66,
+  /** Lo que tapan arriba la barra de recursos y los botones. */
   franjaDeArriba: 97,
 } as const;
 

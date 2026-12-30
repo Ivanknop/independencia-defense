@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { arrastrar, correr, dato, enPantalla, enRonda, esperar, lienzo, opcion, rodar, tocar, tocarMapa } from './jugador';
+import { apuntar, arrastrar, correr, dato, enPantalla, enRonda, esperar, lienzo, opcion, rodar, tocar, tocarMapa } from './jugador';
 
 const JUGAR = [514, 654] as const;
 const SEGUIR = [1214, 51] as const;
@@ -114,15 +114,13 @@ test('el puesto tapado por la barra se destapa, y las flechas del teclado mueven
 test('el puntero en el borde mueve la cámara, salvo sobre un botón, y sin movimiento reducido se desliza', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await abrir(page, 'muestra-grande');
-  const caja = (await lienzo(page).boundingBox())!;
-  const apuntar = (x: number, y: number) => page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
-  await apuntar(1274, 51);
+  await apuntar(page, [1274, 51]);
   await correr(page, 1);
   expect((await vista(page)).x).toBe(0);
-  await apuntar(1276, 400);
+  await apuntar(page, [1276, 400]);
   await correrHastaElTope(page);
   expect((await vista(page)).x).toBe(640);
-  await apuntar(640, 400);
+  await apuntar(page, [640, 400]);
 
   await tocar(page, ZOOM);
   const enCamino = (await vista(page)).zoom;

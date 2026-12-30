@@ -5,9 +5,10 @@ import { lasPiedras } from '../../src/datos/batallas/las-piedras';
 import type { Nivel } from '../../src/datos/batallas/nivel';
 import { tucuman } from '../../src/datos/batallas/tucuman';
 import type { Orden } from '../../src/sim/mision';
+import type { TipoProduccion } from '../../src/sim/tipos';
 import { CARTA } from '../../src/ui/posiciones';
 import { defensaBuenaDelExodo, defensaBuenaDeTucuman } from '../jugador';
-import { correr, dato, enPantalla, enRonda, esperar, intentar, lienzo, opcion, tocar, traerALaVista, type Accion } from './jugador';
+import { apuntar, correr, dato, enPantalla, enRonda, esperar, intentar, lienzo, opcion, tocar, traerALaVista, type Accion } from './jugador';
 
 type Lugar = readonly [number, number];
 
@@ -30,6 +31,7 @@ const FUERA = [640, 700] as const;
 type Paso = (page: Page) => Promise<boolean>;
 
 const orden = (accion: Accion): Paso => (page) => intentar(page, accion, FUERA);
+
 interface Partida {
   readonly nivel: Nivel;
   readonly semilla: number;
@@ -43,7 +45,6 @@ interface Partida {
 
 const conCorral = {
   rancho: (en: Lugar) => orden({ en, elegir: enRonda(en, 0, 3), dato: 'pabellones' }),
-  corral: (en: Lugar) => orden({ en, elegir: enRonda(en, 1, 3), dato: 'pabellones' }),
   canon: (en: Lugar) => orden({ en, elegir: enRonda(en, 2, 3), dato: 'canones' }),
 };
 const sinCorral = {
@@ -88,10 +89,9 @@ async function mandarColumna(page: Page): Promise<void> {
 const LIBRES_DE_HUAQUI = [huaqui.puestos[3]!, huaqui.retaguardia[0]!, huaqui.muros[4]!] as const;
 
 async function respondenLosLibresDeHuaqui(page: Page): Promise<boolean[]> {
-  const caja = (await lienzo(page).boundingBox())!;
   const responden: boolean[] = [];
-  for (const { x, y } of LIBRES_DE_HUAQUI) {
-    await page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+  for (const libre of LIBRES_DE_HUAQUI) {
+    await apuntar(page, lugarEn(libre));
     await page.clock.runFor(50);
     responden.push((await lienzo(page).evaluate((c) => c.style.cursor)) === 'pointer');
   }
@@ -99,22 +99,21 @@ async function respondenLosLibresDeHuaqui(page: Page): Promise<boolean[]> {
 }
 
 const DE_TRES = { estancia: 396, aserradero: 640, armeria: 884 } as const;
-const DE_DOS = { estancia: 0, aserradero: 518, armeria: 762 } as const;
+const DE_DOS = { aserradero: 518, armeria: 762 } as const;
 
 const lugarEn = ({ x, y }: { x: number; y: number }): Lugar => [x, y];
 
 function moviendoLaCamara(nivel: Nivel, plan: readonly Orden[]): Paso[] {
   const llevaCorral = nivel.pabellones.includes('jinetes');
   const { rancho, canon } = llevaCorral ? conCorral : sinCorral;
-  const edificios = llevaCorral ? DE_TRES : DE_DOS;
+  const edificios: Partial<Record<TipoProduccion, number>> = llevaCorral ? DE_TRES : DE_DOS;
+  const enPuesto = { construir: rancho, convertir, mejorar, emplazar: canon } as const;
   const traducir = (o: Orden): [Lugar, (en: Lugar) => Paso] => {
-    if (o.tipo === 'construir') return [lugarEn(nivel.puestos[o.puesto]!), rancho];
-    if (o.tipo === 'convertir') return [lugarEn(nivel.puestos[o.puesto]!), convertir];
-    if (o.tipo === 'mejorar') return [lugarEn(nivel.puestos[o.puesto]!), mejorar];
-    if (o.tipo === 'emplazar') return [lugarEn(nivel.puestos[o.puesto]!), canon];
-    if (o.tipo === 'producir' && o.edificio in edificios) {
-      return [lugarEn(nivel.retaguardia[o.lote]!), (en) => producir(en, edificios[o.edificio as keyof typeof edificios])];
+    if (o.tipo === 'construir' || o.tipo === 'convertir' || o.tipo === 'mejorar' || o.tipo === 'emplazar') {
+      return [lugarEn(nivel.puestos[o.puesto]!), enPuesto[o.tipo]];
     }
+    const x = o.tipo === 'producir' ? edificios[o.edificio] : undefined;
+    if (o.tipo === 'producir' && x !== undefined) return [lugarEn(nivel.retaguardia[o.lote]!), (en) => producir(en, x)];
     throw new Error(`Falta traducir ${o.tipo}.`);
   };
   return plan.map((o) => {
