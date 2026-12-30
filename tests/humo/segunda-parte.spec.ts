@@ -118,7 +118,10 @@ function moviendoLaCamara(nivel: Nivel, plan: readonly Orden[]): Paso[] {
   };
   return plan.map((o) => {
     const [lugar, tocarEn] = traducir(o);
-    return async (page) => tocarEn(await traerALaVista(page, lugar))(page);
+    return async (page) => {
+      const conQuemarEnElMenu = o.tipo === 'convertir' && (await dato(page, 'caravana'))?.split(',').includes(String(o.puesto));
+      return conQuemarEnElMenu || tocarEn(await traerALaVista(page, lugar))(page);
+    };
   });
 }
 
