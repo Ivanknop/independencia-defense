@@ -110,6 +110,12 @@ describe('episodios', () => {
     expect(liberados('quilmes', 'galvez')).toEqual(['quilmes', 'galvez', 'incursion']);
   });
 
+  it('en modo libre están todos desde el principio, sin darlos por ganados', () => {
+    const libre = crearProgresoHastaRecargar(true);
+    expect(episodiosLiberados(niveles, libre)).toEqual(niveles);
+    expect(niveles.some((n) => libre.ganado(n.id))).toBe(false);
+  });
+
   it('todos tienen nombre', () => {
     for (const { id } of niveles) expect(textos.episodios.nombres[id]).toBeTruthy();
   });

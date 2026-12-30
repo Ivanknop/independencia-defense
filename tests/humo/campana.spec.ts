@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SELLOS = { quilmes: [790, 464], galvez: [350, 440], incursion: [200, 160] } as const;
 const MAYO = [660, 440] as const;
+const LAS_PIEDRAS = [1020, 410] as const;
 const OTRA_PARTE = [1160, 196] as const;
 const PRIMERA = ['quilmes', 'galvez', 'incursion'];
 const SEGUNDA = ['mayo', 'suipacha', 'tacuari', 'las-piedras', 'huaqui', 'exodo', 'tucuman'];
@@ -72,6 +73,29 @@ test('el mapa muestra lo ganado, lo disponible y lo bloqueado, y se recuerda al 
   await esperar(page, 'estado', 'inicio');
   await tocar(page, JUGAR_EN_PORTADA);
   await esperar(page, 'nivel', 'galvez');
+});
+
+test('en modo libre se juega cualquier nivel sin tocar lo guardado', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await esperar(page, 'estado', 'inicio');
+  await guardar(page, conGanados('quilmes'));
+  await page.goto('/?libre');
+  await esperar(page, 'estado', 'inicio');
+  await tocar(page, JUGAR_EN_PORTADA);
+  await esperar(page, 'estado', 'campana');
+  await expect(lienzo(page)).toHaveAttribute('data-liberados', [...PRIMERA, ...SEGUNDA].join(','));
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'primera');
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'segunda');
+  await tocar(page, LAS_PIEDRAS);
+  await tocar(page, JUGAR);
+  await esperar(page, 'nivel', 'las-piedras');
+  await esperar(page, 'placa', 'placa-previa');
+  await page.keyboard.press('Escape');
+  await esperar(page, 'carta', 'jinetes');
+  expect(await page.evaluate(() => localStorage.getItem('independencia.progreso'))).toBe(conGanados('quilmes'));
 });
 
 test('el mapa se usa con teclado', async ({ page }, info) => {

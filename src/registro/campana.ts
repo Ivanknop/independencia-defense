@@ -13,6 +13,7 @@ export type EstadoEpisodio = 'ganado' | 'disponible' | 'bloqueado';
 export const todosLosEpisodios = <E extends Episodio>(partes: readonly Parte<E>[]): E[] => partes.flatMap((p) => p.episodios);
 
 export function episodiosLiberados<E extends Episodio>(episodios: readonly E[], progreso: Progreso): E[] {
+  if (progreso.todoLiberado) return [...episodios];
   return episodios.filter((e, i) => {
     const anterior = episodios[i - 1];
     return !anterior || progreso.ganado(anterior.id) || progreso.ganado(e.id);

@@ -68,7 +68,7 @@ export class EscenaInicio extends Phaser.Scene {
         y: 654,
         texto: textos.episodios.titulo,
         profundidad: 1,
-        alTocar: () => this.scene.start('campana', { motivo: 'entrar' } satisfies Llegada),
+        alTocar: () => this.abrirCampana(),
       }),
       crearBotonColonial(this, {
         tipo: 'medio',
@@ -81,9 +81,14 @@ export class EscenaInicio extends Phaser.Scene {
     ];
   }
 
+  private abrirCampana(): void {
+    this.scene.start('campana', { motivo: 'entrar' } satisfies Llegada);
+  }
+
   private jugar(): void {
     const { nivelPedido } = opciones;
     if (nivelPedido) this.scene.start('mision', { nivel: nivelPedido });
+    else if (progreso.todoLiberado) this.abrirCampana();
     else abrirEpisodio(this, episodiosLiberados(todosLosEpisodios(partes), progreso).at(-1)!);
   }
 

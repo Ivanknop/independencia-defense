@@ -6,6 +6,7 @@ export interface Progreso {
   marcarGanado(nivel: string): void;
   decision(interludio: string): string | undefined;
   decidir(interludio: string, opcion: string): void;
+  readonly todoLiberado: boolean;
   readonly efectos: boolean;
   ponerEfectos(si: boolean): void;
 }
@@ -53,7 +54,7 @@ function recuperar(almacen: Almacen): Recuperado {
   }
 }
 
-export function crearProgreso(almacen: Almacen): Progreso {
+export function crearProgreso(almacen: Almacen, todoLiberado = false): Progreso {
   const inicial = recuperar(almacen);
   const pasos = new Set(inicial.pasos);
   const ganados = new Set(inicial.ganados);
@@ -80,6 +81,7 @@ export function crearProgreso(almacen: Almacen): Progreso {
     guardarSiSePuede();
   };
   return {
+    todoLiberado,
     pasoVisto: (nivel, paso) => pasos.has(clave(nivel, paso)),
     marcarPaso: (nivel, paso) => sumar(pasos, clave(nivel, paso)),
     olvidarPasos: () => {
@@ -103,10 +105,15 @@ export function crearProgreso(almacen: Almacen): Progreso {
   };
 }
 
-export const crearProgresoHastaRecargar = (): Progreso =>
-  crearProgreso({ leer: () => null, escribir: () => undefined });
+export const crearProgresoHastaRecargar = (todoLiberado = false): Progreso =>
+  crearProgreso({ leer: () => null, escribir: () => undefined }, todoLiberado);
 
-export const progreso: Progreso = crearProgreso({
-  leer: () => window.localStorage.getItem(CLAVE_NAVEGADOR),
-  escribir: (contenido) => window.localStorage.setItem(CLAVE_NAVEGADOR, contenido),
-});
+const crearProgresoGuardado = (): Progreso =>
+  crearProgreso({
+    leer: () => window.localStorage.getItem(CLAVE_NAVEGADOR),
+    escribir: (contenido) => window.localStorage.setItem(CLAVE_NAVEGADOR, contenido),
+  });
+
+const esModoLibre = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('libre');
+
+export const progreso: Progreso = esModoLibre ? crearProgresoHastaRecargar(true) : crearProgresoGuardado();
