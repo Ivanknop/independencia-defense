@@ -39,7 +39,6 @@ export class Emplazamiento {
     this.encarar(this.lado);
   }
 
-  /** Devuelve dónde queda la boca. */
   disparar(hacia: Punto): Punto {
     this.encarar(hacia.x < this.en.x ? -1 : 1);
     this.canon.setTexture(claveArtilleria('canon-disparo'));

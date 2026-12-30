@@ -33,7 +33,6 @@ export interface Voz {
 }
 
 export interface Parlante {
-  /** `null` si el navegador todavía no deja sonar. */
   tocar(sonido: string, ajuste: Ajuste): Voz | null;
   cuantos(sonido: string): number;
 }
@@ -44,7 +43,6 @@ export function cargarSonidos(escena: Phaser.Scene): void {
   }
 }
 
-/** Dónde pelea cada pareja que ya está a mano. */
 export function parejasPeleando({ tropas, enemigos }: Pick<Mision, 'tropas' | 'enemigos'>): Punto[] {
   return enemigos.flatMap((e) => {
     const t = tropas.find(({ id }) => id === e.frenadoPor);
@@ -60,7 +58,6 @@ export function parejasPeleando({ tropas, enemigos }: Pick<Mision, 'tropas' | 'e
 
 const ladoDe = (x: number) => Math.max(-1, Math.min(1, (2 * x) / ANCHO_MAPA - 1)) * SONIDO.lado;
 
-/** Decide qué suena y cuándo, sin saber con qué se reproduce. */
 export class Banda {
   private reloj = 0;
   private readonly ultimaVez = new Map<string, number>();
@@ -211,7 +208,6 @@ export class Sonido {
     if (!this.detenido) this.banda.cumplida(orden, x);
   }
 
-  /** Al bloquear el celular no siempre se pierde el foco, que es lo único que mira Phaser para callarse. */
   private readonly alOcultar = () => void this.escena.game.events.emit('blur');
   private readonly alVolver = () => void this.escena.game.events.emit('focus');
 

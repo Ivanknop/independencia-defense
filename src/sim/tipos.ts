@@ -70,7 +70,6 @@ export interface DefArtilleria {
 }
 
 export interface DefMuro {
-  /** Lo que cuesta levantarlo y cada mejora. */
   readonly costoPorNivel: readonly Partial<Recursos>[];
   readonly vidaPorNivel: readonly number[];
   /** Qué parte de su daño le hace un arma de mano. */
@@ -101,7 +100,6 @@ export interface DefCaballeria {
 
 export type IdProtegido = 'retirado' | 'carreta';
 
-/** Propios que cruzan el mapa sin pelear. */
 export interface DefProtegido {
   readonly vida: number;
   readonly velocidad: number;
@@ -122,12 +120,10 @@ export interface DefSuceso {
 
 export type IdHeroe = 'tambor';
 
-/** Un personaje que alienta a toda la tropa por un rato, pocas veces por batalla. No pelea ni recibe daño. */
 export interface DefHeroe {
   readonly usos: number;
   readonly segundos: number;
   readonly vecesDano: number;
-  /** Cuántas veces más aguanta la tropa mientras dura. */
   readonly vecesVida: number;
 }
 

@@ -1,6 +1,5 @@
 import { camino, curva, type Mapa } from './mapa';
 
-/** De la orilla paraguaya, por el vado, al pie del cerrito. */
 const paso = curva('paso', [
   { x: -40, y: 205 },
   { x: 8, y: 205 },
@@ -20,7 +19,6 @@ const paso = curva('paso', [
   { x: 625, y: 428 },
   { x: 673, y: 425 },
 ]);
-/** Viene del puente nuevo, río arriba, y baja por el monte. */
 const picada = curva('picada', [
   { x: 800, y: -40 },
   { x: 798, y: 8 },
@@ -55,7 +53,6 @@ const botes = curva('botes', [
   { x: 666, y: 494 },
   { x: 694, y: 457 },
 ]);
-/** El camino a Itapúa, la única retirada. */
 const itapua = curva('itapua', [
   { x: 729, y: 469 },
   { x: 748, y: 513 },
@@ -73,7 +70,6 @@ const itapua = curva('itapua', [
   { x: 1320, y: 590 },
 ]);
 
-/** Los tres fuegos: tres brazos que se juntan al pie del cerrito. El norte está arriba. */
 export const mapaDeTacuari: Mapa = {
   fondo: 'assets/mapas/tacuari-fondo.webp',
   decorado: [],

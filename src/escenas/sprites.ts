@@ -79,7 +79,6 @@ export function orientar(
   return imagen.setOrigin(0.5, origenDe(camina ? marcha : quieto)).setFlipX(espejada);
 }
 
-/** Dónde queda la boca del fusil o la punta de la lanza, medida desde los pies. */
 export function puntaDelArma(id: IdSprite, vista: Vista): Punto | null {
   const pose = posesDeAtaque[id]?.[archivoDe(vista)];
   if (!pose) return null;

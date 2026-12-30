@@ -9,7 +9,6 @@ export interface OpcionDecision {
   readonly texto: string;
 }
 
-/** La decisión se toma en la última carta. */
 export interface Interludio {
   readonly id: string;
   readonly fondo: string;

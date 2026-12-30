@@ -24,7 +24,6 @@ const IMAGENES = [claveSello('ganado'), claveSello('disponible'), claveSello('bl
 
 /** Las imágenes traen la sombra adentro: el centro del lacre queda 2 px arriba y a la izquierda del centro. */
 const CORRIMIENTO = 2;
-/** El bloqueado deja lugar al candado grabado abajo. */
 const SUBE_NUMERO: Record<EstadoEpisodio, number> = { ganado: 2, disponible: 2, bloqueado: 10 };
 
 export function cargarSellos(escena: Phaser.Scene): void {

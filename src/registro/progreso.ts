@@ -59,7 +59,7 @@ export function crearProgreso(almacen: Almacen): Progreso {
   const ganados = new Set(inicial.ganados);
   const decisiones = new Map(inicial.decisiones);
   let efectos = inicial.efectos ?? true;
-  const guardar = () => {
+  const guardarSiSePuede = () => {
     if (inicial.esDeVersionPosterior) return;
     const contenido = {
       versionEsquema: VERSION_ESQUEMA,
@@ -71,34 +71,34 @@ export function crearProgreso(almacen: Almacen): Progreso {
     try {
       almacen.escribir(JSON.stringify(contenido));
     } catch {
-      // Sin espacio o en modo privado: se sigue jugando y se recuerda hasta recargar.
+      return;
     }
   };
   const sumar = (conjunto: Set<string>, valor: string) => {
     if (conjunto.has(valor)) return;
     conjunto.add(valor);
-    guardar();
+    guardarSiSePuede();
   };
   return {
     pasoVisto: (nivel, paso) => pasos.has(clave(nivel, paso)),
     marcarPaso: (nivel, paso) => sumar(pasos, clave(nivel, paso)),
     olvidarPasos: () => {
       pasos.clear();
-      guardar();
+      guardarSiSePuede();
     },
     ganado: (nivel) => ganados.has(nivel),
     marcarGanado: (nivel) => sumar(ganados, nivel),
     decision: (interludio) => decisiones.get(interludio),
     decidir: (interludio, opcion) => {
       decisiones.set(interludio, opcion);
-      guardar();
+      guardarSiSePuede();
     },
     get efectos() {
       return efectos;
     },
     ponerEfectos: (si) => {
       efectos = si;
-      guardar();
+      guardarSiSePuede();
     },
   };
 }

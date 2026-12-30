@@ -131,7 +131,6 @@ export class Lote {
     this.senales?.avanzar(delta);
   }
 
-  /** Devuelve dónde queda la boca del cañón. */
   disparar(hacia: Punto): Punto {
     return this.emplazamiento?.disparar(hacia) ?? this.centro;
   }

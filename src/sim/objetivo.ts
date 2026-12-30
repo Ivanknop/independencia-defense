@@ -1,12 +1,9 @@
 export type Objetivo =
   | { readonly tipo: 'no-dejar-pasar' }
-  /** Cada oleada dura un tiempo fijo, y la siguiente entra aunque queden enemigos. */
   | { readonly tipo: 'resistir'; readonly segundosPorOleada: number }
-  /** Propios que se retiran: tienen que salir del mapa al menos `minimo`. */
   | { readonly tipo: 'salvar'; readonly minimo: number }
   | { readonly tipo: 'escoltar'; readonly minimo: number; readonly segundosPorOleada: number };
 
-/** Lo que dura cada oleada, si la siguiente no espera a que se vayan los enemigos. */
 export const segundosPorOleada = (objetivo: Objetivo): number | null =>
   'segundosPorOleada' in objetivo ? objetivo.segundosPorOleada : null;
 
@@ -17,7 +14,6 @@ export interface Situacion {
   readonly quedanOleadas: boolean;
   readonly vencioElTiempo: boolean;
   readonly salvados: number;
-  /** Protegidos que todavía pueden llegar. */
   readonly enCamino: number;
 }
 

@@ -370,7 +370,6 @@ export class EscenaMision extends Phaser.Scene {
     this.figuraDelHeroe = heroe && lugarDelHeroe ? new FiguraDelHeroe(this, heroe, lugarDelHeroe) : null;
   }
 
-  /** El primer toque explica y el segundo lo usa. */
   private tocarHeroe(heroe: IdHeroe): void {
     if (this.msHeroeElegido > 0) {
       this.msHeroeElegido = 0;
@@ -577,7 +576,6 @@ export class EscenaMision extends Phaser.Scene {
     ]);
   }
 
-  /** Avisa por qué no se puede construir ahí. */
   private obraImposible(puesto?: number): boolean {
     const quemado = puesto !== undefined && this.mision.quemados.has(puesto);
     if (!quemado && !this.mision.obraCerrada) return false;
@@ -1141,7 +1139,6 @@ export class EscenaMision extends Phaser.Scene {
     return AGUA.hondura * Math.min(1, (agua.hastaX - x) / AGUA.pxHastaLaOrilla);
   }
 
-  /** La simulación ya camina mientras el dibujo sostiene la pose: se planta y después alcanza su lugar. */
   private plantarAlAtacar(id: number, en: Punto, ataca: boolean): Punto {
     const { retraso, plantado } = this.plantados.get(id) ?? { retraso: SIN_RETRASO, plantado: null };
     if (ataca) {

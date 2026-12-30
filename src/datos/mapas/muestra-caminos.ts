@@ -1,6 +1,5 @@
 import { camino, curva, type Mapa } from './mapa';
 
-/** Tramos de unos 30 px, para probar que nada dependa de tramos largos. */
 const sinuoso = curva(
   'sinuoso',
   Array.from({ length: 17 }, (_, i) => ({ x: -40 + i * 30, y: Math.round(540 + 45 * Math.sin(i / 2)) })),
@@ -13,7 +12,6 @@ const arco = curva(
   }),
 );
 
-/** No es una batalla: junta diagonales, curvas, tres ingresos y dos salidas. */
 export const mapaDeMuestra: Mapa = {
   fondo: 'assets/mapas/muestra-caminos-fondo.png',
   decorado: [],

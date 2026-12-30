@@ -11,7 +11,6 @@ const ESTILOS = [
   { relleno: 0x84807a, luz: 0xb5b0a6, ancho: 30, alto: 36 },
 ] as const;
 
-/** Provisorio: una forma simple con el tamaño final, hasta tener el dibujo de cada nivel. */
 export function dibujarMuro(g: Phaser.GameObjects.Graphics, { x, y }: Punto, cruza: Punto, nivel: number, roto: boolean): void {
   const { relleno, luz, ancho, alto } = ESTILOS[nivel - 1]!;
   const bloques = Array.from({ length: BLOQUES }, (_, i) => {

@@ -36,7 +36,6 @@ export function contorno(f: Forma, margen = 0): Punto[] {
   });
 }
 
-/** Corta una línea en trazos. Devuelve solo los que entran en los primeros `hasta` px. */
 export function trazos(linea: readonly Punto[], largo: number, hueco: number, hasta = Infinity): Punto[][] {
   const cortes: Punto[][] = [];
   let recorrido = 0;

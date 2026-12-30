@@ -21,5 +21,4 @@ export const niveles: readonly Nivel[] = [
   exodo,
   tucuman,
 ];
-/** Se juegan solo por su dirección, `?nivel=`: no salen en el mapa ni en la portada. */
 export const nivelesEnObra: readonly Nivel[] = [muestraCaminos];

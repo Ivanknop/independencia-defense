@@ -5,7 +5,6 @@ interface ConDecision<T> {
   readonly decision?: readonly T[];
 }
 
-/** Una opción guardada que ya no existe cuenta como no elegida. */
 export function opcionElegida<T extends { readonly id: string }>(
   { id, decision }: ConDecision<T>,
   progreso: Progreso,

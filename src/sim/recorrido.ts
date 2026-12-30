@@ -52,7 +52,6 @@ export class Recorrido {
     this.saltos = calcularSaltos(this.tramos);
   }
 
-  /** La salida de ese nodo que sigue por la ruta. */
   tramoDeRuta(nodo: string, ruta: readonly string[]): Tramo | null {
     const siguiente = ruta[ruta.indexOf(nodo) + 1];
     return this.salidas.get(nodo)?.find((t) => t.hasta === siguiente) ?? null;
@@ -69,7 +68,6 @@ export class Recorrido {
     return opciones[opciones.length - 1] ?? null;
   }
 
-  /** `desde` y todos los nodos a los que se llega caminando hacia adelante, sin pasar de una meta. */
   alcanzables(desde: string, metas: ReadonlySet<string>): ReadonlySet<string> {
     const vistos = new Set([desde]);
     for (const nodo of vistos) {
@@ -79,7 +77,6 @@ export class Recorrido {
     return vistos;
   }
 
-  /** Corre un punto por la calle, hacia adelante o hacia atrás. Donde se abre, sigue por donde menos dobla. */
   correr({ tramo, avance }: Ubicacion, px: number): Ubicacion & { readonly falto: number } {
     const nuevo = avance + px;
     if (nuevo >= 0 && nuevo <= tramo.largo) return { tramo, avance: nuevo, falto: 0 };
@@ -92,7 +89,6 @@ export class Recorrido {
     return this.correr({ tramo: siguiente, avance: adelante ? 0 : siguiente.largo }, sobra);
   }
 
-  /** Cuánto hay que caminar hacia adelante para ir de `a` a `b`, o null si pasa del máximo. */
   haciaAdelante(a: Ubicacion, b: Ubicacion, maximo: number, evita?: string): number | null {
     if (a.tramo === b.tramo && b.avance >= a.avance) return b.avance - a.avance;
     const hastaElNodo = a.tramo.largo - a.avance;
@@ -111,7 +107,6 @@ export class Recorrido {
     return mejor;
   }
 
-  /** Lo que falta desde cada nodo hasta la meta más cercana. */
   faltaHasta(metas: ReadonlySet<string>): ReadonlyMap<string, number> {
     const falta = new Map([...metas].map((m) => [m, 0]));
     for (const nodo of falta.keys()) {
@@ -130,7 +125,6 @@ export class Recorrido {
     return opciones.length === 1 ? opciones[0]! : null;
   }
 
-  /** Nodos por los que hay que pasar y largo total, caminando la calle en cualquier sentido. */
   porCalle(a: Punto, b: Punto): { largo: number; nodos: Punto[] } {
     const [desde, hasta] = [this.ubicarMasCercano(a), this.ubicarMasCercano(b)];
     if (desde.tramo === hasta.tramo) return { largo: distancia(a, b), nodos: [] };
@@ -148,7 +142,6 @@ export class Recorrido {
     return { largo: mejor.largo, nodos: nombres.map((n) => this.nodos[n]!) };
   }
 
-  /** El punto de calle más cercano a `p` entre los que quedan dentro del círculo. */
   ubicarEnCirculo(p: Punto, centro: Punto, radio: number): (Ubicacion & { desde: number; hasta: number }) | null {
     let mejor: (Ubicacion & { desde: number; hasta: number; lejania: number }) | null = null;
     for (const tramo of this.tramos) {

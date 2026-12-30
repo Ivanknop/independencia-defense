@@ -6,7 +6,6 @@ export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
   ...tseslint.configs.recommended,
   {
-    // La simulación es pura y determinista
     files: ['src/sim/**/*.ts'],
     rules: {
       'no-restricted-imports': [

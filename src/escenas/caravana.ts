@@ -18,7 +18,6 @@ interface Figura {
   readonly caminante: Caminante | null;
 }
 
-/** Los propios que cruzan el mapa sin pelear. */
 export class Caravana {
   private readonly figuras = new Map<number, Figura>();
 
@@ -45,7 +44,6 @@ export class Caravana {
     if (p.vida < p.vidaMaxima) dibujarVida(this.marcas, x, pies, p.vida / p.vidaMaxima, false);
   }
 
-  /** Deja de seguirlo y devuelve el dibujo, para desvanecerlo. */
   soltar(id: number): Phaser.GameObjects.Image | null {
     const figura = this.figuras.get(id);
     this.figuras.delete(id);

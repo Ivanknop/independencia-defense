@@ -35,12 +35,11 @@ export function crearSombraEdificio(
     const textura = escena.textures.createCanvas(clave, ancho + margen * 2, alto + margen * 2);
     if (textura) {
       const pincel = textura.context;
-      // `filter: blur` no anda en todos los celulares
-      const lejos = textura.width * 2;
+      const fueraDeLaTextura = textura.width * 2;
       pincel.shadowColor = `rgba(58, 38, 22, ${opacidad})`;
       pincel.shadowBlur = difusion;
-      pincel.shadowOffsetX = lejos;
-      pincel.fillRect(margen - lejos, margen, ancho, alto);
+      pincel.shadowOffsetX = fueraDeLaTextura;
+      pincel.fillRect(margen - fueraDeLaTextura, margen, ancho, alto);
       textura.refresh();
     }
   }

@@ -1,6 +1,5 @@
 import { camino, curva, type Mapa } from './mapa';
 
-/** El camino de Tupiza, sobre la barranca, hasta donde se abre en dos. */
 const barranca = curva('barranca', [
   { x: -40, y: 152 },
   { x: 47, y: 150 },
@@ -16,7 +15,6 @@ const vadoOeste = curva('vadoOeste', [
   { x: 394, y: 419 },
   { x: 422, y: 450 },
 ]);
-/** Pasa frente a Suipacha, cruza por el otro vado y vuelve por la playa. */
 const vadoEste = curva('vadoEste', [
   { x: 348, y: 176 },
   { x: 394, y: 164 },
@@ -67,7 +65,6 @@ const quebrada = curva('quebrada', [
   { x: 1005, y: 760 },
 ]);
 
-/** Embudo: dos vados que se juntan en la quebrada. El norte está arriba. */
 export const mapaDeSuipacha: Mapa = {
   fondo: 'assets/mapas/suipacha-fondo.webp',
   decorado: [],

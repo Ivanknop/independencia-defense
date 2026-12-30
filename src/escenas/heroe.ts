@@ -16,7 +16,6 @@ export function cargarHeroe(escena: Phaser.Scene, heroe: IdHeroe): void {
   if (!escena.textures.exists(clave(heroe))) escena.load.image(clave(heroe), `assets/sprites/${heroe}/sur.png`);
 }
 
-/** El héroe del nivel, parado fuera del camino: nadie lo alcanza. */
 export class FiguraDelHeroe {
   private readonly cuerpo: Phaser.GameObjects.Image;
   private readonly tambor: Phaser.GameObjects.Image;

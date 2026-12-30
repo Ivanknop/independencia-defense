@@ -8,9 +8,9 @@ import { EscenaMision } from './escenas/EscenaMision';
 import { EscenaMuestra } from './escenas/EscenaMuestra';
 import { EscenaPabellones } from './escenas/EscenaPabellones';
 import { opciones } from './escenas/opciones';
-import { cargarLetra } from './ui/letra';
+import { cargarLetraAntesDelJuego } from './ui/letra';
 
-await cargarLetra();
+await cargarLetraAntesDelJuego();
 
 function escenas() {
   if (opciones.muestraTropas) return [EscenaMuestra];

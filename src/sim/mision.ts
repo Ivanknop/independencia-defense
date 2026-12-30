@@ -54,7 +54,6 @@ export interface DefMapa extends DefRecorrido {
   /** Índices de `puestos`. Sin dato, en el mapa no hay cañones. */
   readonly puestosDeCanon?: readonly number[];
   readonly retaguardia: readonly Punto[];
-  /** Puntos de la calle donde se puede levantar un muro. */
   readonly muros?: readonly Punto[];
 }
 
@@ -82,7 +81,6 @@ export interface DefMision extends DefMapa {
   readonly sucesos?: readonly (IdSuceso | null)[];
 }
 
-/** Propios que cruzan el mapa desde que empieza la batalla. */
 export interface DefMarcha {
   readonly unidad: IdProtegido;
   readonly grupos: readonly { readonly alSegundo: number; readonly ingreso: string; readonly cantidad: number }[];
@@ -120,7 +118,6 @@ export interface Tropa extends Unidad {
   formado: boolean;
   enMarcha: boolean;
   frenaA: number | null;
-  /** Solo a caballo. */
   carga: { readonly blanco: number; readonly conImpulso: boolean } | null;
   pasosParaCargar: number;
   pasosFrenado: number;
@@ -133,7 +130,6 @@ export interface Enemigo extends Unidad {
   tramo: Tramo;
   avanceEnTramo: number;
   distanciaRecorrida: number;
-  /** Lo que le falta caminar para salir del mapa. */
   falta: number;
   frenadoPor: number | null;
   enCamino: boolean;
@@ -305,7 +301,6 @@ const OBRAS: readonly Orden['tipo'][] = [
   'mejorar-muro',
 ];
 
-/** Al vender no se recuperan las armas ni el vestuario. */
 const loQueVuelve = ({ caudales = 0, madera = 0 }: Partial<Recursos>): Partial<Recursos> => ({ caudales, madera });
 
 export class Mision {
@@ -371,7 +366,6 @@ export class Mision {
     return ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
   }
 
-  /** Lo que falta para que termine la oleada, si dura un tiempo fijo. */
   get segundosDeOleada(): number | null {
     const segundos = this.segundosFijos;
     if (segundos === null) return null;
@@ -408,7 +402,6 @@ export class Mision {
     return this.pasosDeAliento / PASOS_POR_SEGUNDO;
   }
 
-  /** Cuántos entran por cada ingreso en la próxima oleada, hasta que sale el primero. */
   get gruposPorVenir(): GrupoPorVenir[] {
     const enCuenta = this.estado === 'en-curso' && this.oleada < this.oleadasLanzadas;
     if (this.estado !== 'entre-oleadas' && !enCuenta) return [];
@@ -678,7 +671,6 @@ export class Mision {
     return { ok: true };
   }
 
-  /** El lugar libre más cercano al pedido: dentro del círculo y sin pisar a las otras formaciones. */
   private separarAncla(pabellon: Pabellon, lugar: Ubicacion, centro: Punto, radio: number): Ubicacion {
     const { separacionFormaciones: minima } = this.catalogo.reglas;
     const pedido = puntoEnTramo(lugar.tramo, lugar.avance);
@@ -816,13 +808,11 @@ export class Mision {
     return { ok: true };
   }
 
-  /** En proporción al daño: roto del todo, una parte de lo que costó. */
   costoRepararMuro({ gastado, vida, vidaMaxima }: Muro): Partial<Recursos> {
     const veces = this.catalogo.reglas.fraccionReparacion * (1 - Math.max(0, vida) / vidaMaxima);
     return Object.fromEntries(Object.entries(gastado).map(([r, n]) => [r, Math.ceil(n * veces)]));
   }
 
-  /** Con enemigos sueltos encima no se repara, tampoco cuando acaba de romperse. */
   atacado(muro: Muro): boolean {
     return this.enemigos.some((e) => e.vida > 0 && e.frenadoPor === null && distancia(e, muro) <= this.catalogo.muro.distanciaAtacado);
   }
@@ -837,7 +827,6 @@ export class Mision {
     return { ok: true };
   }
 
-  /** El muro en pie que le corta el paso, si ya no tiene por dónde esquivarlo. */
   private muroAdelante({ tramo, avanceEnTramo }: Enemigo): { muro: Muro; px: number } | null {
     const enPie = this.muros.filter((m) => m.vida > 0);
     if (enPie.length === 0) return null;
@@ -856,7 +845,6 @@ export class Mision {
     return null;
   }
 
-  /** Hasta dónde puede caminar cada uno sin chocar el muro ni a los de la fila de adelante. */
   private formarAnteMuros(): ReadonlyMap<number, number> {
     const libres = new Map<number, number>();
     for (const e of this.enemigos) e.anteMuro = null;
@@ -902,14 +890,12 @@ export class Mision {
     return { ok: true };
   }
 
-  /** Ya pasó por ahí la última carreta. */
   quedoAtras(puesto: number): boolean {
     if (!this.definicion.tierraArrasada || this.marchaPorSalir.length > 0 || this.protegidos.length === 0) return false;
     const falta = this.faltaPorCaminar(this.reuniones[puesto]!);
     return this.protegidos.every((p) => p.falta < falta);
   }
 
-  /** La tropa sigue peleando en su lugar, pero ya sin reemplazos. */
   private quemar(puesto: number): Respuesta {
     if (!this.definicion.tierraArrasada) return { ok: false, motivo: 'no-disponible' };
     const pabellon = this.pabellones.find((p) => p.puesto === puesto);
@@ -1387,7 +1373,6 @@ export class Mision {
     }
   }
 
-  /** Devuelve si está cargando o trabado: si no, vuelve a su lugar como cualquiera. */
   private cabalgar(jinete: Tropa, trabado: Enemigo | undefined, golpe: { dano: number; segundosEntreAtaques: number }): boolean {
     const { alcance, pxDeCarga, segundosEntreCargas } = this.catalogo.caballeria;
     const { arma, velocidad } = this.catalogo.tropas[jinete.tipo];
@@ -1499,7 +1484,6 @@ export class Mision {
     return this.catalogo.artilleria.alcancePorNivel[nivel - 1] ?? 0;
   }
 
-  /** Tiene cerca a un enemigo que ningún propio frena: los artilleros no pueden tirar. */
   hostigado(canon: Canon): boolean {
     const { distanciaHostigado } = this.catalogo.artilleria;
     return this.enemigos.some(
@@ -1593,7 +1577,6 @@ export class Mision {
     }
   }
 
-  /** Se suma al pabellón de a pie más cercano que tenga lugar, con su misma tropa. */
   private pasarseDeBando(e: Enemigo): void {
     const cuantos = (p: Pabellon) => this.tropas.filter((t) => t.puesto === p.puesto).length;
     const lejania = (p: Pabellon) => distancia(e, this.definicion.puestos[p.puesto]!);
@@ -1768,7 +1751,6 @@ export class Mision {
     return reunion;
   }
 
-  /** Hacia dónde se camina por ese punto de la calle. */
   rumboEn(p: Punto): Punto {
     return this.recorrido.ubicarMasCercano(p).tramo.direccion;
   }

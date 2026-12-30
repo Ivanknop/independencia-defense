@@ -20,9 +20,7 @@ export type Episodio =
 export interface Parte {
   readonly id: 'primera' | 'segunda';
   readonly fondo: string;
-  /** En el orden en que se juegan. Los sellos van al lado de cada lugar del fondo, para no taparlo. */
   readonly episodios: readonly Episodio[];
-  /** Se lee al terminar el último. */
   readonly epilogo?: Interludio;
 }
 

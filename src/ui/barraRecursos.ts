@@ -3,7 +3,6 @@ import { textos } from '../datos/textos/es';
 import type { Punto, Recurso } from '../sim/tipos';
 import { letra, PAPEL, PROFUNDIDAD, TACTIL, TAMANO } from './estilo';
 
-/** El primero de la barra: lo que decide la batalla. */
 export type Cuenta = 'filtrados' | 'salvados';
 export type Dato = Cuenta | Recurso | 'oleada';
 

@@ -2,7 +2,6 @@ import { distancia, type Punto } from './tipos';
 
 interface Alcanzable extends Punto {
   readonly vida: number;
-  /** Lo que le falta caminar para salir del mapa. */
   readonly falta: number;
 }
 
@@ -19,13 +18,11 @@ export function alcanzados<T extends Alcanzable>(centro: Punto, enemigos: readon
   return enemigos.filter((e) => enPie(e) && distancia(centro, e) <= radio);
 }
 
-/** El cañón tira de costado: a izquierda o a derecha, nunca hacia arriba ni hacia abajo. */
 function deCostado(canon: Punto, { x, y }: Punto, grados: number): boolean {
   const pendiente = Math.tan((grados * Math.PI) / 180);
   return Math.abs(y - canon.y) <= Math.abs(x - canon.x) * pendiente;
 }
 
-/** El blanco que alcanza a más enemigos; si empatan, el más adelantado. */
 export function elegirBlanco<T extends Alcanzable>(
   canon: Punto,
   enemigos: readonly T[],

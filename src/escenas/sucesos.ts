@@ -29,7 +29,6 @@ const ASPECTOS: Record<IdSuceso, Aspecto> = {
 const MS_DE_ENTRADA = 900;
 const DORADO = 0.618;
 
-/** Lo que pasa por encima del campo: polvo o langostas. */
 export class VeloDeSuceso {
   private readonly lapiz: Phaser.GameObjects.Graphics;
   private ultimo: IdSuceso | null = null;

@@ -8,7 +8,6 @@ interface EnMarcha {
   readonly tramo: Tramo;
 }
 
-/** Redondea el dibujo al doblar. En una bifurcación la salida se sortea al llegar, así que ahí no se anticipa. */
 export class Curvas {
   private readonly recorrido: Recorrido;
   private readonly pasos = new Map<number, { tramo: Tramo; anterior: Tramo | null }>();
@@ -55,7 +54,6 @@ export class Curvas {
   }
 }
 
-/** En tramos cortos la curva se achica, para que dos seguidas no se pisen. */
 const radioEntre = (a: Tramo, b: Tramo) => Math.min(RADIO_CURVA, a.largo / 2, b.largo / 2);
 
 function enCurva(esquina: Punto, entra: Punto, sale: Punto, desdeEsquina: number, radio: number): Punto {

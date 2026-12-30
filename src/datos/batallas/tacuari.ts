@@ -29,7 +29,6 @@ export const tacuari: Nivel = {
   fortificable: true,
   heroe: 'tambor',
   vecesVidaEnemigo: 3.3,
-  /** El paso y los botes distraen. El grueso llega por la picada, desde la tercera. */
   oleadas: [
     oleada(6, 0, 0, 1.2),
     oleada(4, 4, 0, 1.4),

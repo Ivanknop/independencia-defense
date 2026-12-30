@@ -17,7 +17,6 @@ export class EscenaInterludio extends Phaser.Scene {
     super('interludio');
   }
 
-  /** Sin interludio es la primera escena: el que pide la dirección. */
   init({ interludio }: { interludio?: Interludio }): void {
     this.interludio = interludio ?? opciones.interludioPedido!;
     this.orden = 0;

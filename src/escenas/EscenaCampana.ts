@@ -69,7 +69,6 @@ export class EscenaCampana extends Phaser.Scene {
     this.add.text(x, y + 58, fechas, letra(TAMANO.fechas, TINTA, PESO.texto)).setOrigin(0.5);
   }
 
-  /** Aparece cuando la otra parte ya tiene algo para jugar. */
   private crearBotonOtraParte(): BotonColonial[] {
     const liberados = episodiosLiberados(episodios, progreso);
     const otra = partes.find((p) => p !== this.parte && p.episodios.some((e) => liberados.includes(e)));

@@ -17,7 +17,6 @@ interface Aviso {
   readonly rumbo: Punto;
 }
 
-/** En el borde, por cada ingreso que usará la próxima oleada: una flecha y cuántos vienen de cada tropa. */
 export class AvisoIngresos {
   private readonly avisos = new Map<string, Aviso>();
   private mostrado = '';
