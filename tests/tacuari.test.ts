@@ -29,9 +29,17 @@ describe('Tacuarí', () => {
     }
   });
 
+  it('la primera entra solo por el paso, y desde la tercera la picada trae el grupo más grande', () => {
+    const [paso, botes, picada] = tacuari.ingresos;
+    const por = (oleada: number, ingreso?: string) =>
+      tacuari.oleadas[oleada]!.filter((t) => t.ingreso === ingreso).reduce((n, t) => n + t.cantidad, 0);
+    expect([por(0, paso) > 0, por(0, botes), por(0, picada)]).toEqual([true, 0, 0]);
+    for (const i of [2, 3, 4]) expect(por(i, picada)).toBeGreaterThan(Math.max(por(i, paso), por(i, botes)));
+  });
+
   it('la oleada siguiente entra a su hora aunque queden enemigos, y ahí llega la ayuda', () => {
     const m = crear();
-    m.ordenar({ tipo: 'levantar-muro', punto: 1 });
+    m.ordenar({ tipo: 'levantar-muro', punto: 0 });
     m.muros[0]!.vida = 1e6;
     m.ordenar({ tipo: 'seguir' });
     correr(m, SEGUNDOS - 0.05);
@@ -119,7 +127,7 @@ describe('los muros cambian la batalla', () => {
   const mejorarMuro = (punto: number): Orden => ({ tipo: 'mejorar-muro', punto });
   const producir = (lote: number, edificio: 'aserradero' | 'armeria'): Orden => ({ tipo: 'producir', lote, edificio });
   const [madera, armas, masMadera] = [producir(0, 'aserradero'), producir(1, 'armeria'), producir(2, 'aserradero')] as const;
-  const [ESTE, CENTRO] = [4, 3];
+  const [PASO, PICADA, SALIDA] = [0, 2, 4];
 
   function victorias(plan: readonly Orden[]): number {
     return [1, 2, 3, 4, 5, 6].filter((semilla) => {
@@ -140,15 +148,19 @@ describe('los muros cambian la batalla', () => {
 
   it('con muros, tropa y un cañón se gana', () => {
     const plan = [
-      mil(4), madera, muro(ESTE), armas, masMadera, conv(4), { tipo: 'emplazar', puesto: 5 } as const, mejorarMuro(ESTE),
-      mil(3), muro(CENTRO), conv(3), mejorarMuro(ESTE), mejorar(4), mejorar(5), mejorarMuro(CENTRO), mil(6), conv(6),
+      mil(5), madera, armas, conv(5), muro(SALIDA), masMadera, { tipo: 'emplazar', puesto: 6 } as const, mil(2), conv(2),
+      mejorarMuro(SALIDA), muro(PASO), mejorarMuro(SALIDA), mejorar(6), mejorar(5), mil(1), conv(1),
     ];
     expect(victorias(plan)).toBeGreaterThanOrEqual(5);
   }, 60_000);
 
   it('sin construir, solo con tropa o solo con muros, se pierde', () => {
-    const tropa = [mil(4), madera, armas, conv(4), masMadera, mil(5), conv(5), mil(3), conv(3), mejorar(4), mejorar(5), mil(0), conv(0)];
-    const muros = [muro(ESTE), madera, masMadera, muro(CENTRO), muro(1), muro(0), muro(2), mejorarMuro(ESTE), mejorarMuro(ESTE), mejorarMuro(CENTRO)];
+    const tropa = [
+      mil(5), madera, armas, conv(5), masMadera, mil(6), conv(6), mil(4), conv(4), mejorar(5), mejorar(6), mil(3), conv(3),
+    ];
+    const muros = [
+      muro(SALIDA), madera, masMadera, muro(PICADA), muro(1), muro(PASO), muro(3), mejorarMuro(SALIDA), mejorarMuro(SALIDA), mejorarMuro(PICADA),
+    ];
     expect([[], tropa, muros].map(victorias)).toEqual([0, 0, 0]);
   }, 60_000);
 });

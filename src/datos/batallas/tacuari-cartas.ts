@@ -3,7 +3,7 @@ import { antesDeOleada } from './cartas-comunes';
 import type { Carta } from './nivel';
 import { BOTON_HEROE } from '../../ui/posiciones';
 
-const AL_COSTADO = { x: 620, y: 440 } as const;
+const AL_COSTADO = { x: 20, y: 100 } as const;
 
 export const cartasDeTacuari: readonly Carta[] = [
   {

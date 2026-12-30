@@ -10,10 +10,12 @@ const POR_GRUPO = 4;
 const milicia = (ingreso: string, grupos: number, segundosEntreUnidades: number): Tanda[] =>
   grupos > 0 ? [{ unidad: 'miliciano_paraguayo', cantidad: grupos * POR_GRUPO, segundosEntreUnidades, ingreso }] : [];
 
-const oleada = (norte: number, oeste: number, sur: number, segundos: number): Oleada => [
-  ...milicia('norte', norte, segundos),
-  ...milicia('oeste', oeste, segundos),
-  ...milicia('sur', sur, segundos),
+const [PASO, BOTES, PICADA] = mapaDeTacuari.ingresos as readonly [string, string, string];
+
+const oleada = (paso: number, botes: number, picada: number, segundos: number): Oleada => [
+  ...milicia(PASO, paso, segundos),
+  ...milicia(BOTES, botes, segundos),
+  ...milicia(PICADA, picada, segundos),
 ];
 
 export const tacuari: Nivel = {
@@ -26,13 +28,14 @@ export const tacuari: Nivel = {
   produccion: ['aserradero', 'armeria'],
   fortificable: true,
   heroe: 'tambor',
-  vecesVidaEnemigo: 3.1,
+  vecesVidaEnemigo: 3.3,
+  /** El paso y los botes distraen. El grueso llega por la picada, desde la tercera. */
   oleadas: [
-    oleada(0, 6, 0, 1.2),
+    oleada(6, 0, 0, 1.2),
     oleada(4, 4, 0, 1.4),
-    oleada(3, 4, 3, 1.4),
-    oleada(4, 4, 4, 1.4),
-    oleada(5, 4, 5, 1.2),
+    oleada(3, 2, 5, 1.4),
+    oleada(3, 3, 6, 1.4),
+    oleada(3, 3, 8, 1.2),
   ],
   recursos: ['madera', 'armas'],
   ajustes: {

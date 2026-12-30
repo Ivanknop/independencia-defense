@@ -4,7 +4,7 @@ import { correr, dato, enRonda, esperar, intentar, lienzo, opcion, tocar, type A
 const JUGAR = [514, 654] as const;
 const SEGUIR = [1214, 51] as const;
 const VELOCIDAD = [1098, 51] as const;
-const ENTENDIDO = [1136, 596] as const;
+const ENTENDIDO = [536, 256] as const;
 const FUERA = [130, 260] as const;
 const HEROE = [264, 660] as const;
 
@@ -34,9 +34,9 @@ test('Tacuarí se gana resistiendo, con muros, cañón y el Tambor', async ({ pa
   await leerCarta('muro');
   await foto('inicio');
 
-  const [ESTE, SUR, CENTRO, LOMA] = [[880, 255], [880, 465], [605, 465], [1040, 480]] as const;
-  const [MURO_FINAL, MURO_CENTRO] = [[960, 360], [660, 360]] as const;
-  const LOTES = [[1180, 330], [1180, 460], [1180, 590]] as const;
+  const [CERRITO, LOMA, PICADA, BOTES] = [[862, 457], [1000, 457], [950, 250], [588, 667]] as const;
+  const [MURO_SALIDA, MURO_PASO] = [[875, 574], [440, 398]] as const;
+  const LOTES = [[880, 668], [977, 668], [1074, 668]] as const;
   type Lugar = readonly [number, number];
   const arriba = ([x, y]: Lugar): Lugar => [Math.min(1132, x), Math.min(608, Math.max(285, y)) - 104];
   const mil = (en: Lugar): Accion => ({ en, elegir: opcion(en, -1), dato: 'pabellones' });
@@ -47,26 +47,26 @@ test('Tacuarí se gana resistiendo, con muros, cañón y el Tambor', async ({ pa
   const mejorarMuro = (en: Lugar): Accion => ({ en, elegir: opcion(en, -1), dato: 'muros' });
   const [ASERRADERO, ARMERIA] = [518, 762];
   const plan = [
-    mil(ESTE),
+    mil(CERRITO),
     producir(0, ASERRADERO),
-    levantar(MURO_FINAL),
     producir(1, ARMERIA),
+    conv(CERRITO),
+    levantar(MURO_SALIDA),
     producir(2, ASERRADERO),
-    conv(ESTE),
-    { en: SUR, elegir: opcion(SUR, 1), dato: 'canones' },
-    mejorarMuro(MURO_FINAL),
-    mil(CENTRO),
-    levantar(MURO_CENTRO),
-    conv(CENTRO),
-    mejorarMuro(MURO_FINAL),
-    mejorar(ESTE),
-    mejorarMuro(MURO_CENTRO),
-    mil(LOMA),
-    conv(LOMA),
+    { en: LOMA, elegir: opcion(LOMA, 1), dato: 'canones' },
+    mil(PICADA),
+    conv(PICADA),
+    mejorarMuro(MURO_SALIDA),
+    levantar(MURO_PASO),
+    mejorarMuro(MURO_SALIDA),
+    { en: LOMA, elegir: opcion(LOMA, -1), dato: 'niveles-canon' },
+    mejorar(CERRITO),
+    mil(BOTES),
+    conv(BOTES),
   ];
   let hechas = 0;
   for (; hechas < 3; hechas++) expect(await intentar(page, plan[hechas]!, FUERA)).toBe(true);
-  await tocar(page, MURO_FINAL);
+  await tocar(page, MURO_SALIDA);
   await foto('menu-muro');
   await tocar(page, FUERA);
   await correr(page, 12);
@@ -90,7 +90,7 @@ test('Tacuarí se gana resistiendo, con muros, cañón y el Tambor', async ({ pa
       }
     } else if (i % 2 === 1) {
       const vidas = ((await dato(page, 'vidaMuros')) ?? '').split(',').map(Number);
-      const muro = [MURO_FINAL, MURO_CENTRO][vidas.findIndex((v) => v < 60)];
+      const muro = [MURO_SALIDA, MURO_PASO][vidas.findIndex((v) => v < 60)];
       if (muro) await intentar(page, { en: muro, elegir: opcion(muro, 1), dato: 'vidaMuros' }, FUERA);
     } else if (plan[hechas] && i % 2 === 0) {
       if (await intentar(page, plan[hechas]!, FUERA)) hechas++;
