@@ -18,10 +18,9 @@ const EMISION = {
   humoNegro: { cada: 200, por: 1, dura: 1900, opacidad: 0.85 },
 } as const satisfies Record<Clase, object>;
 
-/** El tinte de Phaser solo anda en WebGL; en Canvas el color tiene que venir en la textura. */
-const HUMOS = { humo: ['humo-gris', '140, 140, 140'], humoNegro: ['humo-negro', '28, 24, 21'], polvora: ['humo-polvora', '245, 243, 236'] } as const;
-export const HUMO_NEGRO = HUMOS.humoNegro[0];
-export const HUMO_POLVORA = HUMOS.polvora[0];
+const HUMOS_YA_COLOREADOS = { humo: ['humo-gris', '140, 140, 140'], humoNegro: ['humo-negro', '28, 24, 21'], polvora: ['humo-polvora', '245, 243, 236'] } as const;
+export const HUMO_NEGRO = HUMOS_YA_COLOREADOS.humoNegro[0];
+export const HUMO_POLVORA = HUMOS_YA_COLOREADOS.polvora[0];
 const GRAVEDAD = 150;
 const CHIMENEA_DESDE_IZQUIERDA = 72;
 const ALTURA_SIERRA = 24;
@@ -33,7 +32,7 @@ const ESCALA_INICIAL = {
 } as const satisfies Record<Clase, number>;
 
 export function prepararSenales(escena: Phaser.Scene): void {
-  for (const [clave, color] of Object.values(HUMOS)) {
+  for (const [clave, color] of Object.values(HUMOS_YA_COLOREADOS)) {
     if (escena.textures.exists(clave)) continue;
     const lado = 24;
     const textura = escena.textures.createCanvas(clave, lado, lado);
@@ -149,7 +148,7 @@ export class Senales {
       ? { x: x + entre(-14, 14), y: base - height * 0.7 }
       : { x: x - width / 2 + CHIMENEA_DESDE_IZQUIERDA, y: base - height };
     const dibujo = this.escena.add
-      .image(desde.x, desde.y, HUMOS[clase][0])
+      .image(desde.x, desde.y, HUMOS_YA_COLOREADOS[clase][0])
       .setScale(ESCALA_INICIAL[clase])
       .setAlpha(EMISION[clase].opacidad)
       .setDepth(depth);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galvez } from '../src/datos/batallas/galvez';
 import { incursion } from '../src/datos/batallas/incursion';
+import { muestraCaminos } from '../src/datos/batallas/muestra-caminos';
 import { catalogo } from '../src/datos/catalogo';
 import { crearAzar } from '../src/sim/azar';
 import { Mision, type DefMision, type Tropa } from '../src/sim/mision';
@@ -10,6 +11,7 @@ import { distancia, type Punto } from '../src/sim/tipos';
 const niveles = [
   ['galvez', galvez],
   ['incursion', incursion],
+  ['el mapa de curvas', muestraCaminos],
 ] as const;
 const [radioInicial] = catalogo.reglas.radioAnclaPorNivel;
 const abundancia = { caudales: 0, madera: 90000, armas: 90000, vestuario: 0 };

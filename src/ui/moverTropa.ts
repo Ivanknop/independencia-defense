@@ -1,18 +1,20 @@
 import * as Phaser from 'phaser';
+import type { Tamano } from '../datos/mapas/mapa';
 import type { Punto } from '../sim/tipos';
 import { crearBotonColonial, type BotonColonial } from './botonColonial';
+import { resaltarCalle, type TramoDeCalle } from './calle';
 import { COLOR, PROFUNDIDAD } from './estilo';
 import { BOTON_SALIR } from './posiciones';
 import { contorno, trazos } from './zonas';
 
-const CALLE = { clave: 'calle-al-alcance', ancho: 62, opacidad: 0.42 } as const;
 const CIRCULO = { largo: 18, hueco: 11, grosor: 5, borde: 9, tenue: 0.4 } as const;
 const TEMBLOR = { ms: 380, px: 7, vueltas: 3 } as const;
 const CAIDA = { ms: 220, desde: 34 } as const;
 
 export interface OpcionesMoverTropa {
   readonly centro: Punto;
-  readonly tramos: readonly (readonly [Punto, Punto])[];
+  readonly mapa: Tamano;
+  readonly tramos: readonly TramoDeCalle[];
   readonly radio: () => number;
   readonly radioSiguiente: () => number | null;
   readonly ancla: () => Punto;
@@ -40,17 +42,15 @@ export class MoverTropa {
     private readonly escena: Phaser.Scene,
     private readonly o: OpcionesMoverTropa,
   ) {
-    const { width, height } = escena.scale;
     const { x, y } = o.centro;
-    this.pintarCalle();
-    this.calle = escena.add.image(0, 0, CALLE.clave).setOrigin(0).setDepth(PROFUNDIDAD.suelo);
+    this.calle = resaltarCalle(escena, o.mapa, o.tramos, { x, y, radio: o.radio() });
     this.circulos = escena.add.graphics({ x, y }).setDepth(PROFUNDIDAD.marcas);
     this.circulo(o.radio(), 1);
     const siguiente = o.radioSiguiente();
     if (siguiente !== null) this.circulo(siguiente, CIRCULO.tenue);
     this.ancla = dibujarAncla(escena, o.ancla());
     this.zona = escena.add
-      .zone(0, 0, width, height)
+      .zone(0, 0, o.mapa.ancho, o.mapa.alto)
       .setOrigin(0)
       .setDepth(PROFUNDIDAD.marcas)
       .setInteractive()
@@ -108,32 +108,5 @@ export class MoverTropa {
         this.circulos.strokePoints(corte as Phaser.Math.Vector2[]);
       }
     }
-  }
-
-  private pintarCalle(): void {
-    const { textures, scale } = this.escena;
-    const textura = textures.exists(CALLE.clave)
-      ? (textures.get(CALLE.clave) as Phaser.Textures.CanvasTexture)
-      : textures.createCanvas(CALLE.clave, scale.width, scale.height);
-    if (!textura) return;
-    const pincel = textura.context;
-    const { x, y } = this.o.centro;
-    pincel.clearRect(0, 0, scale.width, scale.height);
-    pincel.save();
-    pincel.beginPath();
-    pincel.arc(x, y, this.o.radio(), 0, Math.PI * 2);
-    pincel.clip();
-    pincel.beginPath();
-    for (const [a, b] of this.o.tramos) {
-      pincel.moveTo(a.x, a.y);
-      pincel.lineTo(b.x, b.y);
-    }
-    pincel.lineWidth = CALLE.ancho;
-    pincel.lineCap = 'round';
-    pincel.strokeStyle = Phaser.Display.Color.IntegerToColor(COLOR.alcance).rgba;
-    pincel.globalAlpha = CALLE.opacidad;
-    pincel.stroke();
-    pincel.restore();
-    textura.refresh();
   }
 }

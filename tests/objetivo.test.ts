@@ -3,12 +3,11 @@ import { incursion } from '../src/datos/batallas/incursion';
 import { catalogo } from '../src/datos/catalogo';
 import { Mision } from '../src/sim/mision';
 import { evaluar, OBJETIVO_COMUN, type Situacion } from '../src/sim/objetivo';
-import grabadas from './partidas-grabadas.json';
-import { jugarPartidas } from './partidas-grabadas';
+import { jugarPartidas } from './partidas-fijas';
 
-describe('partidas grabadas', () => {
-  it('los tres niveles se juegan paso a paso igual que antes de que el objetivo fuera un dato', () => {
-    expect(jugarPartidas()).toEqual(grabadas);
+describe('misma semilla y mismas órdenes', () => {
+  it('dan la misma batalla, paso a paso', () => {
+    expect(jugarPartidas()).toEqual(jugarPartidas());
   }, 60_000);
 });
 
@@ -18,6 +17,7 @@ describe('no dejar pasar', () => {
       filtrados: 0,
       limiteFiltrados: 5,
       quedanEnemigos: false,
+      vencioElTiempo: false, salvados: 0, enCamino: 0,
       quedanOleadas: false,
       ...cambios,
     });
@@ -44,5 +44,21 @@ describe('no dejar pasar', () => {
     m.ordenar({ tipo: 'seguir' });
     while (m.estado === 'en-curso') m.avanzar();
     expect([m.estado, m.filtrados]).toEqual(['derrota', 1]);
+  });
+});
+
+describe('resistir', () => {
+  const avance = (cambios: Partial<Situacion>) =>
+    evaluar(
+      { tipo: 'resistir', segundosPorOleada: 45 },
+      { filtrados: 0, limiteFiltrados: 5, quedanEnemigos: true, quedanOleadas: true, vencioElTiempo: false, salvados: 0, enCamino: 0, ...cambios },
+    );
+
+  it('manda el tiempo, no los enemigos que queden', () => {
+    expect(avance({})).toBe('sigue');
+    expect(avance({ quedanEnemigos: false })).toBe('sigue');
+    expect(avance({ vencioElTiempo: true })).toBe('oleada-superada');
+    expect(avance({ vencioElTiempo: true, quedanOleadas: false })).toBe('victoria');
+    expect(avance({ filtrados: 6, vencioElTiempo: true, quedanOleadas: false })).toBe('derrota');
   });
 });

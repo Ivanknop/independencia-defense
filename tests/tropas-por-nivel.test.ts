@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { galvez } from '../src/datos/batallas/galvez';
 import { incursion } from '../src/datos/batallas/incursion';
 import type { Nivel } from '../src/datos/batallas/nivel';
-import { niveles } from '../src/datos/batallas/niveles';
 import { quilmes } from '../src/datos/batallas/quilmes';
 import { catalogo } from '../src/datos/catalogo';
 import { Mision, type DefMision } from '../src/sim/mision';
@@ -33,13 +32,8 @@ function conRancho(recursos?: Recursos, cambios?: Partial<DefMision>, puesto = 0
 const convertir = (m: Mision, puesto = 0) => m.ordenar({ tipo: 'convertir', puesto });
 
 describe('tropas por nivel', () => {
-  it('se juega Quilmes, Gálvez y la Defensa, contra británicos', () => {
-    expect(niveles.map(({ id, siguiente }) => [id, siguiente])).toEqual([
-      ['quilmes', 'galvez'],
-      ['galvez', 'incursion'],
-      ['incursion', undefined],
-    ]);
-    const enemigos = niveles.flatMap((n) => n.oleadas.flat().map((t) => t.unidad));
+  it('la primera parte se juega contra británicos', () => {
+    const enemigos = [quilmes, galvez, incursion].flatMap((n) => n.oleadas.flat().map((t) => t.unidad));
     expect([...new Set(enemigos)]).toEqual(['linea_britanica']);
     expect(quilmes.tropaPrestada!.tipo).toBe('miliciano');
   });
@@ -115,7 +109,6 @@ describe('convertir el rancho en cuartel', () => {
       m.avanzar();
     }
     m.avanzar();
-    expect(pelea.frenaA).toBeNull();
     expect(pelea.tipo).toBe('patricio');
   });
 

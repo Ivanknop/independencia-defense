@@ -9,6 +9,7 @@ const ABAJO = { x: 330, y: 480 } as const;
 export const cartasDeGalvez: readonly Carta[] = [
   {
     id: 'recursos',
+    senalaInterfaz: true,
     tanda: 1,
     desde: antesDeOleada(1),
     ...BAJO_LA_BARRA,
@@ -39,6 +40,7 @@ export const cartasDeGalvez: readonly Carta[] = [
   },
   {
     id: 'entrega',
+    senalaInterfaz: true,
     tanda: 2,
     desde: (m) => antesDeOleada(2)(m) && m.productores.length > 0,
     demora: MS_HASTA_QUE_EL_RECURSO_LLEGA,
@@ -57,6 +59,7 @@ export const cartasDeGalvez: readonly Carta[] = [
   },
   {
     id: 'sinArmas',
+    senalaInterfaz: true,
     tanda: 3,
     desde: (m) => m.estado === 'en-curso' && m.pabellones.some((p) => p.sinRecursos),
     ...BAJO_LA_BARRA,

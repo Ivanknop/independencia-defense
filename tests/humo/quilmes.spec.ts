@@ -134,9 +134,9 @@ test('la lluvia se apaga desde Opciones', async ({ page }, info) => {
   await page.goto('/');
   await esperarEstado(page, 'inicio');
   await tocar(page, 960, 654);
-  await tocar(page, 482, 450);
+  await tocar(page, 482, 420);
   await page.screenshot({ path: `capturas/opciones-lluvia-${info.project.name}.png` });
-  await tocar(page, 640, 562);
+  await tocar(page, 798, 532);
   await tocar(page, 514, 654);
   await esperarEstado(page, 'preparacion');
   await esperarCarta(page, 'desembarco');

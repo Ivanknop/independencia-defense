@@ -1,15 +1,20 @@
+import type { Recurso } from '../../sim/tipos';
+
 export interface CartaInterludio {
   readonly titulo: string;
   readonly texto: string;
   readonly fuente: readonly string[] | null;
 }
 
+export type IconoDecision = 'canon' | Recurso;
+
 export interface OpcionDecision {
   readonly id: string;
-  readonly texto: string;
+  readonly icono: IconoDecision;
+  readonly titulo: string;
+  readonly detalle: string;
 }
 
-/** La decisión se toma en la última carta. */
 export interface Interludio {
   readonly id: string;
   readonly fondo: string;

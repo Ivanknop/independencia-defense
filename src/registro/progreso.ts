@@ -6,6 +6,11 @@ export interface Progreso {
   marcarGanado(nivel: string): void;
   decision(interludio: string): string | undefined;
   decidir(interludio: string, opcion: string): void;
+  readonly todoLiberado: boolean;
+  readonly efectos: boolean;
+  ponerEfectos(si: boolean): void;
+  readonly musica: boolean;
+  ponerMusica(si: boolean): void;
 }
 
 export interface Almacen {
@@ -29,6 +34,8 @@ interface Recuperado {
   readonly pasos: string[];
   readonly ganados: string[];
   readonly decisiones?: [string, string][];
+  readonly efectos?: boolean;
+  readonly musica?: boolean;
   readonly esDeVersionPosterior?: boolean;
 }
 
@@ -40,6 +47,8 @@ function recuperar(almacen: Almacen): Recuperado {
         pasos: textosDe(guardado.pasos),
         ganados: textosDe(guardado.ganados),
         decisiones: decisionesDe(guardado.decisiones),
+        efectos: guardado.efectos !== false,
+        musica: guardado.musica !== false,
       };
     }
     const esDeVersionPosterior = Number(guardado.versionEsquema) > VERSION_ESQUEMA;
@@ -49,51 +58,75 @@ function recuperar(almacen: Almacen): Recuperado {
   }
 }
 
-export function crearProgreso(almacen: Almacen): Progreso {
+export function crearProgreso(almacen: Almacen, todoLiberado = false): Progreso {
   const inicial = recuperar(almacen);
   const pasos = new Set(inicial.pasos);
   const ganados = new Set(inicial.ganados);
   const decisiones = new Map(inicial.decisiones);
-  const guardar = () => {
+  let efectos = inicial.efectos ?? true;
+  let musica = inicial.musica ?? true;
+  const guardarSiSePuede = () => {
     if (inicial.esDeVersionPosterior) return;
     const contenido = {
       versionEsquema: VERSION_ESQUEMA,
       pasos: [...pasos],
       ganados: [...ganados],
       ...(decisiones.size > 0 && { decisiones: Object.fromEntries(decisiones) }),
+      ...(!efectos && { efectos }),
+      ...(!musica && { musica }),
     };
     try {
       almacen.escribir(JSON.stringify(contenido));
     } catch {
-      // Sin espacio o en modo privado: se sigue jugando y se recuerda hasta recargar.
+      return;
     }
   };
   const sumar = (conjunto: Set<string>, valor: string) => {
     if (conjunto.has(valor)) return;
     conjunto.add(valor);
-    guardar();
+    guardarSiSePuede();
   };
   return {
+    todoLiberado,
     pasoVisto: (nivel, paso) => pasos.has(clave(nivel, paso)),
     marcarPaso: (nivel, paso) => sumar(pasos, clave(nivel, paso)),
     olvidarPasos: () => {
       pasos.clear();
-      guardar();
+      guardarSiSePuede();
     },
     ganado: (nivel) => ganados.has(nivel),
     marcarGanado: (nivel) => sumar(ganados, nivel),
     decision: (interludio) => decisiones.get(interludio),
     decidir: (interludio, opcion) => {
       decisiones.set(interludio, opcion);
-      guardar();
+      guardarSiSePuede();
+    },
+    get efectos() {
+      return efectos;
+    },
+    ponerEfectos: (si) => {
+      efectos = si;
+      guardarSiSePuede();
+    },
+    get musica() {
+      return musica;
+    },
+    ponerMusica: (si) => {
+      musica = si;
+      guardarSiSePuede();
     },
   };
 }
 
-export const crearProgresoHastaRecargar = (): Progreso =>
-  crearProgreso({ leer: () => null, escribir: () => undefined });
+export const crearProgresoHastaRecargar = (todoLiberado = false): Progreso =>
+  crearProgreso({ leer: () => null, escribir: () => undefined }, todoLiberado);
 
-export const progreso: Progreso = crearProgreso({
-  leer: () => window.localStorage.getItem(CLAVE_NAVEGADOR),
-  escribir: (contenido) => window.localStorage.setItem(CLAVE_NAVEGADOR, contenido),
-});
+const crearProgresoGuardado = (): Progreso =>
+  crearProgreso({
+    leer: () => window.localStorage.getItem(CLAVE_NAVEGADOR),
+    escribir: (contenido) => window.localStorage.setItem(CLAVE_NAVEGADOR, contenido),
+  });
+
+const esModoLibre = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('libre');
+
+export const progreso: Progreso = esModoLibre ? crearProgresoHastaRecargar(true) : crearProgresoGuardado();

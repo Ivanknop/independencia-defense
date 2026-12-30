@@ -1,15 +1,8 @@
+import type { Mapa } from '../mapas/mapa';
 import type { Ajustes, DefMision, Mision } from '../../sim/mision';
 import type { Objetivo } from '../../sim/objetivo';
 import type { Punto, Recurso } from '../../sim/tipos';
-
-export interface Decorado {
-  readonly imagen: string;
-  readonly x: number;
-  readonly base: number;
-  readonly profundidad: number;
-  readonly espejado?: true;
-  readonly mecido?: true;
-}
+import type { VentajaDeExpedicion } from '../interludios/mayo';
 
 export interface Rectangulo {
   readonly x: number;
@@ -43,7 +36,22 @@ export type IdCarta =
   | 'porton'
   | 'conversion'
   | 'calles'
-  | 'mejora';
+  | 'mejora'
+  | 'canon'
+  | 'retirada'
+  | 'resistir'
+  | 'muro'
+  | 'tambor'
+  | 'jinetes'
+  | 'estancia'
+  | 'columna'
+  | 'desercion'
+  | 'salvar'
+  | 'obraAntes'
+  | 'caravana'
+  | 'quemar'
+  | 'viento'
+  | 'langostas';
 
 export interface Carta extends Punto {
   readonly id: IdCarta;
@@ -52,6 +60,8 @@ export interface Carta extends Punto {
   readonly cumplida?: (m: Mision) => boolean;
   readonly demora?: number;
   readonly zonas: readonly Zona[];
+  /** Sus zonas y flechas se miden en la pantalla y no en el mapa. */
+  readonly senalaInterfaz?: true;
   readonly flechas?: readonly (Punto & { readonly angulo: number })[];
   readonly recorrido?: true;
 }
@@ -72,20 +82,16 @@ export interface PlacaPrevia extends Placa {
   readonly detalle: string;
 }
 
-export interface Nivel extends DefMision {
+export interface Nivel extends Mapa, Omit<DefMision, keyof Mapa> {
   readonly id: string;
   readonly objetivo: Objetivo;
-  readonly fondo: string;
-  readonly decorado: readonly Decorado[];
   readonly lluvia?: true;
-  readonly agua?: { readonly desdeX: number; readonly hastaX: number };
-  readonly muros: readonly Punto[];
-  readonly azoteas: readonly Punto[];
   readonly recursos: readonly Recurso[];
   readonly ajustes: Ajustes;
+  /** Lo que se eligió en el interludio con este `id`. */
+  readonly ventajas?: { readonly id: string; readonly decision: readonly VentajaDeExpedicion[] };
   readonly cartas?: readonly Carta[];
   readonly quema?: DefQuema;
   readonly placa?: Placa;
   readonly placaPrevia?: PlacaPrevia;
-  readonly siguiente?: string;
 }

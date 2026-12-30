@@ -1,0 +1,115 @@
+import { camino, curva, type Mapa } from './mapa';
+
+const entrada = curva('entrada', [
+  { x: 860, y: -40 },
+  { x: 859, y: 11 },
+  { x: 847, y: 60 },
+  { x: 820, y: 103 },
+  { x: 782, y: 138 },
+  { x: 737, y: 160 },
+]);
+const oeste = curva('oeste', [
+  { x: 641, y: 178 },
+  { x: 594, y: 178 },
+  { x: 546, y: 184 },
+  { x: 499, y: 195 },
+  { x: 453, y: 210 },
+  { x: 412, y: 235 },
+  { x: 377, y: 268 },
+  { x: 351, y: 308 },
+  { x: 339, y: 354 },
+  { x: 346, y: 402 },
+  { x: 371, y: 443 },
+]);
+const este = curva('este', [
+  { x: 738, y: 180 },
+  { x: 786, y: 183 },
+  { x: 833, y: 191 },
+  { x: 878, y: 207 },
+  { x: 920, y: 228 },
+  { x: 958, y: 258 },
+  { x: 985, y: 298 },
+  { x: 999, y: 343 },
+  { x: 994, y: 389 },
+  { x: 974, y: 432 },
+  { x: 941, y: 468 },
+  { x: 902, y: 495 },
+  { x: 859, y: 516 },
+  { x: 814, y: 531 },
+  { x: 767, y: 538 },
+]);
+const sur = curva('sur', [
+  { x: 440, y: 509 },
+  { x: 481, y: 536 },
+  { x: 527, y: 552 },
+  { x: 576, y: 561 },
+  { x: 624, y: 561 },
+  { x: 673, y: 553 },
+]);
+const capilla = curva('capilla', [
+  { x: 363, y: 508 },
+  { x: 325, y: 534 },
+  { x: 281, y: 549 },
+  { x: 235, y: 557 },
+  { x: 190, y: 561 },
+  { x: 144, y: 562 },
+  { x: 97, y: 559 },
+  { x: 52, y: 555 },
+  { x: 6, y: 552 },
+  { x: -40, y: 548 },
+]);
+const montevideo = curva('montevideo', [
+  { x: 735, y: 588 },
+  { x: 731, y: 632 },
+  { x: 709, y: 672 },
+  { x: 698, y: 716 },
+  { x: 692, y: 760 },
+]);
+
+export const mapaDeLasPiedras: Mapa = {
+  fondo: 'assets/mapas/las-piedras-fondo.webp',
+  decorado: [
+    { imagen: 'llegada-atras', x: 138, base: 518, profundidad: 518, espejado: true },
+    { imagen: 'llegada-adelante', x: 110, base: 623, profundidad: 623, espejado: true },
+    { imagen: 'llegada-abajo-izquierda', x: 573, base: 702, profundidad: 702 },
+    { imagen: 'llegada-abajo-derecha', x: 748, base: 702, profundidad: 702 },
+  ],
+  ingresos: [entrada.nombres[0]!],
+  salidas: [capilla.nombres.at(-1)!, montevideo.nombres.at(-1)!],
+  nodos: {
+    ...entrada.nodos,
+    cruceNorte: { x: 690, y: 178 },
+    ...oeste.nodos,
+    ...este.nodos,
+    cruceOeste: { x: 400, y: 480 },
+    ...sur.nodos,
+    cruceSur: { x: 720, y: 545 },
+    ...capilla.nodos,
+    ...montevideo.nodos,
+  },
+  tramos: [
+    ...camino(...entrada.nombres, 'cruceNorte'),
+    ...camino('cruceNorte', ...oeste.nombres, 'cruceOeste'),
+    ...camino('cruceNorte', ...este.nombres, 'cruceSur'),
+    ...camino('cruceOeste', ...capilla.nombres),
+    ...camino('cruceOeste', ...sur.nombres, 'cruceSur'),
+    ...camino('cruceSur', ...montevideo.nombres),
+  ],
+  puestos: [
+    { x: 500, y: 318 },
+    { x: 860, y: 350 },
+    { x: 575, y: 452 },
+    { x: 705, y: 440 },
+    { x: 668, y: 300 },
+    { x: 218, y: 430 },
+    { x: 858, y: 628 },
+  ],
+  puestosDeCanon: [0, 1, 2],
+  muros: [],
+  azoteas: [],
+  retaguardia: [
+    { x: 80, y: 160 },
+    { x: 190, y: 160 },
+    { x: 80, y: 272 },
+  ],
+};

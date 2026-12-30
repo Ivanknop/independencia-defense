@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { Nivel } from '../datos/batallas/nivel';
+import { pantallasQueOcupa, tamanoDe, type Tamano } from '../datos/mapas/mapa';
 import { COLOR, PROFUNDIDAD } from '../ui/estilo';
 import { preferencias } from './preferencias';
 
@@ -7,7 +8,7 @@ export type PiezaMecida = { readonly imagen: Phaser.GameObjects.Image; readonly 
 
 const VAIVEN = { px: 2, grados: 1, segundos: 3.2, segundosExtraPorBote: 0.7 } as const;
 const LLUVIA = {
-  gotas: 90,
+  gotasPorPantalla: 90,
   largo: [14, 26],
   pxPorSegundo: [520, 720],
   inclinacion: 0.22,
@@ -23,18 +24,21 @@ interface Gota {
 
 export class Ambiente {
   segundos = 0;
+  private readonly mapa: Tamano;
   private readonly lluvia: Phaser.GameObjects.Graphics | null = null;
   private readonly gotas: readonly Gota[] = [];
 
   constructor(
-    private readonly escena: Phaser.Scene,
+    escena: Phaser.Scene,
     nivel: Nivel,
     private readonly mecidas: readonly PiezaMecida[],
   ) {
+    this.mapa = tamanoDe(nivel);
     if (!nivel.lluvia || !preferencias.lluvia) return;
-    const { width, height } = escena.scale;
+    const { ancho: width, alto: height } = this.mapa;
+    const gotas = Math.round(LLUVIA.gotasPorPantalla * pantallasQueOcupa(this.mapa));
     const entre = Phaser.Math.FloatBetween;
-    this.gotas = Array.from({ length: LLUVIA.gotas }, () => ({
+    this.gotas = Array.from({ length: gotas }, () => ({
       x: entre(0, width),
       y: entre(0, height),
       largo: entre(...LLUVIA.largo),
@@ -54,7 +58,7 @@ export class Ambiente {
 
   private dibujarLluvia(): void {
     if (!this.lluvia) return;
-    const { width, height } = this.escena.scale;
+    const { ancho: width, alto: height } = this.mapa;
     this.lluvia.clear().lineStyle(1.5, COLOR.lluvia, LLUVIA.opacidad);
     for (const { x, y, largo, pxPorSegundo } of this.gotas) {
       const caida = this.segundos * pxPorSegundo;

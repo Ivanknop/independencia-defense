@@ -2,7 +2,8 @@ import * as Phaser from 'phaser';
 import { sprites } from '../datos/sprites';
 import { textos } from '../datos/textos/es';
 import { letra, TAMANO, TINTA } from '../ui/estilo';
-import { cargarSprites, crearSprite, ESCALA_BATALLA, usarFiltroPixelArt, VISTAS } from './sprites';
+import { cargarSprites, crearSprite, ESCALA_BATALLA, usarFiltroPixelArt } from './sprites';
+import { VISTAS } from './vistas';
 
 const AMPLIACION_MAXIMA = 5;
 const ANCHO_FIGURA = 27;

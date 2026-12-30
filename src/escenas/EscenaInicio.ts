@@ -1,15 +1,17 @@
 import * as Phaser from 'phaser';
-import { niveles, primerNivel } from '../datos/batallas/niveles';
+import { partes } from '../datos/campana';
 import { textos } from '../datos/textos/es';
-import { episodiosLiberados } from '../registro/campana';
+import { episodiosLiberados, todosLosEpisodios, type Llegada } from '../registro/campana';
 import { progreso } from '../registro/progreso';
-import type { LlegadaAlMapa } from './EscenaCampana';
+import { abrirEpisodio } from './abrirEpisodio';
+import { musicaDe } from './musica';
 import { opciones } from './opciones';
 import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR_PORTADA, letra, PESO, TAMANO } from '../ui/estilo';
-import { abrirRecuadro } from '../ui/recuadro';
+import { abrirRecuadro, type OpcionesRecuadro } from '../ui/recuadro';
 import { usarTeclado } from '../ui/teclado';
+import { conMovimientoReducido } from './movimiento';
 
 const CENTRO = 710;
 const ENTRADA = {
@@ -21,8 +23,6 @@ const ENTRADA = {
 type Visible = Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle | Phaser.GameObjects.Graphics;
 
 export class EscenaInicio extends Phaser.Scene {
-  private readonly sonido = { musica: true, efectos: true };
-
   constructor() {
     super('inicio');
   }
@@ -33,6 +33,7 @@ export class EscenaInicio extends Phaser.Scene {
   }
 
   create(): void {
+    musicaDe(this).irA('inicio');
     const { width, height } = this.scale;
     const imagen = this.add.image(width / 2, height / 2, 'portada').setDisplaySize(width, height);
     const titulo = this.crearTitulo();
@@ -70,7 +71,7 @@ export class EscenaInicio extends Phaser.Scene {
         y: 654,
         texto: textos.episodios.titulo,
         profundidad: 1,
-        alTocar: () => this.scene.start('campana', { motivo: 'entrar' } satisfies LlegadaAlMapa),
+        alTocar: () => this.abrirCampana(),
       }),
       crearBotonColonial(this, {
         tipo: 'medio',
@@ -83,9 +84,15 @@ export class EscenaInicio extends Phaser.Scene {
     ];
   }
 
+  private abrirCampana(): void {
+    this.scene.start('campana', { motivo: 'entrar' } satisfies Llegada);
+  }
+
   private jugar(): void {
-    const ultimo = episodiosLiberados(niveles, progreso).at(-1) ?? primerNivel;
-    this.scene.start('mision', { nivel: opciones.nivelPedido ?? ultimo });
+    const { nivelPedido } = opciones;
+    if (nivelPedido) this.scene.start('mision', { nivel: nivelPedido });
+    else if (progreso.todoLiberado) this.abrirCampana();
+    else abrirEpisodio(this, episodiosLiberados(todosLosEpisodios(partes), progreso).at(-1)!);
   }
 
   private entrar(imagen: Visible, titulo: Visible[], botones: BotonColonial[]): void {
@@ -109,7 +116,7 @@ export class EscenaInicio extends Phaser.Scene {
       dataset.estado = 'inicio';
     };
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (conMovimientoReducido()) {
       terminar();
       return;
     }
@@ -123,46 +130,79 @@ export class EscenaInicio extends Phaser.Scene {
   }
 
   private abrirOpciones(): void {
+    const { efectos, musica, lluvia, titulo, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
+    this.abrirPanel('opciones', (alCerrar) => ({
+      titulo,
+      filas: [
+        [
+          {
+            tipo: 'secundario',
+            texto: efectos(progreso.efectos),
+            alTocar: (boton) => {
+              progreso.ponerEfectos(!progreso.efectos);
+              boton.cambiarTexto(efectos(progreso.efectos));
+            },
+          },
+          {
+            tipo: 'secundario',
+            texto: musica(progreso.musica),
+            alTocar: (boton) => {
+              progreso.ponerMusica(!progreso.musica);
+              musicaDe(this).prender(progreso.musica);
+              boton.cambiarTexto(musica(progreso.musica));
+            },
+          },
+        ],
+        [
+          {
+            tipo: 'secundario',
+            texto: lluvia(preferencias.lluvia),
+            alTocar: (boton) => {
+              preferencias.lluvia = !preferencias.lluvia;
+              boton.cambiarTexto(lluvia(preferencias.lluvia));
+            },
+          },
+          {
+            tipo: 'secundario',
+            texto: repetirTutorial,
+            alTocar: (boton) => {
+              progreso.olvidarPasos();
+              boton.cambiarTexto(tutorialListo);
+            },
+          },
+        ],
+        [
+          {
+            tipo: 'secundario',
+            texto: textos.creditos.titulo,
+            alTocar: () => {
+              alCerrar();
+              this.abrirCreditos();
+            },
+          },
+          { tipo: 'principal', texto: cerrar, alTocar: alCerrar },
+        ],
+      ],
+    }));
+  }
+
+  private abrirCreditos(): void {
+    const { titulo, detalle, texto, volver } = textos.creditos;
+    this.abrirPanel(
+      'creditos',
+      (cerrar) => ({ titulo, detalle, placa: texto, filas: [[{ tipo: 'principal', texto: volver, alTocar: cerrar }]] }),
+      () => this.abrirOpciones(),
+    );
+  }
+
+  private abrirPanel(estado: string, armar: (cerrar: () => void) => OpcionesRecuadro, despues?: () => void): void {
     const { dataset } = this.game.canvas;
-    const { musica, efectos, lluvia, titulo, aviso, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
-    const alternar = (clave: 'musica' | 'efectos', etiqueta: (si: boolean) => string) => ({
-      tipo: 'secundario' as const,
-      texto: etiqueta(this.sonido[clave]),
-      alTocar: (boton: BotonColonial) => {
-        this.sonido[clave] = !this.sonido[clave];
-        boton.cambiarTexto(etiqueta(this.sonido[clave]));
-      },
-    });
-    const alternarLluvia = {
-      tipo: 'secundario' as const,
-      texto: lluvia(preferencias.lluvia),
-      alTocar: (boton: BotonColonial) => {
-        preferencias.lluvia = !preferencias.lluvia;
-        boton.cambiarTexto(lluvia(preferencias.lluvia));
-      },
-    };
-    const repetir = {
-      tipo: 'secundario' as const,
-      texto: repetirTutorial,
-      alTocar: (boton: BotonColonial) => {
-        progreso.olvidarPasos();
-        boton.cambiarTexto(tutorialListo);
-      },
-    };
-    const alCerrar = () => {
+    const cerrar = () => {
       cerrarRecuadro();
       dataset.estado = 'inicio';
+      despues?.();
     };
-    const cerrarRecuadro = abrirRecuadro(this, {
-      titulo,
-      detalle: aviso,
-      filas: [
-        [alternar('musica', musica), alternar('efectos', efectos)],
-        [alternarLluvia, repetir],
-        [{ tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
-      ],
-      alCerrar,
-    });
-    dataset.estado = 'opciones';
+    const cerrarRecuadro = abrirRecuadro(this, { ...armar(cerrar), alCerrar: cerrar });
+    dataset.estado = estado;
   }
 }

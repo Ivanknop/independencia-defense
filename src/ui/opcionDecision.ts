@@ -1,4 +1,7 @@
-import type * as Phaser from 'phaser';
+import * as Phaser from 'phaser';
+import type { IconoDecision, OpcionDecision } from '../datos/interludios/interludio';
+import { claveArtilleria } from '../escenas/emplazamiento';
+import { claveIcono } from './barraRecursos';
 import type { BotonColonial } from './botonColonial';
 import { COLOR, letra, PESO, TAMANO, TINTA } from './estilo';
 import { OPCION_DECISION } from './posiciones';
@@ -10,16 +13,28 @@ export interface OpcionElegible extends BotonColonial {
 
 interface Opciones {
   x: number;
-  y: number;
-  texto: string;
+  opcion: OpcionDecision;
   alTocar: () => void;
 }
 
-const MARGEN_MARCA = 32;
+const ANCHO_ICONO = 144;
+const ESCALA_ICONO = 2;
+const PIXELES_VACIOS_SOBRE_EL_CANON = 10;
+const MARGEN = 16;
 const RADIO_MARCA = 13;
 
-export function crearOpcionDecision(escena: Phaser.Scene, { x, y, texto, alTocar }: Opciones): OpcionElegible {
-  const { ancho, alto } = OPCION_DECISION;
+function dibujarIcono(escena: Phaser.Scene, x: number, y: number, icono: IconoDecision): Phaser.GameObjects.Image {
+  const esCanon = icono === 'canon';
+  const subida = esCanon ? PIXELES_VACIOS_SOBRE_EL_CANON * ESCALA_ICONO : 0;
+  const clave = esCanon ? claveArtilleria('canon') : claveIcono(icono);
+  const dibujo = escena.add.image(x, y - subida, clave).setScale(ESCALA_ICONO);
+  dibujo.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return dibujo;
+}
+
+export function crearOpcionDecision(escena: Phaser.Scene, { x, opcion, alTocar }: Opciones): OpcionElegible {
+  const { y, ancho, alto } = OPCION_DECISION;
+  const [izquierda, derecha, techo] = [x - ancho / 2, x + ancho / 2, y - alto / 2];
   const foco = escena.add
     .rectangle(x, y, ancho + 14, alto + 14)
     .setStrokeStyle(5, COLOR.alcance)
@@ -28,12 +43,18 @@ export function crearOpcionDecision(escena: Phaser.Scene, { x, y, texto, alTocar
     .rectangle(x, y, ancho, alto, COLOR.episodioLiberado)
     .setStrokeStyle(4, COLOR.tinta)
     .setInteractive({ useHandCursor: true });
-  const marcaX = x - ancho / 2 + MARGEN_MARCA;
-  const aro = escena.add.circle(marcaX, y, RADIO_MARCA, COLOR.papel).setStrokeStyle(3, COLOR.tinta);
-  const punto = escena.add.circle(marcaX, y, RADIO_MARCA - 6, COLOR.tinta).setVisible(false);
-  const etiqueta = escena.add
-    .text(marcaX + RADIO_MARCA + 12, y, texto, letra(TAMANO.ayuda, TINTA, PESO.titulo))
+  const marca = { x: derecha - MARGEN - RADIO_MARCA, y: techo + MARGEN + RADIO_MARCA };
+  const aro = escena.add.circle(marca.x, marca.y, RADIO_MARCA, COLOR.papel).setStrokeStyle(3, COLOR.tinta);
+  const punto = escena.add.circle(marca.x, marca.y, RADIO_MARCA - 6, COLOR.tinta).setVisible(false);
+  const icono = dibujarIcono(escena, izquierda + ANCHO_ICONO / 2, y, opcion.icono);
+  const xTexto = izquierda + ANCHO_ICONO;
+  const titulo = escena.add
+    .text(xTexto, marca.y, opcion.titulo, letra(TAMANO.tituloOpcion, TINTA, PESO.titulo))
     .setOrigin(0, 0.5);
+  const detalle = escena.add.text(xTexto, techo + 62, opcion.detalle, {
+    ...letra(TAMANO.detalle, TINTA),
+    wordWrap: { width: derecha - MARGEN - xTexto },
+  });
   let elegida = false;
   const colorear = (presionado: boolean) => {
     const enReposo = elegida ? COLOR.resaltado : COLOR.episodioLiberado;
@@ -41,9 +62,9 @@ export function crearOpcionDecision(escena: Phaser.Scene, { x, y, texto, alTocar
   };
   escucharPulsacion(fondo, colorear, alTocar);
 
-  const visibles = [fondo, aro, etiqueta];
+  const visibles = [fondo, aro, icono, titulo, detalle];
   return {
-    piezas: [fondo, etiqueta],
+    piezas: [fondo, titulo],
     activar: alTocar,
     marcar: (enFoco) => foco.setVisible(enFoco),
     elegir: (si) => {
@@ -51,7 +72,7 @@ export function crearOpcionDecision(escena: Phaser.Scene, { x, y, texto, alTocar
       punto.setVisible(si);
       colorear(false);
     },
-    cambiarTexto: (contenido) => etiqueta.setText(contenido),
+    cambiarTexto: (contenido) => titulo.setText(contenido),
     mostrar: (visible) => {
       visibles.forEach((p) => p.setVisible(visible));
       punto.setVisible(visible && elegida);

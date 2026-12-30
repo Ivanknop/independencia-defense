@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const SELLOS = { quilmes: [790, 464], galvez: [350, 440], incursion: [200, 160] } as const;
+const MAYO = [660, 440] as const;
+const LAS_PIEDRAS = [1020, 410] as const;
+const OTRA_PARTE = [1160, 196] as const;
+const PRIMERA = ['quilmes', 'galvez', 'incursion'];
+const SEGUNDA = ['mayo', 'suipacha', 'tacuari', 'las-piedras', 'huaqui', 'exodo', 'tucuman'];
 const JUGAR = [1096, 640] as const;
 const VOLVER = [136, 640] as const;
 const JUGAR_EN_PORTADA = [514, 654] as const;
@@ -68,6 +73,30 @@ test('el mapa muestra lo ganado, lo disponible y lo bloqueado, y se recuerda al 
   await esperar(page, 'estado', 'inicio');
   await tocar(page, JUGAR_EN_PORTADA);
   await esperar(page, 'nivel', 'galvez');
+});
+
+test('en modo libre se juega cualquier nivel sin tocar lo guardado', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await esperar(page, 'estado', 'inicio');
+  await guardar(page, conGanados('quilmes'));
+  await page.goto('/?libre');
+  await esperar(page, 'estado', 'inicio');
+  await tocar(page, JUGAR_EN_PORTADA);
+  await esperar(page, 'estado', 'campana');
+  await expect(lienzo(page)).toHaveAttribute('data-liberados', [...PRIMERA, ...SEGUNDA].join(','));
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'primera');
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'segunda');
+  await tocar(page, LAS_PIEDRAS);
+  await tocar(page, JUGAR);
+  await esperar(page, 'nivel', 'las-piedras');
+  await esperar(page, 'placa', 'placa-previa');
+  await page.keyboard.press('Escape');
+  await esperar(page, 'estado', 'entre-oleadas');
+  await expect(lienzo(page)).toHaveAttribute('data-carta', '');
+  expect(await page.evaluate(() => localStorage.getItem('independencia.progreso'))).toBe(conGanados('quilmes'));
 });
 
 test('el mapa se usa con teclado', async ({ page }, info) => {
@@ -146,6 +175,61 @@ test('al ganar el último nivel, el mapa anuncia el fin de la primera parte', as
   await expect(lienzo(page)).toHaveAttribute('data-fin', 'true');
   await expect(lienzo(page)).toHaveAttribute('data-elegido', 'incursion');
   await page.screenshot({ path: `capturas/campana-fin-${info.project.name}.png` });
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'segunda');
+  await expect(lienzo(page)).toHaveAttribute('data-elegido', 'mayo');
+});
+
+test('la segunda parte empieza en Mayo y sigue en Suipacha', async ({ page }, info) => {
+  const captura = (n: string) => page.screenshot({ path: `capturas/campana-segunda-${n}-${info.project.name}.png` });
+  await page.clock.install();
+  await page.goto('/');
+  await esperar(page, 'estado', 'inicio');
+  await guardar(page, conGanados(...PRIMERA));
+  await page.reload();
+  await abrirMapa(page);
+  await expect(lienzo(page)).toHaveAttribute('data-parte', 'segunda');
+  await expect(lienzo(page)).toHaveAttribute('data-elegido', 'mayo');
+  await captura('empieza');
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'primera');
+  await captura('vuelta');
+  await tocar(page, OTRA_PARTE);
+  await esperar(page, 'parte', 'segunda');
+  await tocar(page, MAYO);
+  await tocar(page, JUGAR);
+  await esperar(page, 'estado', 'interludio');
+  for (const orden of ['1', '2', '3']) {
+    await esperar(page, 'carta', orden);
+    await tocar(page, [1044, 642]);
+  }
+  await esperar(page, 'carta', '4');
+  await tocar(page, [356, 500]);
+  await tocar(page, [1044, 642]);
+  await esperar(page, 'estado', 'campana');
+  await expect(lienzo(page)).toHaveAttribute('data-elegido', 'suipacha');
+  await captura('suipacha');
+  await tocar(page, JUGAR);
+  await esperar(page, 'nivel', 'suipacha');
+});
+
+test('el epílogo cierra la segunda parte', async ({ page }, info) => {
+  await page.clock.install();
+  await page.goto('/?interludio=epilogo');
+  await esperar(page, 'estado', 'interludio');
+  await guardar(page, conGanados(...PRIMERA, ...SEGUNDA));
+  await page.reload();
+  await esperar(page, 'estado', 'interludio');
+  for (const orden of ['1', '2', '3']) {
+    await esperar(page, 'carta', orden);
+    expect(Number(await lienzo(page).getAttribute('data-renglones'))).toBeLessThanOrEqual(3);
+    await page.screenshot({ path: `capturas/epilogo-${orden}-${info.project.name}.png` });
+    await tocar(page, [1044, 642]);
+  }
+  await esperar(page, 'estado', 'campana');
+  await expect(lienzo(page)).toHaveAttribute('data-parte', 'segunda');
+  await expect(lienzo(page)).toHaveAttribute('data-fin', 'true');
+  await page.screenshot({ path: `capturas/campana-segunda-fin-${info.project.name}.png` });
 });
 
 for (const [caso, preparar] of [

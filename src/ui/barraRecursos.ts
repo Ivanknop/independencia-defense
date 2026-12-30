@@ -3,10 +3,11 @@ import { textos } from '../datos/textos/es';
 import type { Punto, Recurso } from '../sim/tipos';
 import { letra, PAPEL, PROFUNDIDAD, TACTIL, TAMANO } from './estilo';
 
-export type Dato = 'filtrados' | Recurso | 'oleada';
+export type Cuenta = 'filtrados' | 'salvados';
+export type Dato = Cuenta | Recurso | 'oleada';
 
 const ICONO = 32;
-type BordesIzquierdos = readonly (readonly [Dato, number])[];
+type BordesIzquierdos = readonly (readonly [Exclude<Dato, Cuenta> | 'cuenta', number])[];
 
 interface Formato {
   readonly imagen: string;
@@ -18,7 +19,7 @@ interface Formato {
 const COMPLETA: Formato = {
   imagen: 'barra-recursos',
   iconos: [
-    ['filtrados', 30],
+    ['cuenta', 30],
     ['caudales', 196],
     ['madera', 336],
     ['armas', 476],
@@ -30,17 +31,29 @@ const COMPLETA: Formato = {
 const DOS_RECURSOS: Formato = {
   imagen: 'barra-corta',
   iconos: [
-    ['filtrados', 30],
+    ['cuenta', 30],
     ['madera', 200],
     ['armas', 330],
     ['oleada', 452],
   ],
   fin: 664,
 };
+const TRES_RECURSOS: Formato = {
+  imagen: 'barra-recursos',
+  iconos: [
+    ['cuenta', 30],
+    ['caudales', 196],
+    ['madera', 336],
+    ['armas', 476],
+    ['oleada', 616],
+  ],
+  fin: 868,
+  recorte: { punta: 60 },
+};
 const SIN_RECURSOS: Formato = {
   imagen: 'barra-recursos',
   iconos: [
-    ['filtrados', 30],
+    ['cuenta', 30],
     ['oleada', 196],
   ],
   fin: 350,
@@ -48,17 +61,18 @@ const SIN_RECURSOS: Formato = {
 };
 
 const elegirFormato = (recursos: readonly Recurso[]): Formato =>
-  [SIN_RECURSOS, DOS_RECURSOS].find(({ iconos }) => {
-    const mostrados = iconos.map(([dato]) => dato);
+  [SIN_RECURSOS, DOS_RECURSOS, TRES_RECURSOS].find(({ iconos }) => {
+    const mostrados = iconos.map(([dato]): string => dato);
     return mostrados.length === recursos.length + 2 && recursos.every((r) => mostrados.includes(r));
   }) ?? COMPLETA;
 
 const MARGEN = 14;
+const ICONOS: readonly Dato[] = ['filtrados', 'salvados', 'caudales', 'madera', 'armas', 'vestuario', 'oleada'];
 
 export const claveIcono = (dato: Dato) => `icono-${dato}`;
 
 export function cargarBarraRecursos(escena: Phaser.Scene): void {
-  for (const nombre of ['barra-recursos', 'barra-corta', ...COMPLETA.iconos.map(([dato]) => claveIcono(dato))]) {
+  for (const nombre of ['barra-recursos', 'barra-corta', ...ICONOS.map(claveIcono)]) {
     if (!escena.textures.exists(nombre)) escena.load.image(nombre, `assets/ui/${nombre}.png`);
   }
 }
@@ -71,6 +85,7 @@ export class BarraRecursos {
     private readonly escena: Phaser.Scene,
     alTocar: (nombre: string) => void,
     recursos: readonly Recurso[],
+    cuenta: Cuenta = 'filtrados',
   ) {
     const profundidad = PROFUNDIDAD.barra;
     const { imagen, iconos: datos, fin: finBarra, recorte } = elegirFormato(recursos);
@@ -85,7 +100,8 @@ export class BarraRecursos {
         .setDepth(profundidad)
         .setCrop(width - punta, 0, punta, height);
     }
-    datos.forEach(([dato, x], i) => {
+    datos.forEach(([lugar, x], i) => {
+      const dato = lugar === 'cuenta' ? cuenta : lugar;
       const centro = { x: x + ICONO / 2, y: 20 + ICONO / 2 };
       this.iconos.set(dato, escena.add.image(centro.x, centro.y, claveIcono(dato)).setDepth(profundidad));
       const numero = escena.add

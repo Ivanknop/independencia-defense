@@ -14,6 +14,11 @@ export function cajaDe(f: Forma): { x: number; y: number; ancho: number; alto: n
     : { x: f.x, y: f.y, ancho: f.ancho, alto: f.alto };
 }
 
+export function ampliada<F extends Forma>(f: F, en: Punto, veces: number): F {
+  const medidas = f.forma === 'elipse' ? { radioX: f.radioX * veces, radioY: f.radioY * veces } : { ancho: f.ancho * veces, alto: f.alto * veces };
+  return { ...f, ...en, ...medidas };
+}
+
 export function contiene(f: Forma, x: number, y: number): boolean {
   if (f.forma === 'elipse') return ((x - f.x) / f.radioX) ** 2 + ((y - f.y) / f.radioY) ** 2 <= 1;
   return x >= f.x && x <= f.x + f.ancho && y >= f.y && y <= f.y + f.alto;
@@ -36,7 +41,6 @@ export function contorno(f: Forma, margen = 0): Punto[] {
   });
 }
 
-/** Corta una línea en trazos. Devuelve solo los que entran en los primeros `hasta` px. */
 export function trazos(linea: readonly Punto[], largo: number, hueco: number, hasta = Infinity): Punto[][] {
   const cortes: Punto[][] = [];
   let recorrido = 0;

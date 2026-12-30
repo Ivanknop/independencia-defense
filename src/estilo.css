@@ -5,6 +5,7 @@ body {
   overflow: hidden;
   background: #2b2118;
   overscroll-behavior: none;
+  touch-action: none;
 }
 
 #juego {
