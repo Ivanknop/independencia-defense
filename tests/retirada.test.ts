@@ -5,18 +5,20 @@ import { catalogo } from '../src/datos/catalogo';
 import { Mision } from '../src/sim/mision';
 import { Recorrido, puntoEnTramo } from '../src/sim/recorrido';
 import { distancia, type Recursos } from '../src/sim/tipos';
+import { mapaFijo } from './mapa-fijo';
 
 const muchos: Recursos = { caudales: 0, madera: 9000, armas: 9000, vestuario: 0 };
+const nivelDePrueba = { ...suipacha, ...mapaFijo };
 const PUESTO = 5;
 const fingir = { tipo: 'fingir-retirada', puesto: PUESTO } as const;
 const { alcancePersecucion, segundosRetiradaFingida } = catalogo.reglas;
 
 /** Avanza hasta que haya pelea y varios enemigos cerca del grupo de la salida. */
-function enPelea(nivel = suipacha, cerca = 4) {
+function enPelea(nivel = nivelDePrueba, cerca = 4) {
   const m = new Mision(
-    { ...nivel, limiteFiltrados: 1000, vecesVidaEnemigo: 20, oleadas: [suipacha.oleadas[2]!] },
+    { ...nivel, limiteFiltrados: 1000, vecesVidaEnemigo: 20, oleadas: [nivelDePrueba.oleadas[2]!] },
     catalogo,
-    { ...suipacha.ajustes, recursos: muchos },
+    { ...nivelDePrueba.ajustes, recursos: muchos },
     1810,
   );
   m.ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'milicianos' });
@@ -43,7 +45,7 @@ describe('retirada fingida', () => {
     for (const e of m.enemigos.filter((e) => cerca.includes(e.id))) {
       expect(distancia(e, m.retirada!.reunion)).toBeLessThanOrEqual(catalogo.reglas.desvioMaximo + 1);
     }
-    const puerta = suipacha.puestos[PUESTO]!;
+    const puerta = nivelDePrueba.puestos[PUESTO]!;
     for (const t of m.tropas) expect(distancia(t, puerta)).toBeLessThan(20);
   });
 
@@ -84,7 +86,7 @@ describe('retirada fingida', () => {
   });
 
   it('sin enemigos cerca no se gasta, y en los demás niveles no está', () => {
-    const m = new Mision(suipacha, catalogo, { ...suipacha.ajustes, recursos: muchos }, 1);
+    const m = new Mision(nivelDePrueba, catalogo, { ...nivelDePrueba.ajustes, recursos: muchos }, 1);
     m.ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'milicianos' });
     expect(m.ordenar(fingir)).toEqual({ ok: false, motivo: 'nadie-los-sigue' });
     expect(m.retiradaUsada).toBe(false);

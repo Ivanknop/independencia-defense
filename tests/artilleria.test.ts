@@ -5,7 +5,9 @@ import { catalogo } from '../src/datos/catalogo';
 import { elegirBlanco } from '../src/sim/artilleria';
 import { Mision, type DefMision, type EventoMision } from '../src/sim/mision';
 import type { Recursos } from '../src/sim/tipos';
+import { mapaFijo } from './mapa-fijo';
 
+const nivelDePrueba = { ...suipacha, ...mapaFijo };
 const { artilleria } = catalogo;
 const muchos: Recursos = { caudales: 0, madera: 9000, armas: 9000, vestuario: 0 };
 const EXACTO = { ...catalogo, reglas: { ...catalogo.reglas, variacionDano: 0 } };
@@ -15,7 +17,7 @@ const OTRO = 3;
 const COBERTURA = 5;
 
 const crear = (cambios: Partial<DefMision> = {}, recursos = muchos, canonesGratis = 0) =>
-  new Mision({ ...suipacha, limiteFiltrados: 1000, ...cambios }, EXACTO, { segundosHastaOleada: 0, recursos, canonesGratis }, 1810);
+  new Mision({ ...nivelDePrueba, limiteFiltrados: 1000, ...cambios }, EXACTO, { segundosHastaOleada: 0, recursos, canonesGratis }, 1810);
 
 const enemigo = (x: number, adelanto = 0, vida = 100) => ({ x, y: 0, vida, falta: 1000 - adelanto });
 const origen = { x: 0, y: 0 };
@@ -201,8 +203,8 @@ describe('construir, mejorar y vender el cañón', () => {
 
   it('va solo en los puestos con cañón, que también admiten un pabellón', () => {
     const m = crear();
-    suipacha.puestos.forEach((_, puesto) => {
-      const conCanon = suipacha.puestosDeCanon!.includes(puesto);
+    nivelDePrueba.puestos.forEach((_, puesto) => {
+      const conCanon = nivelDePrueba.puestosDeCanon!.includes(puesto);
       expect(m.ordenar({ tipo: 'emplazar', puesto })).toEqual(conCanon ? { ok: true } : { ok: false, motivo: 'sin-emplazamiento' });
     });
     expect(crear().ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'milicianos' })).toEqual({ ok: true });

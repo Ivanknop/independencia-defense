@@ -1,0 +1,58 @@
+import type { Mapa } from '../src/datos/mapas/mapa';
+
+/** Geometría fija para probar el motor: no acompaña los cambios de ninguna batalla. */
+export const mapaFijo: Mapa = {
+  fondo: '',
+  decorado: [],
+  ingresos: ['ingreso'],
+  salidas: ['salida'],
+  nodos: {
+    ingreso: { x: -40, y: 360 },
+    llano: { x: 320, y: 360 },
+    alto: { x: 320, y: 170 },
+    filo: { x: 640, y: 170 },
+    centro: { x: 640, y: 360 },
+    boca: { x: 900, y: 360 },
+    hondo: { x: 900, y: 560 },
+    fondo: { x: 1140, y: 560 },
+    reunion: { x: 1140, y: 360 },
+    salida: { x: 1320, y: 360 },
+  },
+  tramos: [
+    { desde: 'ingreso', hasta: 'llano' },
+    { desde: 'llano', hasta: 'alto' },
+    { desde: 'alto', hasta: 'filo' },
+    { desde: 'filo', hasta: 'centro' },
+    { desde: 'llano', hasta: 'centro' },
+    { desde: 'centro', hasta: 'boca' },
+    { desde: 'boca', hasta: 'hondo' },
+    { desde: 'hondo', hasta: 'fondo' },
+    { desde: 'fondo', hasta: 'reunion' },
+    { desde: 'boca', hasta: 'reunion' },
+    { desde: 'reunion', hasta: 'salida' },
+  ],
+  puestos: [
+    { x: 480, y: 265 },
+    { x: 480, y: 475 },
+    { x: 760, y: 240 },
+    { x: 760, y: 475 },
+    { x: 1020, y: 460 },
+    { x: 1020, y: 240 },
+  ],
+  puestosDeCanon: [2, 3, 4],
+  reuniones: [
+    { x: 480, y: 170 },
+    { x: 480, y: 360 },
+    { x: 710, y: 360 },
+    { x: 810, y: 360 },
+    { x: 1020, y: 560 },
+    { x: 1020, y: 360 },
+  ],
+  muros: [],
+  azoteas: [],
+  retaguardia: [
+    { x: 1230, y: 200 },
+    { x: 1235, y: 470 },
+    { x: 1235, y: 590 },
+  ],
+};
