@@ -4,18 +4,22 @@ import { opcionElegida } from '../registro/decisiones';
 import { progreso } from '../registro/progreso';
 import { cargarBotonesColoniales } from '../ui/botonColonial';
 import { crearCartaInterludio, type VistaInterludio } from '../ui/cartaInterludio';
-import type { LlegadaAlMapa } from './EscenaCampana';
+import { alTerminarInterludio } from './abrirEpisodio';
+import { opciones } from './opciones';
 
 export class EscenaInterludio extends Phaser.Scene {
+  private interludio!: Interludio;
   private orden = 0;
   private elegida: string | undefined;
   private vista: VistaInterludio | null = null;
 
-  constructor(private readonly interludio: Interludio) {
+  constructor() {
     super('interludio');
   }
 
-  init(): void {
+  /** Sin interludio es la primera escena: el que pide la dirección. */
+  init({ interludio }: { interludio?: Interludio }): void {
+    this.interludio = interludio ?? opciones.interludioPedido!;
     this.orden = 0;
     this.vista = null;
     this.elegida = opcionElegida(this.interludio, progreso)?.id;
@@ -62,7 +66,9 @@ export class EscenaInterludio extends Phaser.Scene {
   }
 
   private terminar(): void {
-    if (this.elegida) progreso.decidir(this.interludio.id, this.elegida);
-    this.scene.start('campana', { motivo: 'entrar' } satisfies LlegadaAlMapa);
+    const { id } = this.interludio;
+    if (this.elegida) progreso.decidir(id, this.elegida);
+    progreso.marcarGanado(id);
+    alTerminarInterludio(this, this.interludio);
   }
 }

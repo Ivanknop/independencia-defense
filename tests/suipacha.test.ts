@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { niveles, nivelesEnObra } from '../src/datos/batallas/niveles';
 import { suipacha } from '../src/datos/batallas/suipacha';
 import { catalogo } from '../src/datos/catalogo';
 import { crearProgresoHastaRecargar } from '../src/registro/progreso';
@@ -16,12 +15,6 @@ function conEleccion(opcion?: string) {
 }
 
 describe('Suipacha', () => {
-  it('no se habilita: está aparte de los niveles y ninguno lleva a ella', () => {
-    expect(nivelesEnObra).toContain(suipacha);
-    expect(niveles).not.toContain(suipacha);
-    expect(niveles.map((n) => n.siguiente)).not.toContain(suipacha.id);
-  });
-
   it('son cuatro oleadas de línea realista, ninguna de más de 60, y pueden pasar 15', () => {
     expect(suipacha.oleadas).toHaveLength(4);
     expect(new Set(suipacha.oleadas.flat().map((t) => t.unidad))).toEqual(new Set(['linea_realista']));

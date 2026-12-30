@@ -5,6 +5,7 @@ export const CARTA = { ancho: 640, alto: 240, anchoTexto: 350 } as const;
 export const BOTON_JUGAR_NIVEL = { tipo: 'principal', x: 1096, y: 640 } as const;
 export const BOTON_VOLVER = { tipo: 'medio', x: 136, y: 640 } as const;
 export const PANEL_NIVEL = { x: 640, y: 640, alto: 118, textoX: 260 } as const;
+export const BOTON_OTRA_PARTE = { tipo: 'medio', x: 1160, y: 196 } as const;
 export const TITULO_CAMPANA = { x: 890, y: 90 } as const;
 export const CARTA_INTERLUDIO = {
   x: 640,

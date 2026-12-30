@@ -17,8 +17,8 @@ function escenas() {
   if (opciones.muestraMarcha) return [EscenaMarcha];
   if (opciones.muestraAtaque) return [EscenaAtaque];
   if (opciones.muestraPabellones) return [EscenaPabellones];
-  const juego = [EscenaInicio, EscenaCampana, EscenaMision];
-  return opciones.interludioPedido ? [new EscenaInterludio(opciones.interludioPedido), ...juego] : juego;
+  const juego = [EscenaInicio, EscenaCampana, EscenaMision, EscenaInterludio];
+  return opciones.interludioPedido ? [EscenaInterludio, EscenaInicio, EscenaCampana, EscenaMision] : juego;
 }
 
 new Phaser.Game({

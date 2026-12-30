@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { galvez } from '../src/datos/batallas/galvez';
-import { niveles, nivelesEnObra } from '../src/datos/batallas/niveles';
 import { tacuari } from '../src/datos/batallas/tacuari';
 import { catalogo } from '../src/datos/catalogo';
 import { CARTA } from '../src/ui/posiciones';
@@ -18,11 +17,6 @@ const correr = (m: Mision, segundos: number) => {
 };
 
 describe('Tacuarí', () => {
-  it('no se habilita todavía', () => {
-    expect(nivelesEnObra).toContain(tacuari);
-    expect(niveles).not.toContain(tacuari);
-  });
-
   it('son cinco oleadas cada vez más grandes, con un fusilero cada cuatro, y todas entran a tiempo', () => {
     const totales = tacuari.oleadas.map((o) => o.reduce((n, t) => n + t.cantidad, 0));
     expect(totales).toEqual([24, 32, 40, 48, 56]);

@@ -112,12 +112,7 @@ describe('puente de Gálvez', () => {
   });
 });
 
-describe('orden de los niveles', () => {
-  it('después de Quilmes viene Gálvez', () => {
-    expect(niveles.find((n) => n.id === 'quilmes')?.siguiente).toBe('galvez');
-    for (const { siguiente } of niveles) if (siguiente) expect(niveles.map((n) => n.id)).toContain(siguiente);
-  });
-
+describe('placas', () => {
   it('cada placa lleva su fuente', () => {
     for (const { texto, fuente } of Object.values(placas)) {
       expect(texto).not.toBe('');

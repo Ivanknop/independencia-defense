@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser';
-import { niveles, primerNivel } from '../datos/batallas/niveles';
+import { partes } from '../datos/campana';
 import { textos } from '../datos/textos/es';
-import { episodiosLiberados } from '../registro/campana';
+import { episodiosLiberados, todosLosEpisodios, type Llegada } from '../registro/campana';
 import { progreso } from '../registro/progreso';
-import type { LlegadaAlMapa } from './EscenaCampana';
+import { abrirEpisodio } from './abrirEpisodio';
 import { opciones } from './opciones';
 import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
@@ -70,7 +70,7 @@ export class EscenaInicio extends Phaser.Scene {
         y: 654,
         texto: textos.episodios.titulo,
         profundidad: 1,
-        alTocar: () => this.scene.start('campana', { motivo: 'entrar' } satisfies LlegadaAlMapa),
+        alTocar: () => this.scene.start('campana', { motivo: 'entrar' } satisfies Llegada),
       }),
       crearBotonColonial(this, {
         tipo: 'medio',
@@ -84,8 +84,9 @@ export class EscenaInicio extends Phaser.Scene {
   }
 
   private jugar(): void {
-    const ultimo = episodiosLiberados(niveles, progreso).at(-1) ?? primerNivel;
-    this.scene.start('mision', { nivel: opciones.nivelPedido ?? ultimo });
+    const { nivelPedido } = opciones;
+    if (nivelPedido) this.scene.start('mision', { nivel: nivelPedido });
+    else abrirEpisodio(this, episodiosLiberados(todosLosEpisodios(partes), progreso).at(-1)!);
   }
 
   private entrar(imagen: Visible, titulo: Visible[], botones: BotonColonial[]): void {
