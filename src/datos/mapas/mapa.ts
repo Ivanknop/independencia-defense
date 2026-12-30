@@ -33,6 +33,8 @@ export const ANCHO_CAMINO = 80;
 
 export const tamanoDe = ({ tamano = TAMANO_COMUN }: Pick<Mapa, 'tamano'>): Tamano => tamano;
 
+export const pantallasQueOcupa = ({ ancho, alto }: Tamano): number => (ancho * alto) / (TAMANO_COMUN.ancho * TAMANO_COMUN.alto);
+
 export const camino = (...nodos: readonly string[]): DefTramo[] =>
   nodos.slice(1).map((hasta, i) => ({ desde: nodos[i]!, hasta }));
 

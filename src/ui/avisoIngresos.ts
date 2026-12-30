@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import type { Nivel } from '../datos/batallas/nivel';
 import { spritePorUnidad, type Unidad } from '../datos/sprites';
 import type { Camara } from '../escenas/camara';
-import { ladoDe, separar, type Lado } from '../escenas/peligros';
+import { esLateral, ladoDe, LADOS, separar, type Lado } from '../escenas/peligros';
 import { crearSprite } from '../escenas/sprites';
 import type { GrupoPorVenir } from '../sim/mision';
 import type { Punto } from '../sim/tipos';
@@ -88,16 +88,15 @@ export class AvisoIngresos {
     const en = { x: Phaser.Math.Clamp(x, BORDE.izquierda, BORDE.derecha), y: Phaser.Math.Clamp(y, BORDE.arriba, BORDE.abajo) };
     if (this.camara.seVe(entrada)) return { ...en, angulo, lejos: null };
     const lejos = ladoDe(this.camara.marco, this.camara.vista, entrada);
-    const aLosLados = lejos === 'izquierda' || lejos === 'derecha';
-    const borde = aLosLados ? { x: en.x, y: Phaser.Math.Clamp(y, ...LEJOS.y) } : { x: Phaser.Math.Clamp(x, ...LEJOS.x), y: en.y };
+    const borde = esLateral(lejos) ? { x: en.x, y: Phaser.Math.Clamp(y, ...LEJOS.y) } : { x: Phaser.Math.Clamp(x, ...LEJOS.x), y: en.y };
     const meta = this.camara.aPantalla(entrada);
     return { ...borde, angulo: Math.atan2(meta.y - borde.y, meta.x - borde.x), lejos };
   }
 
   private sinPisarse(lugares: readonly Lugar[]): Lugar[] {
     const nuevos = [...lugares];
-    for (const lado of ['izquierda', 'derecha', 'arriba', 'abajo'] as const) {
-      const eje = lado === 'izquierda' || lado === 'derecha' ? 'y' : 'x';
+    for (const lado of LADOS) {
+      const eje = esLateral(lado) ? 'y' : 'x';
       const suyos = nuevos.flatMap((l, i) => (l.lejos === lado ? [i] : []));
       const separados = separar(suyos.map((i) => nuevos[i]![eje]), LEJOS.separacion, LEJOS[eje]);
       suyos.forEach((i, n) => (nuevos[i] = { ...nuevos[i]!, [eje]: separados[n]! }));

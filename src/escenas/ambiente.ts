@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import type { Nivel } from '../datos/batallas/nivel';
-import { TAMANO_COMUN, tamanoDe, type Tamano } from '../datos/mapas/mapa';
+import { pantallasQueOcupa, tamanoDe, type Tamano } from '../datos/mapas/mapa';
 import { COLOR, PROFUNDIDAD } from '../ui/estilo';
 import { preferencias } from './preferencias';
 
@@ -36,7 +36,7 @@ export class Ambiente {
     this.mapa = tamanoDe(nivel);
     if (!nivel.lluvia || !preferencias.lluvia) return;
     const { ancho: width, alto: height } = this.mapa;
-    const gotas = Math.round((LLUVIA.gotasPorPantalla * width * height) / (TAMANO_COMUN.ancho * TAMANO_COMUN.alto));
+    const gotas = Math.round(LLUVIA.gotasPorPantalla * pantallasQueOcupa(this.mapa));
     const entre = Phaser.Math.FloatBetween;
     this.gotas = Array.from({ length: gotas }, () => ({
       x: entre(0, width),

@@ -6,6 +6,9 @@ import { aPantalla, seVe, type Marco, type Vista } from './encuadre';
 
 export type Lado = 'izquierda' | 'derecha' | 'arriba' | 'abajo';
 
+export const LADOS: readonly Lado[] = ['izquierda', 'derecha', 'arriba', 'abajo'];
+export const esLateral = (lado: Lado): boolean => lado === 'izquierda' || lado === 'derecha';
+
 export interface AvisoLejano {
   readonly lado: Lado;
   readonly lugar: Punto;

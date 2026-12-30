@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { TAMANO_COMUN, type Tamano } from '../datos/mapas/mapa';
+import { pantallasQueOcupa, type Tamano } from '../datos/mapas/mapa';
 import type { IdSuceso } from '../sim/tipos';
 import { COLOR, PROFUNDIDAD } from '../ui/estilo';
 
@@ -52,11 +52,11 @@ export class VeloDeSuceso {
     if (!this.ultimo || this.fuerza === 0) return;
     const { cuantos, pxPorSegundo, velo, trazo, aleteo } = ASPECTOS[this.ultimo];
     const { ancho: width, alto: height } = this.mapa;
-    const veces = (width * height) / (TAMANO_COMUN.ancho * TAMANO_COMUN.alto);
+    const total = cuantos * pantallasQueOcupa(this.mapa);
     this.lapiz.fillStyle(velo.color, velo.alfa * this.fuerza).fillRect(0, 0, width, height);
     this.lapiz.lineStyle(trazo.grosor, trazo.color, trazo.alfa * this.fuerza);
     const recorrido = width + trazo.largo * 2;
-    for (let i = 0; i < cuantos * veces; i++) {
+    for (let i = 0; i < total; i++) {
       const ritmo = 0.7 + ((i * DORADO) % 1) * 0.6;
       const x = ((i * DORADO * recorrido + this.segundos * pxPorSegundo * ritmo) % recorrido) - trazo.largo;
       const y = ((i * 97.3) % height) + Math.sin(this.segundos * 5 * ritmo + i) * aleteo;

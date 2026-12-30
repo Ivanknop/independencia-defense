@@ -15,6 +15,7 @@ export interface Marco {
   readonly techo: number;
 }
 
+const TOLERANCIA = 0.001;
 const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 export const zoomMinimo = ({ pantalla, mapa }: Marco): number =>
@@ -52,10 +53,12 @@ export function vistaInicial(marco: Marco, ingreso: Punto): Vista {
   return { ...vista, y: Math.max(0, vista.y) };
 }
 
+export const estaAlejada = (marco: Marco, { zoom }: Vista): boolean => zoom <= zoomMinimo(marco) + TOLERANCIA;
+
 export function alternarZoom(marco: Marco, vista: Vista): Vista {
   const minimo = zoomMinimo(marco);
   const cerca = minimo < 1 ? CAMARA.zoomDeArranque : CAMARA.zoomMaximo;
-  return acercar(marco, vista, centroDePantalla(marco), vista.zoom > minimo + 0.001 ? minimo : cerca);
+  return acercar(marco, vista, centroDePantalla(marco), estaAlejada(marco, vista) ? cerca : minimo);
 }
 
 export const seVe = ({ pantalla }: Marco, vista: Vista, lugar: Punto): boolean => {

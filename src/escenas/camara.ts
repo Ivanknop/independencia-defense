@@ -10,12 +10,12 @@ import {
   aMapa,
   aPantalla,
   esMasGrandeQueLaPantalla,
+  estaAlejada,
   limitar,
   llevar,
   mostrarJuntoA,
   seVe,
   vistaInicial,
-  zoomMinimo,
   type Caja,
   type Marco,
   type Vista,
@@ -88,7 +88,7 @@ export class Camara {
   }
 
   get alejada(): boolean {
-    return this.actual.zoom <= zoomMinimo(this.marco) + 0.001;
+    return estaAlejada(this.marco, this.actual);
   }
 
   aPantalla(p: Punto): Punto {
