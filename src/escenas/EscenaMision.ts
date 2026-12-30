@@ -1251,9 +1251,10 @@ export class EscenaMision extends Phaser.Scene {
     const siguiente = this.enObra ? alInicio : alMapa;
     const otra = this.enObra ? reiniciar : alInicio;
     const contar: (n: number, tope: number, minimo: number) => string = textos.objetivos[objetivo.tipo][gano ? 'victoria' : 'derrota'];
+    const logro = objetivo.tipo === 'salvar' ? textos.retiradaCubierta : textos.victoria;
     this.game.canvas.dataset.resultado = estado;
     abrirRecuadro(this, {
-      titulo: gano ? textos.victoria : textos.derrota,
+      titulo: gano ? logro : textos.derrota,
       detalle: 'minimo' in objetivo ? contar(salvados, totalProtegidos, objetivo.minimo) : contar(filtrados, limiteFiltrados, 0),
       ...(gano && placa && { placa: placa.texto }),
       filas: [

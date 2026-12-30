@@ -244,5 +244,6 @@ export const textos = {
   },
   interludios: { saltear: 'Saltear' },
   victoria: 'Victoria',
+  retiradaCubierta: 'Retirada cubierta',
   derrota: 'Derrota',
 };
