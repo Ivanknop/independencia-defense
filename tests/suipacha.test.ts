@@ -54,7 +54,7 @@ describe('ventaja elegida en Mayo', () => {
     expect(conEleccion()).toEqual(suipacha.ajustes);
     expect(conEleccion('otra')).toEqual(suipacha.ajustes);
     expect(conEleccion('armas').recursos).toEqual({ ...recursos, armas: recursos.armas + 60 });
-    expect(conEleccion('madera').recursos).toEqual({ ...recursos, madera: recursos.madera + 20 });
+    expect(conEleccion('madera').recursos).toEqual({ ...recursos, madera: recursos.madera + 5 });
     expect(conEleccion('canon')).toMatchObject({ recursos, canonesGratis: 1 });
   });
 });
@@ -100,8 +100,7 @@ describe('la artillería cambia la batalla', () => {
     expect(victorias(soloCanones)).toBe(0);
   }, 30_000);
 
-  // Sin cumplir desde el mapa del embudo: gana cerca del 95 %. Falta decidir el balance; al cumplirse, este test avisa.
-  it.fails('con solo tropa se pierde también con la madera de Mayo', () => {
+  it('con solo tropa se pierde también con la madera de Mayo', () => {
     expect(victorias(sinCanon, conEleccion('madera'))).toBe(0);
   }, 30_000);
 });

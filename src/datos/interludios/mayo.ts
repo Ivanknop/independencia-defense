@@ -8,7 +8,7 @@ export interface VentajaDeExpedicion extends OpcionDecision {
 }
 
 const ARMAS = 60;
-const MADERA = 20;
+const MADERA = 5;
 
 export const ventajasDeMayo: readonly VentajaDeExpedicion[] = [
   { id: 'canon', texto: textosMayo.canon, canones: 1 },

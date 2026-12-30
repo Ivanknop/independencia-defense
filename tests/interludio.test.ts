@@ -18,11 +18,11 @@ describe('interludio de Mayo', () => {
     for (const { fuente } of interludios.flatMap((i) => i.cartas)) expect(fuente?.length).toBeGreaterThan(0);
   });
 
-  it('ofrece un cañón, 60 armas o 20 de madera', () => {
+  it('ofrece un cañón, 60 armas o 5 de madera', () => {
     expect(ventajasDeMayo).toEqual([
       { id: 'canon', texto: 'Un cañón más', canones: 1 },
       { id: 'armas', texto: '60 armas', recursos: { armas: 60 } },
-      { id: 'madera', texto: '20 de madera', recursos: { madera: 20 } },
+      { id: 'madera', texto: '5 de madera', recursos: { madera: 5 } },
     ]);
   });
 
