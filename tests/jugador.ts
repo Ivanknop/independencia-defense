@@ -31,3 +31,17 @@ export const aserradero = (lote: number): Orden => ({ tipo: 'producir', lote, ed
 export const armeria = (lote: number): Orden => ({ tipo: 'producir', lote, edificio: 'armeria' });
 export const muro = (punto: number): Orden => ({ tipo: 'levantar-muro', punto });
 export const moverTropa = (puesto: number, x: number, y: number): Orden => ({ tipo: 'mover-tropa', puesto, a: { x, y } });
+
+export const defensaBuenaDeLasPiedras: Orden[] = [
+  canon(0),
+  rancho(4),
+  aserradero(0),
+  convertir(4),
+  armeria(1),
+  aserradero(2),
+  mejorar(4),
+  ...cuartel(6),
+  canon(2),
+  mejorar(2),
+  canon(1),
+];

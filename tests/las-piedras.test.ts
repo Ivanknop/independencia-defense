@@ -2,26 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { lasPiedras } from '../src/datos/batallas/las-piedras';
 import type { Mision, Orden } from '../src/sim/mision';
 import { distancia } from '../src/sim/tipos';
-import { armeria, aserradero, canon, convertir, cuartel, jugar, mejorar, rancho } from './jugador';
+import { armeria, aserradero, canon, convertir, cuartel, defensaBuenaDeLasPiedras, jugar, mejorar, rancho } from './jugador';
 
 const SEMILLAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const FUGAS = [
   { x: 330, y: 530 },
   { x: 735, y: 600 },
-];
-
-const defensaBuena: Orden[] = [
-  canon(0),
-  rancho(4),
-  aserradero(0),
-  convertir(4),
-  armeria(1),
-  aserradero(2),
-  mejorar(4),
-  ...cuartel(6),
-  canon(2),
-  mejorar(2),
-  canon(1),
 ];
 
 const defensaMedia: Orden[] = [
@@ -55,7 +41,7 @@ describe('dificultad de Las Piedras', () => {
   });
 
   it('la defensa buena gana sin la columna', { timeout: 60_000 }, () => {
-    expect(victorias(defensaBuena)).toBeGreaterThanOrEqual(9);
+    expect(victorias(defensaBuenaDeLasPiedras)).toBeGreaterThanOrEqual(9);
   });
 
   it('la defensa media pierde sin la columna y gana con ella', { timeout: 60_000 }, () => {

@@ -6,24 +6,12 @@ import { tucuman } from '../src/datos/batallas/tucuman';
 import type { Orden } from '../src/sim/mision';
 import { CARTA } from '../src/ui/posiciones';
 import { cajaDe } from '../src/ui/zonas';
-import { armeria, aserradero, canon, convertir, corral, cuartel, jugar, mejorar, moverTropa, muro, rancho } from './jugador';
+import { armeria, aserradero, canon, convertir, corral, cuartel, defensaBuenaDeLasPiedras, jugar, mejorar, moverTropa, muro, rancho } from './jugador';
 
 const niveles = [lasPiedras, huaqui, exodo, tucuman].map((n) => [n.id, n] as const);
 
 const buenos: Record<string, Orden[]> = {
-  'las-piedras': [
-    canon(0),
-    rancho(4),
-    aserradero(0),
-    convertir(4),
-    armeria(1),
-    aserradero(2),
-    mejorar(4),
-    ...cuartel(6),
-    canon(2),
-    mejorar(2),
-    canon(1),
-  ],
+  'las-piedras': defensaBuenaDeLasPiedras,
   huaqui: [rancho(0), moverTropa(0, 300, 200), convertir(0), ...cuartel(6), muro(1), muro(2)],
   exodo: [
     rancho(2),
