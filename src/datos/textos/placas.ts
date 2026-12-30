@@ -25,8 +25,11 @@ export const placas = {
   },
   suipacha: {
     texto:
-      'El 7 de noviembre de 1810 los patriotas simularon huir. Los realistas los persiguieron hasta la quebrada, donde los esperaba la tropa oculta. Fue la primera victoria patriota.',
-    fuente: ['https://elhistoriador.com.ar/suipacha-la-primera-victoria-patriota/'],
+      'El 7 de noviembre de 1810 los patriotas retrocedieron para atraer a los realistas y contraatacaron. La emboscada en la quebrada de Choroya viene de relatos posteriores al parte. Fue la primera victoria patriota.',
+    fuente: [
+      'https://elhistoriador.com.ar/suipacha-la-primera-victoria-patriota/',
+      'https://es.wikisource.org/wiki/Parte_oficial_de_la_batalla_de_Suipacha',
+    ],
   },
   antesDeTacuari: {
     titulo: 'Tacuarí',
