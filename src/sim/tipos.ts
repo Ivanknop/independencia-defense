@@ -3,8 +3,8 @@ export interface Punto {
   readonly y: number;
 }
 
-export type TipoEntrenable = 'milicianos' | 'patricios';
-export type TipoTropa = 'miliciano' | 'patricio';
+export type TipoEntrenable = 'milicianos' | 'patricios' | 'jinetes';
+export type TipoTropa = 'miliciano' | 'patricio' | 'jinete';
 export type TipoProduccion = 'estancia' | 'aserradero' | 'armeria' | 'tienda';
 export type Recurso = 'caudales' | 'madera' | 'armas' | 'vestuario';
 export type Recursos = Record<Recurso, number>;
@@ -31,6 +31,8 @@ interface DefCombatiente {
 
 export interface DefTropa extends DefCombatiente {
   readonly radioBloqueo: number;
+  /** A caballo no bloquea: carga desde su ancla, golpea y vuelve. */
+  readonly montada?: true;
 }
 
 export type DefEnemigo = DefCombatiente;
@@ -42,6 +44,8 @@ export interface DefPabellon {
   readonly costoSoldado: Partial<Recursos>;
   readonly dotacion: number;
   readonly segundosEntrenamiento: number;
+  /** Sin dato, el de las reglas. */
+  readonly radioAnclaPorNivel?: readonly number[];
 }
 
 export interface DefProduccion {
@@ -82,6 +86,40 @@ export interface DefMuro {
   };
 }
 
+export interface DefCaballeria {
+  /** Hasta dónde sale a buscar enemigos, por la calle. */
+  readonly alcance: number;
+  /** Desde esta distancia el primer golpe vale `vecesDano`. */
+  readonly pxDeCarga: number;
+  readonly vecesDano: number;
+  readonly segundosEntreCargas: number;
+  /** Lo más que un enemigo puede retenerlo. */
+  readonly segundosFrenado: number;
+  readonly probabilidadDeFreno: Readonly<Record<Arma, number>>;
+  readonly vecesDanoDeLanza: number;
+}
+
+export type IdProtegido = 'retirado' | 'carreta';
+
+/** Propios que cruzan el mapa sin pelear. */
+export interface DefProtegido {
+  readonly vida: number;
+  readonly velocidad: number;
+  /** Con un enemigo suelto a esta distancia no avanza. */
+  readonly distanciaQueDetiene?: number;
+}
+
+export type IdSuceso = 'viento' | 'langostas';
+
+export interface DefSuceso {
+  /** Desde que sale la oleada. */
+  readonly demora: number;
+  readonly segundos: number;
+  readonly vecesAlcanceDelFusil?: number;
+  /** Los enemigos caminan más lento y no atacan. */
+  readonly vecesVelocidadEnemiga?: number;
+}
+
 export type IdHeroe = 'tambor';
 
 /** Un personaje que alienta a toda la tropa por un rato, pocas veces por batalla. No pelea ni recibe daño. */
@@ -114,6 +152,9 @@ export interface Reglas {
   readonly ayudaVecinos: Partial<Recursos>;
   readonly desvioMaximoAbajo: number;
   readonly segundosRetiradaFingida: number;
+  readonly desercion: { readonly parteDeVida: number; readonly probabilidad: number; readonly vidaAlPasarse: number };
+  /** Un edificio propio que se quema al irse: retiene a los enemigos que estén cerca. */
+  readonly incendio: { readonly segundos: number; readonly radio: number };
 }
 
 export interface Catalogo {
@@ -125,6 +166,9 @@ export interface Catalogo {
   readonly artilleria: DefArtilleria;
   readonly muro: DefMuro;
   readonly heroes: Readonly<Record<IdHeroe, DefHeroe>>;
+  readonly caballeria: DefCaballeria;
+  readonly protegidos: Readonly<Record<IdProtegido, DefProtegido>>;
+  readonly sucesos: Readonly<Record<IdSuceso, DefSuceso>>;
   readonly reglas: Reglas;
 }
 

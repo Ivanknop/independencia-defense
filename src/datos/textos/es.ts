@@ -1,6 +1,6 @@
 import type { MotivoRechazo } from '../../sim/mision';
 import type { Objetivo } from '../../sim/objetivo';
-import type { IdHeroe, Recurso, Recursos, TipoProduccion, TipoTropa } from '../../sim/tipos';
+import type { IdHeroe, IdSuceso, Recurso, Recursos, TipoProduccion, TipoTropa } from '../../sim/tipos';
 
 const recursos: Record<Recurso, string> = {
   caudales: 'Caudales',
@@ -28,11 +28,25 @@ export const textos = {
       quilmes: 'Desembarco en Quilmes',
       galvez: 'Puente de Gálvez',
       incursion: 'La Defensa de Buenos Aires',
+      mayo: 'Mayo de 1810',
+      suipacha: 'Suipacha',
+      tacuari: 'Tacuarí',
+      'las-piedras': 'Las Piedras',
+      huaqui: 'Huaqui',
+      exodo: 'Éxodo Jujeño',
+      tucuman: 'Tucumán',
     } as Record<string, string>,
     fechas: {
       quilmes: '25 y 26 de junio de 1806',
       galvez: '26 y 27 de junio de 1806',
       incursion: '5 de julio de 1807',
+      mayo: '22 al 25 de mayo de 1810',
+      suipacha: '7 de noviembre de 1810',
+      tacuari: '9 de marzo de 1811',
+      'las-piedras': '18 de mayo de 1811',
+      huaqui: '20 de junio de 1811',
+      exodo: 'Agosto y septiembre de 1812',
+      tucuman: '24 y 25 de septiembre de 1812',
     } as Record<string, string>,
     fila: (numero: number, nombre: string) => `${numero}. ${nombre}`,
     ganado: 'Ganado',
@@ -42,9 +56,8 @@ export const textos = {
     volver: 'Volver',
   },
   campana: {
-    titulo: 'Primera parte',
-    fechas: '1806 y 1807',
-    fin: 'Fin de la primera parte',
+    primera: { titulo: 'Primera parte', fechas: '1806 y 1807', fin: 'Fin de la primera parte', boton: '1.ª parte' },
+    segunda: { titulo: 'Segunda parte', fechas: '1810 a 1812', fin: 'Fin de la segunda parte', boton: '2.ª parte' },
   },
   opciones: {
     titulo: 'Opciones',
@@ -80,8 +93,19 @@ export const textos = {
   },
   cerrar: 'X',
   confirmar: 'Confirmar',
-  tropas: { miliciano: 'Milicianos', patricio: 'Patricios' } satisfies Record<TipoTropa, string>,
+  tropas: { miliciano: 'Milicianos', patricio: 'Patricios', jinete: 'Jinetes' } satisfies Record<TipoTropa, string>,
   artilleria: 'Artillería',
+  desercion: '¡Uno se pasó a tu bando!',
+  carretaPerdida: 'Una carreta quedó atrás.',
+  quemar: {
+    accion: 'Quemar',
+    explica: (madera: number) => `Vuelven ${madera} madera y los frena.`,
+    enCurso: '¡Fuego! Los retiene unos segundos.',
+  },
+  sucesos: {
+    viento: { anuncio: 'Viene viento con polvo.', enCurso: 'Viento: los fusiles alcanzan la mitad.' },
+    langostas: { anuncio: 'Se acerca una manga de langostas.', enCurso: '¡Langostas! El enemigo no ataca.' },
+  } satisfies Record<IdSuceso, unknown>,
   proximamente: 'Próximamente',
   artilleriaPronto: 'Artillería: próximamente',
   elegirPuesto: 'La tropa frena; el cañón tira.',
@@ -115,7 +139,7 @@ export const textos = {
     armeria: 'Armería',
     tienda: 'Tienda',
   } satisfies Record<TipoProduccion, string>,
-  datos: { filtrados: 'Enemigos que pasaron', ...recursos, oleada: 'Oleada' },
+  datos: { filtrados: 'Enemigos que pasaron', salvados: 'Propios a salvo', ...recursos, oleada: 'Oleada' },
   entreOleadas: {
     primera: 'Construí y tocá Seguir.',
     superada: 'Tropa repuesta. Tocá Seguir.',
@@ -175,6 +199,9 @@ export const textos = {
     'heroe-gastado': 'Ya no quedan redobles.',
     'heroe-alentando': 'Ya está alentando.',
     'sin-combate': 'Solo durante el combate.',
+    'obra-cerrada': 'En plena batalla no se construye.',
+    'caravana-cerca': 'Todavía no pasó la caravana.',
+    'puesto-quemado': 'Ese lugar quedó quemado.',
     'faltan-recursos': 'No te alcanzan los recursos.',
   } satisfies Record<MotivoRechazo, string>,
   mision: {
@@ -183,6 +210,7 @@ export const textos = {
     oleadaConNombre: (n: number, total: number) => `Oleada ${n} / ${total}`,
     oleadaConReloj: (n: number, total: number, segundos: number) =>
       `${n} / ${total}   ${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`,
+    salvados: (n: number, minimo: number) => `${n} / ${minimo}`,
     reiniciar: 'Reiniciar',
     leyenda: 'Línea: camino. Círculo: puesto. Barra: muro. Triángulo: azotea. Cuadrado: reunión.',
   },
@@ -194,6 +222,14 @@ export const textos = {
     resistir: {
       victoria: (n: number, limite: number) => `Resistieron. Pasaron ${n}; el límite era ${limite}.`,
       derrota: (n: number, limite: number) => `Pasaron ${n}. Solo podían pasar ${limite}.`,
+    },
+    salvar: {
+      victoria: (n: number, total: number) => `Se salvaron ${n} de ${total}.`,
+      derrota: (n: number, total: number, minimo: number) => `Se salvaron ${n} de ${total}. Hacían falta ${minimo}.`,
+    },
+    escoltar: {
+      victoria: (n: number, total: number) => `Llegaron ${n} de ${total} carretas.`,
+      derrota: (n: number, _total: number, minimo: number) => `Llegaron ${n} carretas. Hacían falta ${minimo}.`,
     },
   } satisfies Record<Objetivo['tipo'], unknown>,
   muestra: {

@@ -41,7 +41,16 @@ export type IdCarta =
   | 'retirada'
   | 'resistir'
   | 'muro'
-  | 'tambor';
+  | 'tambor'
+  | 'jinetes'
+  | 'estancia'
+  | 'desercion'
+  | 'salvar'
+  | 'obraAntes'
+  | 'caravana'
+  | 'quemar'
+  | 'viento'
+  | 'langostas';
 
 export interface Carta extends Punto {
   readonly id: IdCarta;
@@ -82,5 +91,4 @@ export interface Nivel extends Mapa, Omit<DefMision, keyof Mapa> {
   readonly quema?: DefQuema;
   readonly placa?: Placa;
   readonly placaPrevia?: PlacaPrevia;
-  readonly siguiente?: string;
 }

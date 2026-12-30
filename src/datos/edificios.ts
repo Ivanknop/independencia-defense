@@ -6,6 +6,7 @@ export type TipoEdificio = TipoPabellon | TipoProduccion;
 export const imagenesEdificios: Record<Exclude<TipoEdificio, 'artilleria'>, string> = {
   milicianos: 'assets/mapas/incursion/pabellon-milicianos.png',
   patricios: 'assets/mapas/incursion/pabellon-infanteria.png',
+  jinetes: 'assets/mapas/incursion/corral.png',
   estancia: 'assets/mapas/incursion/estancia.png',
   aserradero: 'assets/mapas/incursion/aserradero.png',
   armeria: 'assets/mapas/incursion/armeria.png',
@@ -26,6 +27,7 @@ export const BANDERIN = {
 export const techosPabellones: Record<TipoPabellon, { bordeIzquierdo: number; bajada: number }> = {
   milicianos: { bordeIzquierdo: 13, bajada: 28 },
   patricios: { bordeIzquierdo: 7, bajada: 0 },
+  jinetes: { bordeIzquierdo: 6, bajada: 0 },
   artilleria: { bordeIzquierdo: 6, bajada: 0 },
 };
 

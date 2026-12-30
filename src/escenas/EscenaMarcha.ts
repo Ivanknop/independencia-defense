@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { incursion } from '../datos/batallas/incursion';
-import { formas, spritePorUnidad, todosLosSprites, type Unidad, type VistaPropia } from '../datos/sprites';
+import { formas, spritePorUnidad, type Unidad, type VistaPropia } from '../datos/sprites';
 import { textos } from '../datos/textos/es';
 import type { Punto } from '../sim/tipos';
 import { letra, PAPEL, TAMANO, TINTA } from '../ui/estilo';
@@ -34,11 +34,11 @@ export class EscenaMarcha extends Phaser.Scene {
 
   preload(): void {
     cargarDecorado(this, incursion);
-    cargarSprites(this, todosLosSprites);
+    cargarSprites(this);
   }
 
   create(): void {
-    usarFiltroPixelArt(this, todosLosSprites);
+    usarFiltroPixelArt(this);
     dibujarDecorado(this, incursion);
     this.sombras = this.add.graphics().setDepth(0.5);
     this.add.rectangle(330, 392, 420, 524, 0xc9b080).setStrokeStyle(4, 0x2b2118).setDepth(1000);

@@ -17,7 +17,7 @@ describe('no dejar pasar', () => {
       filtrados: 0,
       limiteFiltrados: 5,
       quedanEnemigos: false,
-      vencioElTiempo: false,
+      vencioElTiempo: false, salvados: 0, enCamino: 0,
       quedanOleadas: false,
       ...cambios,
     });
@@ -51,7 +51,7 @@ describe('resistir', () => {
   const avance = (cambios: Partial<Situacion>) =>
     evaluar(
       { tipo: 'resistir', segundosPorOleada: 45 },
-      { filtrados: 0, limiteFiltrados: 5, quedanEnemigos: true, quedanOleadas: true, vencioElTiempo: false, ...cambios },
+      { filtrados: 0, limiteFiltrados: 5, quedanEnemigos: true, quedanOleadas: true, vencioElTiempo: false, salvados: 0, enCamino: 0, ...cambios },
     );
 
   it('manda el tiempo, no los enemigos que queden', () => {

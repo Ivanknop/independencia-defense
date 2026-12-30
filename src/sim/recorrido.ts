@@ -52,6 +52,12 @@ export class Recorrido {
     this.saltos = calcularSaltos(this.tramos);
   }
 
+  /** La salida de ese nodo que sigue por la ruta. */
+  tramoDeRuta(nodo: string, ruta: readonly string[]): Tramo | null {
+    const siguiente = ruta[ruta.indexOf(nodo) + 1];
+    return this.salidas.get(nodo)?.find((t) => t.hasta === siguiente) ?? null;
+  }
+
   sortearTramo(nodo: string, azar: Azar, evita?: string): Tramo | null {
     const opciones = (this.salidas.get(nodo) ?? []).filter((t) => t.hasta !== evita);
     if (opciones.length <= 1) return opciones[0] ?? null;

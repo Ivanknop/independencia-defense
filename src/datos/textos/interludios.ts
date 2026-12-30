@@ -38,3 +38,28 @@ export const textosMayo = {
   armas: (n: number) => `${n} armas`,
   madera: (n: number) => `${n} de madera`,
 };
+
+const ARGENTINA_GOB = 'https://www.argentina.gob.ar/node/102563';
+
+export const textosEpilogo = {
+  cartas: [
+    {
+      titulo: 'Después de Tucumán',
+      texto:
+        'El pueblo que dejó Jujuy y el ejército que desobedeció ganaron juntos. El norte resiste, pero la guerra recién empieza.',
+      fuente: ['https://elhistoriador.com.ar/el-exodo-del-pueblo-jujeno/'],
+    },
+    {
+      titulo: 'Un barco de Londres',
+      texto:
+        'Mientras tanto, en Buenos Aires. El 9 de marzo de 1812 había llegado la fragata George Canning. A bordo venía un oficial: José de San Martín.',
+      fuente: ['https://www.losandes.com.ar/la-creacion-del-regimiento-de-granaderos-a-caballo-por-roberto-colimodio'],
+    },
+    {
+      titulo: 'Granaderos a Caballo',
+      texto:
+        'Una semana después, el gobierno le reconoció el grado de teniente coronel y le confió un cuerpo nuevo de caballería. Continuará.',
+      fuente: [ARGENTINA_GOB, 'https://en.wikipedia.org/wiki/Mounted_Grenadiers_Regiment'],
+    },
+  ] satisfies readonly CartaInterludio[],
+};

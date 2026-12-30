@@ -1,6 +1,6 @@
 import { alcanzados, elegirBlanco } from './artilleria';
 import { crearAzar, type Azar } from './azar';
-import { evaluar, OBJETIVO_COMUN, type Objetivo } from './objetivo';
+import { evaluar, OBJETIVO_COMUN, segundosPorOleada, type Objetivo } from './objetivo';
 import { puntoEnTramo, Recorrido, type DefRecorrido, type Tramo, type Ubicacion } from './recorrido';
 import {
   distancia,
@@ -8,7 +8,10 @@ import {
   type DefArma,
   type DefEnemigo,
   type DefHeroe,
+  type DefProtegido,
   type IdHeroe,
+  type IdProtegido,
+  type IdSuceso,
   type Punto,
   type Recurso,
   type Recursos,
@@ -21,6 +24,7 @@ export const PASOS_POR_SEGUNDO = 20;
 const INFANTES_EN_CUADRO = 4;
 const PX_EN_LINEA_RECTA = 40;
 const PX_QUE_ADELANTA_PELEANDO = 400;
+const SEGUNDOS_ENTRE_PROTEGIDOS = 0.8;
 
 const enPasos = (segundos: number) => Math.round(segundos * PASOS_POR_SEGUNDO);
 
@@ -67,6 +71,23 @@ export interface DefMision extends DefMapa {
   readonly filtradosDanan?: boolean;
   readonly vecesVidaEnemigo?: number;
   readonly oleadas: readonly Oleada[];
+  readonly marcha?: DefMarcha;
+  /** Con la batalla en curso no se levanta ni se mejora nada. */
+  readonly obraSoloAntes?: true;
+  /** Se puede quemar lo que ya quedó detrás de la caravana. */
+  readonly tierraArrasada?: true;
+  /** Desde esa oleada, algún enemigo malherido se pasa de bando. */
+  readonly desercionDesde?: number;
+  /** Uno por oleada. */
+  readonly sucesos?: readonly (IdSuceso | null)[];
+}
+
+/** Propios que cruzan el mapa desde que empieza la batalla. */
+export interface DefMarcha {
+  readonly unidad: IdProtegido;
+  readonly grupos: readonly { readonly alSegundo: number; readonly ingreso: string; readonly cantidad: number }[];
+  /** Los nodos por los que pasan. Sin dato, se sortea en cada bifurcación. */
+  readonly ruta?: readonly string[];
 }
 
 export interface Ajustes {
@@ -99,6 +120,10 @@ export interface Tropa extends Unidad {
   formado: boolean;
   enMarcha: boolean;
   frenaA: number | null;
+  /** Solo a caballo. */
+  carga: { readonly blanco: number; readonly conImpulso: boolean } | null;
+  pasosParaCargar: number;
+  pasosFrenado: number;
 }
 
 export interface Enemigo extends Unidad {
@@ -113,6 +138,26 @@ export interface Enemigo extends Unidad {
   frenadoPor: number | null;
   enCamino: boolean;
   anteMuro: { readonly id: number; readonly golpea: boolean } | null;
+  acosa: number | null;
+  dudo: boolean;
+}
+
+export interface Protegido extends Blanco {
+  readonly unidad: IdProtegido;
+  readonly desplazamiento: Punto;
+  x: number;
+  y: number;
+  xPrevio: number;
+  yPrevio: number;
+  tramo: Tramo;
+  avanceEnTramo: number;
+  falta: number;
+  detenido: boolean;
+}
+
+export interface Incendio extends Punto {
+  readonly puesto: number;
+  pasos: number;
 }
 
 export interface GrupoPorVenir {
@@ -178,6 +223,7 @@ export type Orden =
   | { tipo: 'fingir-retirada'; puesto: number }
   | { tipo: 'levantar-muro' | 'mejorar-muro' | 'reparar-muro'; punto: number }
   | { tipo: 'alentar' }
+  | { tipo: 'quemar'; puesto: number }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
   | { tipo: 'convertir'; puesto: number }
@@ -213,6 +259,9 @@ export type MotivoRechazo =
   | 'heroe-gastado'
   | 'heroe-alentando'
   | 'sin-combate'
+  | 'obra-cerrada'
+  | 'caravana-cerca'
+  | 'puesto-quemado'
   | 'faltan-recursos';
 
 export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
@@ -223,6 +272,9 @@ export type EventoMision =
   | { tipo: 'canonazo'; puesto: number; desde: Punto; hasta: Punto }
   | { tipo: 'baja'; id: number; bando: 'propio' | 'enemigo' }
   | { tipo: 'filtrado'; id: number }
+  | { tipo: 'salvado' | 'perdido'; id: number }
+  | { tipo: 'desercion'; id: number }
+  | { tipo: 'suceso'; suceso: IdSuceso }
   | { tipo: 'produccion'; lote: number; recurso: Recurso; cantidad: number }
   | { tipo: 'oleada-superada'; ayuda: Partial<Recursos> }
   | { tipo: 'fin'; estado: EstadoMision };
@@ -240,6 +292,17 @@ function sumar(a: Partial<Recursos>, b: Partial<Recursos>): Partial<Recursos> {
   for (const r of Object.keys(b) as Recurso[]) total[r] = (total[r] ?? 0) + (b[r] ?? 0);
   return total;
 }
+
+const OBRAS: readonly Orden['tipo'][] = [
+  'construir',
+  'emplazar',
+  'producir',
+  'mejorar',
+  'mejorar-lote',
+  'convertir',
+  'levantar-muro',
+  'mejorar-muro',
+];
 
 /** Al vender no se recuperan las armas ni el vestuario. */
 const loQueVuelve = ({ caudales = 0, madera = 0 }: Partial<Recursos>): Partial<Recursos> => ({ caudales, madera });
@@ -262,6 +325,13 @@ export class Mision {
   retiradaUsada = false;
   readonly muros: Muro[] = [];
   alientosUsados = 0;
+  readonly protegidos: Protegido[] = [];
+  salvados = 0;
+  perdidos = 0;
+  desertores = 0;
+  readonly incendios: Incendio[] = [];
+  readonly quemados = new Set<number>();
+  suceso: { readonly tipo: IdSuceso; pasos: number } | null = null;
 
   private readonly recorrido: Recorrido;
   private readonly metas: ReadonlySet<string>;
@@ -272,6 +342,8 @@ export class Mision {
   private oleadasLanzadas = 0;
   private pasoFinDeOleada = 0;
   private pasosDeAliento = 0;
+  private marchaPorSalir: { paso: number; ingreso: string }[] = [];
+  private sucesoPorVenir: { readonly tipo: IdSuceso; readonly paso: number } | null = null;
   private canonesGratis: number;
   private proximoId = 1;
   private eventos: EventoMision[] = [];
@@ -298,12 +370,28 @@ export class Mision {
     return ((this.salidas[0]?.paso ?? 0) - this.paso) / PASOS_POR_SEGUNDO;
   }
 
-  /** Lo que falta para que termine la oleada, si el objetivo es resistir. */
+  /** Lo que falta para que termine la oleada, si dura un tiempo fijo. */
   get segundosDeOleada(): number | null {
-    const { objetivo } = this.definicion;
-    if (objetivo?.tipo !== 'resistir') return null;
-    const pasos = this.estado === 'entre-oleadas' ? enPasos(objetivo.segundosPorOleada) : this.pasoFinDeOleada - this.paso;
+    const segundos = this.segundosFijos;
+    if (segundos === null) return null;
+    const pasos = this.estado === 'entre-oleadas' ? enPasos(segundos) : this.pasoFinDeOleada - this.paso;
     return Math.max(0, pasos) / PASOS_POR_SEGUNDO;
+  }
+
+  private get segundosFijos(): number | null {
+    return segundosPorOleada(this.definicion.objetivo ?? OBJETIVO_COMUN);
+  }
+
+  get obraCerrada(): boolean {
+    return this.definicion.obraSoloAntes === true && this.estado === 'en-curso';
+  }
+
+  get totalProtegidos(): number {
+    return this.definicion.marcha?.grupos.reduce((n, g) => n + g.cantidad, 0) ?? 0;
+  }
+
+  get sucesoAnunciado(): IdSuceso | null {
+    return this.sucesoPorVenir?.tipo ?? null;
   }
 
   get heroe(): DefHeroe | null {
@@ -349,6 +437,8 @@ export class Mision {
       this.lanzarOleada();
       return { ok: true };
     }
+    if (this.obraCerrada && OBRAS.includes(orden.tipo)) return { ok: false, motivo: 'obra-cerrada' };
+    if (orden.tipo === 'quemar') return this.quemar(orden.puesto);
     if (orden.tipo === 'construir') return this.construir(orden);
     if (orden.tipo === 'emplazar') return this.emplazar(orden.puesto);
     if (orden.tipo === 'producir') return this.producir(orden);
@@ -411,8 +501,10 @@ export class Mision {
     const nuevas = programar(tandas, this.primerIngreso, this.ajustes.segundosHastaOleada, this.paso);
     this.salidas = [...this.salidas, ...nuevas].sort((a, b) => a.paso - b.paso);
     this.estado = 'en-curso';
-    const { objetivo } = this.definicion;
-    if (objetivo?.tipo === 'resistir') this.pasoFinDeOleada = this.paso + enPasos(objetivo.segundosPorOleada);
+    if (this.segundosFijos !== null) this.pasoFinDeOleada = this.paso + enPasos(this.segundosFijos);
+    const suceso = this.definicion.sucesos?.[this.oleadasLanzadas - 1];
+    if (suceso) this.sucesoPorVenir = { tipo: suceso, paso: this.paso + enPasos(this.catalogo.sucesos[suceso].demora) };
+    if (this.oleadasLanzadas === 1) this.formarMarcha();
   }
 
   private formarGrupo(puesto: number, { tipo, soldadosPorGrupo }: TropaPrestada): void {
@@ -559,12 +651,16 @@ export class Mision {
     }
   }
 
-  radioDelAncla({ nivel }: Pabellon): number {
-    return this.catalogo.reglas.radioAnclaPorNivel[nivel - 1] ?? 0;
+  private radiosDelAncla({ tipo }: Pabellon): readonly number[] {
+    return this.catalogo.pabellones[tipo].radioAnclaPorNivel ?? this.catalogo.reglas.radioAnclaPorNivel;
   }
 
-  radioDelAnclaSiguiente({ nivel }: Pabellon): number | null {
-    return this.catalogo.reglas.radioAnclaPorNivel[nivel] ?? null;
+  radioDelAncla(pabellon: Pabellon): number {
+    return this.radiosDelAncla(pabellon)[pabellon.nivel - 1] ?? 0;
+  }
+
+  radioDelAnclaSiguiente(pabellon: Pabellon): number | null {
+    return this.radiosDelAncla(pabellon)[pabellon.nivel] ?? null;
   }
 
   puntoDelAncla({ ancla }: Pabellon): Punto {
@@ -627,6 +723,7 @@ export class Mision {
     if (!this.definicion.pabellones.includes(orden.pabellon)) return { ok: false, motivo: 'no-disponible' };
     if (!this.definicion.puestos[orden.puesto]) return { ok: false, motivo: 'puesto-inexistente' };
     if (this.hayEdificioEn(orden.puesto)) return { ok: false, motivo: 'puesto-ocupado' };
+    if (this.quemados.has(orden.puesto)) return { ok: false, motivo: 'puesto-quemado' };
     const { costo } = this.catalogo.pabellones[orden.pabellon];
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
 
@@ -654,6 +751,7 @@ export class Mision {
     if (!lugar) return { ok: false, motivo: 'puesto-inexistente' };
     if (!puestosDeCanon.includes(puesto)) return { ok: false, motivo: 'sin-emplazamiento' };
     if (this.hayEdificioEn(puesto)) return { ok: false, motivo: 'puesto-ocupado' };
+    if (this.quemados.has(puesto)) return { ok: false, motivo: 'puesto-quemado' };
     const costo = this.costoCanon();
     if (!alcanza(this.recursos, costo)) return { ok: false, motivo: 'faltan-recursos' };
 
@@ -803,6 +901,122 @@ export class Mision {
     return { ok: true };
   }
 
+  /** Ya pasó por ahí la última carreta. */
+  quedoAtras(puesto: number): boolean {
+    if (!this.definicion.tierraArrasada || this.marchaPorSalir.length > 0 || this.protegidos.length === 0) return false;
+    const falta = this.faltaPorCaminar(this.reuniones[puesto]!);
+    return this.protegidos.every((p) => p.falta < falta);
+  }
+
+  /** La tropa sigue peleando en su lugar, pero ya sin reemplazos. */
+  private quemar(puesto: number): Respuesta {
+    if (!this.definicion.tierraArrasada) return { ok: false, motivo: 'no-disponible' };
+    const pabellon = this.pabellones.find((p) => p.puesto === puesto);
+    const canon = this.canones.find((c) => c.puesto === puesto);
+    if (!pabellon && !canon) return { ok: false, motivo: 'puesto-vacio' };
+    if (!this.quedoAtras(puesto)) return { ok: false, motivo: 'caravana-cerca' };
+    if (pabellon) {
+      this.reintegrar(pabellon);
+      this.pabellones.splice(this.pabellones.indexOf(pabellon), 1);
+      this.reuniones[puesto] = pabellon.ancla;
+    }
+    if (canon) {
+      this.reintegrar(canon);
+      this.canones.splice(this.canones.indexOf(canon), 1);
+    }
+    const { x, y } = this.definicion.puestos[puesto]!;
+    this.quemados.add(puesto);
+    this.incendios.push({ puesto, x, y, pasos: enPasos(this.catalogo.reglas.incendio.segundos) });
+    return { ok: true };
+  }
+
+  private apagarIncendios(): void {
+    for (const incendio of [...this.incendios]) {
+      incendio.pasos--;
+      if (incendio.pasos <= 0) this.incendios.splice(this.incendios.indexOf(incendio), 1);
+    }
+  }
+
+  private formarMarcha(): void {
+    const { marcha } = this.definicion;
+    if (!marcha) return;
+    this.marchaPorSalir = marcha.grupos
+      .flatMap(({ alSegundo, ingreso, cantidad }) =>
+        Array.from({ length: cantidad }, (_, i) => ({ paso: this.paso + enPasos(alSegundo + i * SEGUNDOS_ENTRE_PROTEGIDOS), ingreso })),
+      )
+      .sort((a, b) => a.paso - b.paso);
+  }
+
+  private seguirMarcha(nodo: string): Tramo {
+    const { ruta } = this.definicion.marcha!;
+    const tramo = ruta ? this.recorrido.tramoDeRuta(nodo, ruta) : this.recorrido.sortearTramo(nodo, this.azar);
+    if (!tramo) throw new Error(`La marcha no tiene por dónde seguir desde ${nodo}.`);
+    return tramo;
+  }
+
+  private sacarProtegidos(): void {
+    const { marcha } = this.definicion;
+    if (!marcha) return;
+    while (this.marchaPorSalir[0] && this.marchaPorSalir[0].paso <= this.paso) {
+      const tramo = this.seguirMarcha(this.marchaPorSalir.shift()!.ingreso);
+      const { vida } = this.catalogo.protegidos[marcha.unidad];
+      const desplazamiento = this.sortearDesvio();
+      const x = tramo.inicio.x + desplazamiento.x;
+      const y = tramo.inicio.y + desplazamiento.y;
+      this.protegidos.push({
+        id: this.proximoId++,
+        unidad: marcha.unidad,
+        desplazamiento,
+        tramo,
+        avanceEnTramo: 0,
+        falta: this.faltaPorCaminar({ tramo, avance: 0 }),
+        detenido: false,
+        vida,
+        vidaMaxima: vida,
+        x,
+        y,
+        xPrevio: x,
+        yPrevio: y,
+      });
+    }
+  }
+
+  private moverProtegidos(): void {
+    for (const p of [...this.protegidos]) {
+      const { velocidad, distanciaQueDetiene = 0 }: DefProtegido = this.catalogo.protegidos[p.unidad];
+      p.xPrevio = p.x;
+      p.yPrevio = p.y;
+      p.detenido = this.enemigos.some((e) => e.frenadoPor === null && distancia(e, p) <= distanciaQueDetiene);
+      if (p.detenido) continue;
+      p.avanceEnTramo += velocidad / PASOS_POR_SEGUNDO;
+      while (p.avanceEnTramo >= p.tramo.largo && !this.metas.has(p.tramo.hasta)) {
+        p.avanceEnTramo -= p.tramo.largo;
+        p.tramo = this.seguirMarcha(p.tramo.hasta);
+      }
+      p.falta = this.faltaPorCaminar({ tramo: p.tramo, avance: p.avanceEnTramo });
+      const en = puntoEnTramo(p.tramo, p.avanceEnTramo);
+      p.x = en.x + p.desplazamiento.x;
+      p.y = en.y + p.desplazamiento.y;
+      if (p.avanceEnTramo < p.tramo.largo) continue;
+      this.protegidos.splice(this.protegidos.indexOf(p), 1);
+      this.salvados++;
+      this.eventos.push({ tipo: 'salvado', id: p.id });
+    }
+  }
+
+  private pasarSucesos(): void {
+    if (this.suceso && --this.suceso.pasos <= 0) this.suceso = null;
+    if (!this.sucesoPorVenir || this.sucesoPorVenir.paso > this.paso) return;
+    const { tipo } = this.sucesoPorVenir;
+    this.sucesoPorVenir = null;
+    this.suceso = { tipo, pasos: enPasos(this.catalogo.sucesos[tipo].segundos) };
+    this.eventos.push({ tipo: 'suceso', suceso: tipo });
+  }
+
+  private get efectoDelSuceso() {
+    return this.suceso ? this.catalogo.sucesos[this.suceso.tipo] : null;
+  }
+
   puedeFingirRetirada({ puesto }: Pabellon): boolean {
     return this.estado === 'en-curso' && this.quienesSeguirian(puesto).length > 0;
   }
@@ -825,7 +1039,7 @@ export class Mision {
     const seguidores = this.quienesSeguirian(puesto);
     for (const e of seguidores) this.atraer(e);
     for (const t of this.tropas) {
-      if (t.puesto === puesto) Object.assign(t, { frenaA: null, sale: false, apunta: null, formado: false, enMarcha: false });
+      if (t.puesto === puesto) Object.assign(t, { frenaA: null, sale: false, apunta: null, formado: false, enMarcha: false, carga: null });
     }
     this.retiradaUsada = true;
     this.retirada = {
@@ -870,6 +1084,10 @@ export class Mision {
 
     this.pasosDeAliento = Math.max(0, this.pasosDeAliento - 1);
     this.sostenerRetirada();
+    this.pasarSucesos();
+    this.apagarIncendios();
+    this.sacarProtegidos();
+    this.moverProtegidos();
     this.moverEnemigos();
     this.sacarEnemigos();
     if (this.estado === 'en-curso') this.entregarPorTiempo();
@@ -879,6 +1097,7 @@ export class Mision {
     this.actuarTropas();
     this.actuarArtilleria();
     this.actuarEnemigos();
+    this.revisarDeserciones();
     this.retirarBajas();
     if (this.estado === 'en-curso') this.revisarOleada();
     return this.eventos;
@@ -906,6 +1125,8 @@ export class Mision {
         frenadoPor: null,
         enCamino: true,
         anteMuro: null,
+        acosa: null,
+        dudo: false,
         vida,
         vidaMaxima: vida,
         ...listo(),
@@ -924,13 +1145,15 @@ export class Mision {
   private moverEnemigos(): void {
     const libres = this.formarAnteMuros();
     for (const e of [...this.enemigos]) {
-      const { velocidad } = this.defEnemigo(e.unidad);
+      const def = this.defEnemigo(e.unidad);
+      const velocidad = def.velocidad * (this.efectoDelSuceso?.vecesVelocidadEnemiga ?? 1);
+      e.acosa = e.frenadoPor === null ? this.protegidoAMano(e, this.catalogo.armas[def.arma].alcance) : null;
       const rival = this.tropas.find((t) => t.id === e.frenadoPor);
       if (rival) {
         if (e.sale) this.perseguir(e, rival, velocidad);
         continue;
       }
-      if (e.apunta) continue;
+      if (e.apunta || e.acosa !== null || this.retenidoPorFuego(e)) continue;
       if (this.retirada?.seguidores.has(e.id)) {
         const { x, y } = this.retirada.reunion;
         this.caminar(e, { x: x + e.desplazamiento.x, y: y + e.desplazamiento.y }, velocidad);
@@ -962,6 +1185,15 @@ export class Mision {
         if (this.definicion.filtradosDanan) this.danarProductorAlAzar();
       }
     }
+  }
+
+  private protegidoAMano(e: Enemigo, alcance: number): number | null {
+    return this.protegidos.find((p) => p.vida > 0 && distancia(p, e) <= alcance)?.id ?? null;
+  }
+
+  private retenidoPorFuego(e: Enemigo): boolean {
+    const { radio } = this.catalogo.reglas.incendio;
+    return this.incendios.some((i) => distancia(i, e) <= radio);
   }
 
   private entregarPorTiempo(): void {
@@ -1007,7 +1239,7 @@ export class Mision {
     }
   }
 
-  private sumarTropa(pabellon: Pabellon): void {
+  private sumarTropa(pabellon: Pabellon): Tropa {
     const { puesto, tipo } = pabellon;
     const ocupados = this.tropas.filter((t) => t.puesto === puesto).map((t) => t.lugarEnFormacion);
     let lugar = 0;
@@ -1016,7 +1248,7 @@ export class Mision {
     const en = this.puerta(puesto);
     const tropa = this.tropaDe(tipo);
     const vida = this.vidaTropa(tropa, pabellon.nivel);
-    this.agregarTropa({ tipo: tropa, puesto, lugarEnFormacion: lugar, vida, en });
+    return this.agregarTropa({ tipo: tropa, puesto, lugarEnFormacion: lugar, vida, en });
   }
 
   private puerta(puesto: number): Punto {
@@ -1040,6 +1272,9 @@ export class Mision {
       formado: false,
       enMarcha: false,
       frenaA: null,
+      carga: null,
+      pasosParaCargar: 0,
+      pasosFrenado: 0,
       vida,
       vidaMaxima: vida,
       ...listo(),
@@ -1092,6 +1327,7 @@ export class Mision {
 
   private responderAlTiro(tropa: Tropa, enemigo: Enemigo, herido: 'tropa' | 'enemigo'): void {
     if (tropa.frenaA !== null || enemigo.frenadoPor !== null || !tropa.formado) return;
+    if (this.catalogo.tropas[tropa.tipo].montada) return;
     if ((herido === 'tropa' ? tropa : enemigo).vida <= 0) return;
     if (this.hayMuroEntre(enemigo, tropa)) return;
     if (this.recorrido.porCalle(tropa, enemigo).largo > this.catalogo.reglas.alcancePersecucion) return;
@@ -1100,7 +1336,7 @@ export class Mision {
 
   private asignarBloqueos(): void {
     for (const tropa of this.tropas) {
-      if (tropa.frenaA !== null || !tropa.formado) continue;
+      if (tropa.frenaA !== null || !tropa.formado || this.catalogo.tropas[tropa.tipo].montada) continue;
       const { tipo, enMarcha } = tropa;
       const radioBloqueo = enMarcha ? this.contacto : this.catalogo.tropas[tipo].radioBloqueo;
       const lugar = enMarcha ? tropa : this.lugarDe(tropa);
@@ -1123,6 +1359,7 @@ export class Mision {
       const golpe = { dano: this.danoTropa(tropa), segundosEntreAtaques: def.segundosEntreAtaques / ritmo };
       const rival = this.enemigos.find((e) => e.id === tropa.frenaA);
 
+      if (def.montada && tropa.formado && this.cabalgar(tropa, rival, golpe)) continue;
       if (rival) {
         if (tropa.sale) this.perseguir(tropa, rival, def.velocidad);
         this.pelear(tropa, rival, arma, golpe);
@@ -1149,6 +1386,57 @@ export class Mision {
     }
   }
 
+  /** Devuelve si está cargando o trabado: si no, vuelve a su lugar como cualquiera. */
+  private cabalgar(jinete: Tropa, trabado: Enemigo | undefined, golpe: { dano: number; segundosEntreAtaques: number }): boolean {
+    const { alcance, pxDeCarga, segundosEntreCargas } = this.catalogo.caballeria;
+    const { arma, velocidad } = this.catalogo.tropas[jinete.tipo];
+    jinete.pasosParaCargar = Math.max(0, jinete.pasosParaCargar - 1);
+    if (trabado) {
+      this.pelear(jinete, trabado, this.catalogo.armas[arma], golpe);
+      jinete.pasosFrenado--;
+      if (jinete.pasosFrenado <= 0) this.soltar(jinete, trabado);
+      return true;
+    }
+    if (jinete.carga) {
+      const blanco = this.enemigos.find((e) => e.id === jinete.carga!.blanco && e.vida > 0);
+      if (!blanco) {
+        jinete.carga = null;
+        return false;
+      }
+      if (distancia(jinete, blanco) > this.contacto) this.caminar(jinete, blanco, velocidad);
+      else this.chocar(jinete, blanco, golpe.dano);
+      return true;
+    }
+    if (jinete.enMarcha || jinete.pasosParaCargar > 0) return false;
+    const elegidos = new Set(this.tropas.map((t) => t.carga?.blanco));
+    const lugar = this.lugarDe(jinete);
+    const aMano = (e: Enemigo) => e.vida > 0 && this.recorrido.porCalle(lugar, e).largo <= alcance;
+    const blanco = this.masAdelantado((e) => !elegidos.has(e.id) && aMano(e)) ?? this.masAdelantado(aMano);
+    if (!blanco) return false;
+    jinete.carga = { blanco: blanco.id, conImpulso: this.recorrido.porCalle(jinete, blanco).largo >= pxDeCarga };
+    jinete.pasosParaCargar = enPasos(segundosEntreCargas);
+    return true;
+  }
+
+  private chocar(jinete: Tropa, enemigo: Enemigo, dano: number): void {
+    const { vecesDano, segundosEntreCargas, segundosFrenado, probabilidadDeFreno } = this.catalogo.caballeria;
+    this.danar(enemigo, dano * (jinete.carga!.conImpulso ? vecesDano : 1));
+    this.eventos.push({ tipo: 'golpe', id: jinete.id, ...entre(jinete, enemigo) });
+    jinete.carga = null;
+    jinete.enMarcha = false;
+    jinete.pasosParaCargar = enPasos(segundosEntreCargas);
+    jinete.pasosParaAtacar = enPasos(this.catalogo.tropas[jinete.tipo].segundosEntreAtaques);
+    if (enemigo.vida <= 0 || enemigo.frenadoPor !== null) return;
+    if (this.azar() >= probabilidadDeFreno[this.defEnemigo(enemigo.unidad).arma]) return;
+    this.trabar(jinete, enemigo, 'tropa');
+    jinete.pasosFrenado = enPasos(segundosFrenado);
+  }
+
+  private soltar(tropa: Tropa, enemigo: Enemigo): void {
+    Object.assign(tropa, { frenaA: null, sale: false });
+    Object.assign(enemigo, { frenadoPor: null, sale: false });
+  }
+
   private salirALaCalle(tropa: Tropa, velocidad: number): void {
     const inicial = this.reuniones[tropa.puesto]!;
     const movida = this.reunion(tropa.puesto) !== inicial;
@@ -1159,12 +1447,17 @@ export class Mision {
   }
 
   private actuarEnemigos(): void {
+    if (this.efectoDelSuceso?.vecesVelocidadEnemiga !== undefined) {
+      for (const e of this.enemigos) e.apunta = null;
+      return;
+    }
     for (const enemigo of this.enemigos) {
       const def = this.defEnemigo(enemigo.unidad);
       const arma = this.catalogo.armas[def.arma];
       const rival = this.tropas.find((t) => t.id === enemigo.frenadoPor);
       if (rival) {
-        this.pelear(enemigo, rival, arma, def);
+        const montado = this.catalogo.tropas[rival.tipo].montada && def.arma === 'lanza';
+        this.pelear(enemigo, rival, arma, montado ? { ...def, dano: def.dano * this.catalogo.caballeria.vecesDanoDeLanza } : def);
         continue;
       }
       if (this.retirada?.seguidores.has(enemigo.id)) continue;
@@ -1172,12 +1465,22 @@ export class Mision {
         blancos
           .filter((b) => b.vida > 0 && this.aTiro(enemigo, b, arma))
           .sort((a, b) => distancia(a, enemigo) - distancia(b, enemigo) || a.id - b.id)[0];
-      const elegir = () => masCerca(this.tropas.filter((t) => t.formado)) ?? masCerca(this.canones);
-      const apuntando = this.tirar(enemigo, arma, def.dano, [...this.tropas, ...this.canones], elegir, (blanco) => {
+      const elegir = () => masCerca(this.tropas.filter((t) => t.formado)) ?? masCerca(this.protegidos) ?? masCerca(this.canones);
+      const apuntando = this.tirar(enemigo, arma, def.dano, [...this.tropas, ...this.protegidos, ...this.canones], elegir, (blanco) => {
         if ('frenaA' in blanco) this.responderAlTiro(blanco, enemigo, 'tropa');
       });
-      if (!apuntando) this.golpearMuro(enemigo, def);
+      if (apuntando) continue;
+      this.golpearMuro(enemigo, def);
+      this.golpearProtegido(enemigo, def);
     }
+  }
+
+  private golpearProtegido(enemigo: Enemigo, { dano, segundosEntreAtaques }: DefEnemigo): void {
+    const protegido = this.protegidos.find((p) => p.id === enemigo.acosa && p.vida > 0);
+    if (!protegido || enemigo.frenadoPor !== null || enemigo.pasosParaAtacar > 0) return;
+    this.danar(protegido, dano);
+    enemigo.pasosParaAtacar = enPasos(segundosEntreAtaques);
+    this.eventos.push({ tipo: 'golpe', id: enemigo.id, ...entre(enemigo, protegido) });
   }
 
   private golpearMuro(enemigo: Enemigo, { dano, segundosEntreAtaques }: DefEnemigo): void {
@@ -1222,7 +1525,7 @@ export class Mision {
 
   private aTiro(u: Unidad, blanco: Blanco, { alcance, disparo }: DefArma): boolean {
     const lejos = distancia(u, blanco);
-    return disparo !== null && lejos > alcance && lejos <= disparo.alcance;
+    return disparo !== null && lejos > alcance && lejos <= disparo.alcance * (this.efectoDelSuceso?.vecesAlcanceDelFusil ?? 1);
   }
 
   private pelear(u: Unidad, rival: Unidad, arma: DefArma, golpe: { dano: number; segundosEntreAtaques: number }): void {
@@ -1277,7 +1580,41 @@ export class Mision {
     return aliento * this.catalogo.tropas[tipo].dano * (1 + (nivel - 1) * this.catalogo.reglas.mejora.aumentoDano);
   }
 
+  private revisarDeserciones(): void {
+    const { desercionDesde } = this.definicion;
+    if (desercionDesde === undefined || this.oleada < desercionDesde) return;
+    const { parteDeVida, probabilidad } = this.catalogo.reglas.desercion;
+    for (const e of [...this.enemigos]) {
+      if (e.dudo || e.vida <= 0 || e.vida >= e.vidaMaxima * parteDeVida) continue;
+      e.dudo = true;
+      if (this.azar() < probabilidad) this.pasarseDeBando(e);
+    }
+  }
+
+  /** Se suma al pabellón de a pie más cercano que tenga lugar, con su misma tropa. */
+  private pasarseDeBando(e: Enemigo): void {
+    const cuantos = (p: Pabellon) => this.tropas.filter((t) => t.puesto === p.puesto).length;
+    const lejania = (p: Pabellon) => distancia(e, this.definicion.puestos[p.puesto]!);
+    const pabellon = this.pabellones
+      .filter((p) => !this.catalogo.tropas[this.tropaDe(p.tipo)].montada && cuantos(p) < this.dotacion(p))
+      .sort((a, b) => lejania(a) - lejania(b))[0];
+    if (!pabellon) return;
+    this.enemigos.splice(this.enemigos.indexOf(e), 1);
+    this.soltarBloqueos();
+    const tropa = this.sumarTropa(pabellon);
+    const { x, y } = e;
+    const vida = tropa.vidaMaxima * this.catalogo.reglas.desercion.vidaAlPasarse;
+    Object.assign(tropa, { x, y, xPrevio: x, yPrevio: y, vida, formado: true, enMarcha: true });
+    this.desertores++;
+    this.eventos.push({ tipo: 'desercion', id: e.id });
+  }
+
   private retirarBajas(): void {
+    for (const { id } of this.protegidos.filter((p) => p.vida <= 0)) {
+      this.protegidos.splice(this.protegidos.findIndex((p) => p.id === id), 1);
+      this.perdidos++;
+      this.eventos.push({ tipo: 'perdido', id });
+    }
     for (const { id } of this.enemigos.filter((e) => e.vida <= 0)) {
       this.enemigos.splice(
         this.enemigos.findIndex((e) => e.id === id),
@@ -1316,12 +1653,14 @@ export class Mision {
       limiteFiltrados,
       quedanEnemigos: this.salidas.length > 0 || this.enemigos.length > 0,
       quedanOleadas: this.oleadasLanzadas < oleadas.length,
-      vencioElTiempo: this.paso >= this.pasoFinDeOleada,
+      vencioElTiempo: this.segundosFijos !== null && this.paso >= this.pasoFinDeOleada,
+      salvados: this.salvados,
+      enCamino: this.protegidos.length + this.marchaPorSalir.length,
     });
     if (avance === 'sigue') return;
     if (avance === 'oleada-superada') {
       this.cerrarOleada();
-      if (objetivo.tipo === 'resistir') this.lanzarOleada();
+      if (this.segundosFijos !== null) this.lanzarOleada();
       return;
     }
     this.estado = avance;

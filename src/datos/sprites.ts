@@ -3,7 +3,8 @@ export const spritePorUnidad = {
   linea_realista: 'linea_realista',
   miliciano: 'miliciano',
   linea_britanica: 'linea_britanica',
-  jinete_criollo: 'jinete_criollo',
+  jinete: 'jinete_criollo',
+  retirado: 'patricio',
   miliciano_paraguayo: 'miliciano_paraguayo',
   fusilero_paraguayo: 'fusilero_paraguayo',
 } as const satisfies Record<string, string>;
@@ -13,11 +14,7 @@ export type IdSprite = (typeof spritePorUnidad)[Unidad];
 
 export const esUnidad = (nombre: string): nombre is Unidad => nombre in spritePorUnidad;
 
-export const todosLosSprites: readonly IdSprite[] = [...new Set(Object.values(spritePorUnidad))];
-
-const SIN_NIVEL: readonly IdSprite[] = ['jinete_criollo'];
-
-export const sprites: readonly IdSprite[] = todosLosSprites.filter((id) => !SIN_NIVEL.includes(id));
+export const sprites: readonly IdSprite[] = [...new Set(Object.values(spritePorUnidad))];
 
 export type VistaPropia = 'sur' | 'este' | 'norte';
 
@@ -61,9 +58,7 @@ export const formas: Record<IdSprite, FormaDeSprite> = {
 const porSprite = <T>(ids: readonly IdSprite[], dato: (forma: FormaDeSprite) => T) =>
   Object.fromEntries(ids.map((id) => [id, dato(formas[id])])) as Record<IdSprite, T>;
 
-export const vistasConMarcha: Partial<Record<IdSprite, readonly VistaPropia[]>> = porSprite(sprites, (f) => f.marcha.vistas);
-
-export const PX_POR_CICLO_DE_MARCHA = porSprite(todosLosSprites, (f) => f.marcha.pxPorCiclo);
+export const PX_POR_CICLO_DE_MARCHA = porSprite(sprites, (f) => f.marcha.pxPorCiclo);
 
 export interface PoseDeAtaque {
   readonly centroDelCuerpo: number;

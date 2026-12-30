@@ -9,6 +9,15 @@ const miliciano: DefTropa = {
   radioBloqueo: 80,
 };
 const patricio: DefTropa = { ...miliciano, arma: 'fusil', vida: 360, dano: 28, radioBloqueo: 30 };
+const jinete: DefTropa = {
+  arma: 'lanza',
+  montada: true,
+  vida: 240,
+  dano: 90,
+  segundosEntreAtaques: 1,
+  velocidad: 130,
+  radioBloqueo: 0,
+};
 const infanteriaDeLinea: DefEnemigo = {
   arma: 'fusil',
   vida: 120,
@@ -29,6 +38,7 @@ export const catalogo: Catalogo = {
   tropas: {
     miliciano,
     patricio,
+    jinete,
   },
   enemigos: {
     linea_realista: infanteriaDeLinea,
@@ -52,9 +62,22 @@ export const catalogo: Catalogo = {
       dotacion: 4,
       segundosEntrenamiento: 1.5,
     },
+    jinetes: {
+      tropa: 'jinete',
+      costo: { madera: 60, caudales: 60 },
+      costoSoldado: { caudales: 20, armas: 5 },
+      dotacion: 3,
+      segundosEntrenamiento: 3,
+      radioAnclaPorNivel: [280, 280, 280],
+    },
   },
   produccion: {
-    estancia: { costo: { caudales: 30, madera: 40 }, recurso: 'caudales', cantidadPorNivel: [10, 16, 24] },
+    estancia: {
+      costo: { caudales: 30, madera: 40 },
+      recurso: 'caudales',
+      cantidadPorNivel: [4, 7, 11],
+      cantidadPorOleada: [15, 24, 36],
+    },
     aserradero: {
       costo: { madera: 30 },
       recurso: 'madera',
@@ -90,6 +113,23 @@ export const catalogo: Catalogo = {
   heroes: {
     tambor: { usos: 3, segundos: 12, vecesDano: 2, vecesVida: 2 },
   },
+  caballeria: {
+    alcance: 260,
+    pxDeCarga: 90,
+    vecesDano: 3,
+    segundosEntreCargas: 4,
+    segundosFrenado: 2,
+    probabilidadDeFreno: { lanza: 1, fusil: 0.5 },
+    vecesDanoDeLanza: 2,
+  },
+  protegidos: {
+    retirado: { vida: 120, velocidad: 34 },
+    carreta: { vida: 400, velocidad: 26, distanciaQueDetiene: 40 },
+  },
+  sucesos: {
+    viento: { demora: 10, segundos: 20, vecesAlcanceDelFusil: 0.5 },
+    langostas: { demora: 12, segundos: 8, vecesVelocidadEnemiga: 0.5 },
+  },
   reglas: {
     variacionDano: 0.2,
     desvioMaximo: 12,
@@ -106,5 +146,7 @@ export const catalogo: Catalogo = {
     ayudaVecinos: { madera: 20 },
     desvioMaximoAbajo: 10,
     segundosRetiradaFingida: 6,
+    desercion: { parteDeVida: 0.25, probabilidad: 0.25, vidaAlPasarse: 0.5 },
+    incendio: { segundos: 12, radio: 180 },
   },
 };

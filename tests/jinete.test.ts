@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formas, sprites, type IdSprite } from '../src/datos/sprites';
+import { formas, type IdSprite } from '../src/datos/sprites';
 import { cuadroDeMarcha } from '../src/escenas/marcha';
 import { leerOpacidad } from './png';
 
@@ -16,8 +16,6 @@ function ultimaFila(archivo: string, lado: number, cuadro = 0): number {
 }
 
 describe('jinete criollo', () => {
-  it('todavía no se carga en ningún nivel', () => expect(sprites).not.toContain(JINETE));
-
   it.each(marcha.vistas)('vista %s: los cuadros son los que dicen los datos', (vista) => {
     const base = `public/assets/sprites/${JINETE}`;
     const { ancho, alto } = leerOpacidad(`${base}/marcha-${vista}.png`);

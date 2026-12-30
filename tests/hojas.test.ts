@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUADROS_MARCHA, posesDeAtaque, vistasConMarcha, sprites } from '../src/datos/sprites';
+import { formas, posesDeAtaque, sprites } from '../src/datos/sprites';
 import { leerOpacidad } from './png';
 
 function pies(archivo: string, celda: number, cuadro = 0): number {
@@ -13,22 +13,23 @@ function pies(archivo: string, celda: number, cuadro = 0): number {
 }
 
 describe('hojas de marcha', () => {
-  const hojas = Object.entries(vistasConMarcha).flatMap(([id, vistas]) => vistas.map((vista) => ({ id, vista })));
+  const aPie = sprites.filter((id) => id !== 'jinete_criollo');
+  const hojas = aPie.flatMap((id) => formas[id].marcha.vistas.map((vista) => ({ id, vista })));
 
   it.each(hojas)('$id $vista trae todos los cuadros', ({ id, vista }) => {
     const archivo = `public/assets/sprites/${id}/marcha-${vista}`;
     const { frames } = JSON.parse(readFileSync(`${archivo}.json`, 'utf8')) as { frames: object };
-    const nombres = Array.from({ length: CUADROS_MARCHA }, (_, i) => `marcha-${vista}-${i}`);
+    const nombres = Array.from({ length: formas[id].marcha.cuadros }, (_, i) => `marcha-${vista}-${i}`);
     expect(Object.keys(frames)).toEqual(nombres);
     expect(existsSync(`${archivo}.png`)).toBe(true);
   });
 
   it.each(hojas)('$id $vista apoya los pies a la misma altura en cada cuadro', ({ id, vista }) => {
     const archivo = `public/assets/sprites/${id}/marcha-${vista}.png`;
-    for (let i = 0; i < CUADROS_MARCHA; i++) expect(pies(archivo, 84, i)).toBe(71);
+    for (let i = 0; i < formas[id].marcha.cuadros; i++) expect(pies(archivo, 84, i)).toBe(71);
   });
 
-  it.each(sprites.flatMap((id) => ['sur', 'este', 'norte'].map((vista) => ({ id, vista }))))(
+  it.each(aPie.flatMap((id) => ['sur', 'este', 'norte'].map((vista) => ({ id, vista }))))(
     '$id quieto, vista $vista, apoya los pies a la misma altura',
     ({ id, vista }) => expect(pies(`public/assets/sprites/${id}/${vista}.png`, 64)).toBe(61),
   );
