@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { lasPiedras } from '../src/datos/batallas/las-piedras';
 import { catalogo } from '../src/datos/catalogo';
 import { Mision, type DefMision, type Tropa } from '../src/sim/mision';
 import type { Catalogo } from '../src/sim/tipos';
+import { ajustesHolgados, nivelConCorral } from './nivel-fijo';
 
-const muchos = { caudales: 9000, madera: 9000, armas: 9000, vestuario: 0 };
 const { caballeria, reglas, tropas } = catalogo;
-const PUESTO = 4;
-const CRUCE = lasPiedras.nodos.cruceNorte!;
+const PUESTO = 0;
+const CRUCE = nivelConCorral.nodos.llano!;
 
 const crear = (cambios: Partial<DefMision> = {}, cat: Catalogo = catalogo, semilla = 1811) =>
-  new Mision(
-    { ...lasPiedras, limiteFiltrados: 1000, desercionDesde: 99, ...cambios },
-    cat,
-    { ...lasPiedras.ajustes, recursos: muchos },
-    semilla,
-  );
+  new Mision({ ...nivelConCorral, ...cambios }, cat, ajustesHolgados, semilla);
 const correr = (m: Mision, segundos: number) => {
   for (let i = 0; i < segundos * 20; i++) m.avanzar();
 };
