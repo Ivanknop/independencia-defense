@@ -96,6 +96,9 @@ export interface DefCaballeria {
   readonly segundosFrenado: number;
   readonly probabilidadDeFreno: Readonly<Record<Arma, number>>;
   readonly vecesDanoDeLanza: number;
+  /** Lo más lejos del centro del camino que se puede marcar el punto de la columna. */
+  readonly pxHastaElCamino: number;
+  readonly separacionEnColumna: number;
 }
 
 export type IdProtegido = 'retirado' | 'carreta';

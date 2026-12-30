@@ -10,13 +10,21 @@ const VELOCIDAD = [1098, 51] as const;
 const BOTON_DE_CARTA = [516, 156] as const;
 const CARTAS_AL_CENTRO = { x: 320, y: 240 } as const;
 const CARTAS: Record<string, { x: number; y: number }> = {
-  jinetes: { x: 600, y: 440 },
-  estancia: { x: 480, y: 440 },
+  jinetes: { x: 620, y: 440 },
+  estancia: { x: 460, y: 240 },
   obraAntes: { x: 600, y: 440 },
   caravana: { x: 620, y: 440 },
   quemar: { x: 620, y: 440 },
 };
 const LISTO = [98, 674] as const;
+const CANCELAR = LISTO;
+const COLUMNA = [264, 660] as const;
+const FUGAS = [
+  [330, 530],
+  [735, 600],
+] as const;
+const DETRAS_DE_LA_PELEA = [499, 195] as const;
+const LEJOS_DEL_CAMINO = [640, 400] as const;
 const FUERA = [640, 700] as const;
 
 type Paso = (page: Page) => Promise<boolean>;
@@ -56,6 +64,36 @@ const mejorar = (en: Lugar) => orden({ en, elegir: enRonda(en, 0, 3), dato: 'niv
 const producir = (en: Lugar, x: number) => orden({ en, elegir: [x, 566], dato: 'productores' });
 const muro = ([x, y]: Lugar) => orden({ en: [x, y], elegir: [x, Math.min(608, Math.max(285, y)) - 104], dato: 'muros' });
 
+async function mandarColumna(page: Page): Promise<void> {
+  const oleada = Number(await dato(page, 'oleada'));
+  const usadas = Number(await dato(page, 'columnas'));
+  if ((await dato(page, 'estado')) !== 'en-curso' || oleada < 2 || usadas >= oleada - 1) return;
+  const foto = (n: string) => page.screenshot({ path: `capturas/las-piedras-columna-${n}-${test.info().project.name}.png` });
+  const primera = usadas === 0;
+  if (primera) await correr(page, 14);
+  await tocar(page, COLUMNA);
+  if (primera) {
+    await foto('marcar');
+    await tocar(page, LEJOS_DEL_CAMINO);
+    await expect(lienzo(page)).toHaveAttribute('data-columnas', '0');
+    await tocar(page, CANCELAR);
+    await tocar(page, FUGAS[0]);
+    await expect(lienzo(page)).toHaveAttribute('data-columnas', '0');
+    await tocar(page, FUERA);
+    await tocar(page, COLUMNA);
+  }
+  await tocar(page, primera ? DETRAS_DE_LA_PELEA : FUGAS[oleada % 2]!);
+  if (!primera) return;
+  await expect(lienzo(page)).toHaveAttribute('data-columnas', '1');
+  await expect(lienzo(page)).toHaveAttribute('data-jinetes', '6');
+  await correr(page, 1.5);
+  await foto('entra');
+  for (let i = 0; i < 40 && !(await dato(page, 'cargas')); i++) await correr(page, 0.2);
+  expect(Number(await dato(page, 'cargas'))).toBeGreaterThan(0);
+  await correr(page, 0.5);
+  await foto('carga');
+}
+
 const DE_TRES = { aserradero: 640, armeria: 884 } as const;
 const DE_DOS = { aserradero: 518, armeria: 762 } as const;
 
@@ -63,22 +101,30 @@ const partidas: readonly Partida[] = [
   {
     nivel: 'las-piedras',
     semilla: 1811,
-    cartas: ['jinetes', 'estancia'],
-    antes: 3,
+    cartas: [],
+    antes: 4,
     plan: [
-      conCorral.rancho([668, 300]),
-      producir([80, 160], DE_TRES.aserradero),
+      sinCorral.canon([500, 318]),
+      sinCorral.rancho([668, 300]),
+      producir([80, 160], DE_DOS.aserradero),
       convertir([668, 300]),
-      conCorral.corral([575, 452]),
-      producir([190, 160], DE_TRES.armeria),
-      conCorral.canon([500, 318]),
-      conCorral.rancho([705, 440]),
+      producir([80, 272], DE_DOS.aserradero),
+      producir([190, 160], DE_DOS.armeria),
+      sinCorral.rancho([858, 628]),
+      convertir([858, 628]),
+      sinCorral.rancho([705, 440]),
       convertir([705, 440]),
+      sinCorral.rancho([218, 430]),
+      convertir([218, 430]),
       mejorar([668, 300]),
-      conCorral.rancho([860, 350]),
-      convertir([860, 350]),
+      sinCorral.canon([575, 452]),
+      mejorar([858, 628]),
     ],
-    alFinal: async (page) => expect(Number(await dato(page, 'desertores'))).toBeGreaterThan(0),
+    durante: mandarColumna,
+    alFinal: async (page) => {
+      expect(Number(await dato(page, 'columnas'))).toBeGreaterThan(0);
+      expect(Number(await dato(page, 'desertores'))).toBeGreaterThan(0);
+    },
   },
   {
     nivel: 'huaqui',
@@ -134,7 +180,7 @@ const partidas: readonly Partida[] = [
   {
     nivel: 'tucuman',
     semilla: 1812,
-    cartas: ['viento'],
+    cartas: ['jinetes', 'estancia', 'viento'],
     antes: 5,
     plan: [
       conCorral.rancho([1010, 265]),

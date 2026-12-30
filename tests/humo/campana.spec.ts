@@ -94,7 +94,8 @@ test('en modo libre se juega cualquier nivel sin tocar lo guardado', async ({ pa
   await esperar(page, 'nivel', 'las-piedras');
   await esperar(page, 'placa', 'placa-previa');
   await page.keyboard.press('Escape');
-  await esperar(page, 'carta', 'jinetes');
+  await esperar(page, 'estado', 'entre-oleadas');
+  await expect(lienzo(page)).toHaveAttribute('data-carta', '');
   expect(await page.evaluate(() => localStorage.getItem('independencia.progreso'))).toBe(conGanados('quilmes'));
 });
 

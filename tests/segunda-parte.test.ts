@@ -2,70 +2,38 @@ import { describe, expect, it } from 'vitest';
 import { exodo } from '../src/datos/batallas/exodo';
 import { huaqui } from '../src/datos/batallas/huaqui';
 import { lasPiedras } from '../src/datos/batallas/las-piedras';
-import type { Nivel } from '../src/datos/batallas/nivel';
 import { tucuman } from '../src/datos/batallas/tucuman';
-import { catalogo } from '../src/datos/catalogo';
-import { Mision, type Orden } from '../src/sim/mision';
+import type { Orden } from '../src/sim/mision';
 import { CARTA } from '../src/ui/posiciones';
-import { contiene } from '../src/ui/zonas';
+import { cajaDe } from '../src/ui/zonas';
+import { armeria, aserradero, canon, convertir, corral, cuartel, jugar, mejorar, moverTropa, muro, rancho } from './jugador';
 
 const niveles = [lasPiedras, huaqui, exodo, tucuman].map((n) => [n.id, n] as const);
 
-function reparar(m: Mision): void {
-  for (const c of m.canones) if (c.vida <= 0) m.ordenar({ tipo: 'reparar-canon', puesto: c.puesto });
-  for (const w of m.muros) if (w.vida < w.vidaMaxima * 0.6) m.ordenar({ tipo: 'reparar-muro', punto: w.punto });
-}
-
-function jugar(nivel: Nivel, plan: readonly Orden[], semilla: number): Mision {
-  const m = new Mision(nivel, catalogo, nivel.ajustes, semilla);
-  const cola = [...plan];
-  for (let pausa = 0; m.estado === 'en-curso' || m.estado === 'entre-oleadas'; m.avanzar()) {
-    while (cola[0] && m.ordenar(cola[0]).ok) cola.shift();
-    if (m.paso % 10 === 0) reparar(m);
-    if (m.estado === 'entre-oleadas' && ++pausa % 200 === 0) m.ordenar({ tipo: 'seguir' });
-  }
-  return m;
-}
-
-const cuartel = (puesto: number): Orden[] => [
-  { tipo: 'construir', puesto, pabellon: 'milicianos' },
-  { tipo: 'convertir', puesto },
-];
-const corral = (puesto: number): Orden => ({ tipo: 'construir', puesto, pabellon: 'jinetes' });
-const producir = (lote: number, edificio: 'aserradero' | 'armeria'): Orden => ({ tipo: 'producir', lote, edificio });
-const mover = (puesto: number, x: number, y: number): Orden => ({ tipo: 'mover-tropa', puesto, a: { x, y } });
-const canon = (puesto: number): Orden => ({ tipo: 'emplazar', puesto });
-const mejorar = (puesto: number): Orden => ({ tipo: 'mejorar', puesto });
-
 const buenos: Record<string, Orden[]> = {
   'las-piedras': [
-    ...cuartel(4),
-    producir(0, 'aserradero'),
-    corral(2),
-    producir(1, 'armeria'),
     canon(0),
-    ...cuartel(3),
+    rancho(4),
+    aserradero(0),
+    convertir(4),
+    armeria(1),
+    aserradero(2),
     mejorar(4),
-    ...cuartel(1),
-    mejorar(3),
-  ],
-  huaqui: [
-    { tipo: 'construir', puesto: 0, pabellon: 'milicianos' },
-    mover(0, 300, 200),
-    { tipo: 'convertir', puesto: 0 },
     ...cuartel(6),
-    { tipo: 'levantar-muro', punto: 1 },
-    { tipo: 'levantar-muro', punto: 2 },
+    canon(2),
+    mejorar(2),
+    canon(1),
   ],
+  huaqui: [rancho(0), moverTropa(0, 300, 200), convertir(0), ...cuartel(6), muro(1), muro(2)],
   exodo: [
-    { tipo: 'construir', puesto: 2, pabellon: 'milicianos' },
-    mover(2, 330, 560),
-    producir(0, 'aserradero'),
-    { tipo: 'convertir', puesto: 2 },
-    { tipo: 'construir', puesto: 4, pabellon: 'milicianos' },
-    mover(4, 800, 360),
-    producir(1, 'armeria'),
-    { tipo: 'convertir', puesto: 4 },
+    rancho(2),
+    moverTropa(2, 330, 560),
+    aserradero(0),
+    convertir(2),
+    rancho(4),
+    moverTropa(4, 800, 360),
+    armeria(1),
+    convertir(4),
     ...cuartel(0),
     canon(5),
     mejorar(2),
@@ -73,9 +41,9 @@ const buenos: Record<string, Orden[]> = {
   ],
   tucuman: [
     ...cuartel(6),
-    producir(0, 'aserradero'),
+    aserradero(0),
     ...cuartel(7),
-    producir(1, 'armeria'),
+    armeria(1),
     corral(3),
     corral(1),
     canon(5),
@@ -100,10 +68,18 @@ describe.each(niveles)('%s', (id, nivel) => {
     for (const placa of [nivel.placa, nivel.placaPrevia]) expect(placa?.fuente?.length).toBeGreaterThan(0);
   });
 
+  it('solo Tucumán lleva corral y estancia, y solo Las Piedras la columna', () => {
+    expect([nivel.pabellones.includes('jinetes'), nivel.produccion.includes('estancia')]).toEqual([id === 'tucuman', id === 'tucuman']);
+    expect(nivel.columna !== undefined).toBe(id === 'las-piedras');
+  });
+
   it('las cartas entran en la pantalla y no tapan lo que iluminan', () => {
     for (const { x, y, zonas } of nivel.cartas!) {
       expect(x + CARTA.ancho <= 1280 && y + CARTA.alto <= 720).toBe(true);
-      for (const z of zonas) for (const px of [x, x + CARTA.ancho]) expect(contiene(z, px, y)).toBe(false);
+      for (const c of zonas.map(cajaDe)) {
+        const separadas = c.x >= x + CARTA.ancho || c.x + c.ancho <= x || c.y >= y + CARTA.alto || c.y + c.alto <= y;
+        expect(separadas).toBe(true);
+      }
     }
   });
 });

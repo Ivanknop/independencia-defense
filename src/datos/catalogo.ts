@@ -120,6 +120,8 @@ export const catalogo: Catalogo = {
     segundosFrenado: 2,
     probabilidadDeFreno: { lanza: 1, fusil: 0.5 },
     vecesDanoDeLanza: 2,
+    pxHastaElCamino: 60,
+    separacionEnColumna: 36,
   },
   protegidos: {
     retirado: { vida: 120, velocidad: 34 },

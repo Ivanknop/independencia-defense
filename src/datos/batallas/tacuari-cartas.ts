@@ -1,7 +1,7 @@
 import { mapaDeTacuari } from '../mapas/tacuari';
 import { antesDeOleada } from './cartas-comunes';
 import type { Carta } from './nivel';
-import { BOTON_HEROE } from '../../ui/posiciones';
+import { BOTON_ESPECIAL } from '../../ui/posiciones';
 
 const AL_COSTADO = { x: 20, y: 100 } as const;
 
@@ -27,6 +27,6 @@ export const cartasDeTacuari: readonly Carta[] = [
     desde: (m) => m.estado === 'en-curso' && m.alientosUsados === 0 && m.tropas.some((t) => t.frenaA !== null),
     cumplida: (m) => m.alientosUsados > 0,
     ...AL_COSTADO,
-    zonas: [{ forma: 'elipse', x: BOTON_HEROE.x, y: BOTON_HEROE.y, radioX: 60, radioY: 58 }],
+    zonas: [{ forma: 'elipse', x: BOTON_ESPECIAL.x, y: BOTON_ESPECIAL.y, radioX: 60, radioY: 58 }],
   },
 ];

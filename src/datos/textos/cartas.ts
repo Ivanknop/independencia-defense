@@ -84,8 +84,13 @@ export const textosCartas: Record<IdCarta, TextoCarta> = {
     boton: 'Seguir',
   },
   estancia: {
-    titulo: 'Vuelve la estancia',
+    titulo: 'La estancia',
     texto: () => 'Los jinetes se pagan con caudales. La estancia los produce.',
+    boton: 'Seguir',
+  },
+  columna: {
+    titulo: 'La caballería de Artigas',
+    texto: () => 'Corta la retirada: tocá el botón y marcá un punto del camino. Carga y se va.',
     boton: 'Entendido',
   },
   desercion: {

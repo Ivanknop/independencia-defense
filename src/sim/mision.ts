@@ -79,6 +79,16 @@ export interface DefMision extends DefMapa {
   readonly desercionDesde?: number;
   /** Uno por oleada. */
   readonly sucesos?: readonly (IdSuceso | null)[];
+  readonly columna?: DefColumna;
+}
+
+export interface DefColumna {
+  readonly jinetes: number;
+  /** Desde que entra hasta que emprende la vuelta. */
+  readonly segundos: number;
+  readonly usos: number;
+  readonly usosPorOleada: number;
+  readonly desdeOleada: number;
 }
 
 export interface DefMarcha {
@@ -113,7 +123,8 @@ interface Unidad extends Blanco {
 
 export interface Tropa extends Unidad {
   tipo: TipoTropa;
-  readonly puesto: number;
+  /** `null`, en la columna de caballería. */
+  readonly puesto: number | null;
   readonly lugarEnFormacion: number;
   formado: boolean;
   enMarcha: boolean;
@@ -206,6 +217,12 @@ interface Retirada {
   pasos: number;
 }
 
+interface Columna {
+  readonly ancla: Ubicacion;
+  readonly borde: Punto;
+  pasos: number;
+}
+
 export type EstadoMision = 'preparacion' | 'entre-oleadas' | 'en-curso' | 'victoria' | 'derrota';
 
 export type Orden =
@@ -219,6 +236,7 @@ export type Orden =
   | { tipo: 'fingir-retirada'; puesto: number }
   | { tipo: 'levantar-muro' | 'mejorar-muro' | 'reparar-muro'; punto: number }
   | { tipo: 'alentar' }
+  | { tipo: 'mandar-columna'; a: Punto }
   | { tipo: 'quemar'; puesto: number }
   | { tipo: 'mejorar'; puesto: number }
   | { tipo: 'vender'; puesto: number }
@@ -255,6 +273,11 @@ export type MotivoRechazo =
   | 'heroe-gastado'
   | 'heroe-alentando'
   | 'sin-combate'
+  | 'columna-gastada'
+  | 'columna-en-campo'
+  | 'columna-ya-cargo'
+  | 'columna-no-llego'
+  | 'fuera-del-camino'
   | 'obra-cerrada'
   | 'caravana-cerca'
   | 'puesto-quemado'
@@ -271,6 +294,7 @@ export type EventoMision =
   | { tipo: 'filtrado'; id: number }
   | { tipo: 'salvado' | 'perdido'; id: number }
   | { tipo: 'desercion'; id: number }
+  | { tipo: 'jinete-se-fue'; id: number }
   | { tipo: 'suceso'; suceso: IdSuceso }
   | { tipo: 'produccion'; lote: number; recurso: Recurso; cantidad: number }
   | { tipo: 'oleada-superada'; ayuda: Partial<Recursos> }
@@ -321,6 +345,7 @@ export class Mision {
   retiradaUsada = false;
   readonly muros: Muro[] = [];
   alientosUsados = 0;
+  columnasUsadas = 0;
   readonly protegidos: Protegido[] = [];
   salvados = 0;
   perdidos = 0;
@@ -338,6 +363,8 @@ export class Mision {
   private oleadasLanzadas = 0;
   private pasoFinDeOleada = 0;
   private pasosDeAliento = 0;
+  private columna: Columna | null = null;
+  private columnasEnLaOleada = 0;
   private marchaPorSalir: { paso: number; ingreso: string }[] = [];
   private sucesoPorVenir: { readonly tipo: IdSuceso; readonly paso: number } | null = null;
   private canonesGratis: number;
@@ -402,6 +429,24 @@ export class Mision {
     return this.pasosDeAliento / PASOS_POR_SEGUNDO;
   }
 
+  get columnasLibres(): number {
+    return (this.definicion.columna?.usos ?? 0) - this.columnasUsadas;
+  }
+
+  get segundosDeColumna(): number {
+    return (this.columna?.pasos ?? 0) / PASOS_POR_SEGUNDO;
+  }
+
+  get rechazoDeColumna(): MotivoRechazo | null {
+    const { columna } = this.definicion;
+    if (!columna) return 'no-disponible';
+    if (this.columnasLibres <= 0) return 'columna-gastada';
+    if (this.columna) return 'columna-en-campo';
+    if (this.estado !== 'en-curso') return 'sin-combate';
+    if (this.oleadasLanzadas < columna.desdeOleada) return 'columna-no-llego';
+    return this.columnasEnLaOleada >= columna.usosPorOleada ? 'columna-ya-cargo' : null;
+  }
+
   get gruposPorVenir(): GrupoPorVenir[] {
     const enCuenta = this.estado === 'en-curso' && this.oleada < this.oleadasLanzadas;
     if (this.estado !== 'entre-oleadas' && !enCuenta) return [];
@@ -437,6 +482,7 @@ export class Mision {
     if (orden.tipo === 'emplazar') return this.emplazar(orden.puesto);
     if (orden.tipo === 'producir') return this.producir(orden);
     if (orden.tipo === 'alentar') return this.alentar();
+    if (orden.tipo === 'mandar-columna') return this.mandarColumna(orden.a);
     if ('punto' in orden) {
       if (orden.tipo === 'levantar-muro') return this.levantarMuro(orden.punto);
       const muro = this.muros.find((m) => m.punto === orden.punto);
@@ -492,6 +538,7 @@ export class Mision {
   private lanzarOleada(): void {
     const tandas = this.definicion.oleadas[this.oleadasLanzadas] ?? [];
     this.oleadasLanzadas++;
+    this.columnasEnLaOleada = 0;
     const nuevas = programar(tandas, this.primerIngreso, this.ajustes.segundosHastaOleada, this.paso);
     this.salidas = [...this.salidas, ...nuevas].sort((a, b) => a.paso - b.paso);
     this.estado = 'en-curso';
@@ -890,6 +937,49 @@ export class Mision {
     return { ok: true };
   }
 
+  private mandarColumna(a: Punto): Respuesta {
+    const motivo = this.rechazoDeColumna;
+    if (motivo) return { ok: false, motivo };
+    const ancla = this.recorrido.ubicarMasCercano(a);
+    const destino = puntoEnTramo(ancla.tramo, ancla.avance);
+    const { pxHastaElCamino, separacionEnColumna } = this.catalogo.caballeria;
+    if (distancia(a, destino) > pxHastaElCamino) return { ok: false, motivo: 'fuera-del-camino' };
+    const { columna, nodos, ingresos, salidas } = this.definicion;
+    const { jinetes, segundos } = columna!;
+    const lejania = (borde: Punto) => this.recorrido.porCalle(destino, borde).largo;
+    const borde = [...ingresos, ...salidas].map((n) => nodos[n]!).sort((p, q) => lejania(p) - lejania(q))[0]!;
+    const { inicio, direccion } = this.recorrido.ubicarMasCercano(borde).tramo;
+    const haciaAfuera = distancia(inicio, borde) === 0 ? -separacionEnColumna : separacionEnColumna;
+    this.columnasUsadas++;
+    this.columnasEnLaOleada++;
+    this.columna = { ancla, borde, pasos: enPasos(segundos) };
+    const { vida } = this.catalogo.tropas.jinete;
+    for (let lugar = 0; lugar < jinetes; lugar++) {
+      const en = { x: borde.x + direccion.x * haciaAfuera * lugar, y: borde.y + direccion.y * haciaAfuera * lugar };
+      const jinete = this.agregarTropa({ tipo: 'jinete', puesto: null, lugarEnFormacion: lugar, vida, en });
+      Object.assign(jinete, { formado: true, enMarcha: true });
+    }
+    return { ok: true };
+  }
+
+  private guiarColumna(): void {
+    const { columna } = this;
+    if (!columna) return;
+    columna.pasos = Math.max(0, columna.pasos - 1);
+    const jinetes = this.tropas.filter((t) => t.puesto === null);
+    if (jinetes.length === 0) this.columna = null;
+    else if (columna.pasos === 0) for (const jinete of jinetes) this.volverAlBorde(jinete, columna.borde);
+  }
+
+  private volverAlBorde(jinete: Tropa, borde: Punto): void {
+    const rival = this.enemigos.find((e) => e.id === jinete.frenaA);
+    if (rival) this.soltar(jinete, rival);
+    jinete.carga = null;
+    if (!this.caminar(jinete, borde, this.catalogo.tropas[jinete.tipo].velocidad)) return;
+    this.tropas.splice(this.tropas.indexOf(jinete), 1);
+    this.eventos.push({ tipo: 'jinete-se-fue', id: jinete.id });
+  }
+
   quedoAtras(puesto: number): boolean {
     if (!this.definicion.tierraArrasada || this.marchaPorSalir.length > 0 || this.protegidos.length === 0) return false;
     const falta = this.faltaPorCaminar(this.reuniones[puesto]!);
@@ -1080,6 +1170,7 @@ export class Mision {
     if (this.estado === 'en-curso') this.entregarPorTiempo();
     this.entrenar();
     this.equiparConvertidos();
+    this.guiarColumna();
     this.asignarBloqueos();
     this.actuarTropas();
     this.actuarArtilleria();
@@ -1340,6 +1431,7 @@ export class Mision {
 
   private actuarTropas(): void {
     for (const tropa of this.tropas) {
+      if (tropa.puesto === null && this.columna?.pasos === 0) continue;
       const def = this.catalogo.tropas[tropa.tipo];
       const arma = this.catalogo.armas[def.arma];
       const { vecesRitmoPropio: ritmo } = this.catalogo.reglas;
@@ -1425,7 +1517,7 @@ export class Mision {
   }
 
   private salirALaCalle(tropa: Tropa, velocidad: number): void {
-    const inicial = this.reuniones[tropa.puesto]!;
+    const inicial = this.reuniones[tropa.puesto!]!;
     const movida = this.reunion(tropa.puesto) !== inicial;
     const destino = movida ? puntoEnTramo(inicial.tramo, inicial.avance) : this.lugarDe(tropa);
     if (!acercar(tropa, destino, velocidad)) return;
@@ -1745,8 +1837,9 @@ export class Mision {
     return Math.min(...Object.values(this.catalogo.armas).map((a) => a.alcance));
   }
 
-  private reunion(puesto: number): Ubicacion {
-    const reunion = this.pabellones.find((p) => p.puesto === puesto)?.ancla ?? this.reuniones[puesto];
+  private reunion(puesto: number | null): Ubicacion {
+    const reunion =
+      puesto === null ? this.columna?.ancla : (this.pabellones.find((p) => p.puesto === puesto)?.ancla ?? this.reuniones[puesto]);
     if (!reunion) throw new Error(`No existe el puesto ${puesto}.`);
     return reunion;
   }
@@ -1755,7 +1848,7 @@ export class Mision {
     return this.recorrido.ubicarMasCercano(p).tramo.direccion;
   }
 
-  frente(puesto: number): Punto {
+  frente(puesto: number | null): Punto {
     const { x, y } = this.reunion(puesto).tramo.direccion;
     return { x: -x, y: -y };
   }

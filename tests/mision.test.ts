@@ -464,7 +464,7 @@ describe('combate', () => {
         for (const dx of [-14, 14]) {
           for (const dy of [-4.5, 4.5]) {
             if (!adentro(u.x + dx, u.y + PIES_BAJO_CAMINO + dy)) {
-              afuera.add(`${'tipo' in u ? `${u.tipo} ${u.puesto + 1}` : 'enemigo'} ${Math.round(u.x)},${Math.round(u.y)}`);
+              afuera.add(`${'tipo' in u ? `${u.tipo} ${u.puesto! + 1}` : 'enemigo'} ${Math.round(u.x)},${Math.round(u.y)}`);
             }
           }
         }

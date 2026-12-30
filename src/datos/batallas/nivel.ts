@@ -44,6 +44,7 @@ export type IdCarta =
   | 'tambor'
   | 'jinetes'
   | 'estancia'
+  | 'columna'
   | 'desercion'
   | 'salvar'
   | 'obraAntes'

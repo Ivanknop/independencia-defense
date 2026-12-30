@@ -23,6 +23,8 @@ import { AvisoIngresos } from '../ui/avisoIngresos';
 import { BarraRecursos, cargarBarraRecursos, claveIcono } from '../ui/barraRecursos';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR, letra, PAPEL, PESO, PROFUNDIDAD, TACTIL, TAMANO, TINTA } from '../ui/estilo';
+import type { TramoDeCalle } from '../ui/calle';
+import { MarcarPunto } from '../ui/marcarPunto';
 import { cargarMensaje, Mensaje } from '../ui/mensaje';
 import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
 import { cargarAncla, dibujarAncla, MoverTropa } from '../ui/moverTropa';
@@ -42,7 +44,7 @@ import { cargarDecorado, dibujarDecorado } from './decorado';
 import { cargarHeroe, dibujarAliento, FiguraDelHeroe } from './heroe';
 import { dibujarLlama, Fuego } from './fuego';
 import { dibujarMuro, PuntoDeMuro } from './muros';
-import { BotonHeroe } from '../ui/botonHeroe';
+import { BotonEspecial } from '../ui/botonEspecial';
 import { crearDepuracion } from './depuracion';
 import { EfectosCombate } from './efectosCombate';
 import { dibujarOnda, dibujarSombra, dibujarVida } from './figuras';
@@ -52,7 +54,7 @@ import { opciones } from './opciones';
 import { QuemaDelPuente } from './quemaDelPuente';
 import { dibujarMartillo } from './senales';
 import { cargarSonidos, Sonido } from './sonido';
-import { cargarSprites, usarFiltroPixelArt } from './sprites';
+import { cargarSprites, crearSprite, usarFiltroPixelArt } from './sprites';
 import { VeloDeSuceso } from './sucesos';
 import { vistaHacia } from './vistas';
 
@@ -75,6 +77,7 @@ const DURACION_FUNDIDO_PUERTA = 300;
 const PX_FUNDIDO_ENEMIGO = 20;
 const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
 const DURACION_AVISO = 4000;
+const JINETE_DEL_BOTON = { x: -6, pies: 24, escala: 0.8 } as const;
 const CENTRO_DEL_MAPA: Punto = { x: 640, y: 360 };
 const SIN_RETRASO: Punto = { x: 0, y: 0 };
 const FUEGO_DE_EDIFICIO = { ancho: 80, alto: 50, msEntreLlamas: 22 } as const;
@@ -105,13 +108,15 @@ export class EscenaMision extends Phaser.Scene {
   private marcas!: Phaser.GameObjects.Graphics;
   private puestos: Lote[] = [];
   private puntosDeMuro: PuntoDeMuro[] = [];
-  private botonHeroe: BotonHeroe | null = null;
+  private botonHeroe: BotonEspecial | null = null;
+  private botonColumna: BotonEspecial | null = null;
   private figuraDelHeroe: FiguraDelHeroe | null = null;
   private msHeroeElegido = 0;
   private retaguardia: Lote[] = [];
   private producciones = 0;
   private disparos = 0;
   private canonazos = 0;
+  private cargas = 0;
   private barra!: BarraRecursos;
   private mensaje!: Mensaje;
   private aviso = { texto: '', resta: 0 };
@@ -166,9 +171,11 @@ export class EscenaMision extends Phaser.Scene {
     this.producciones = 0;
     this.disparos = 0;
     this.canonazos = 0;
+    this.cargas = 0;
     this.msHeroeElegido = 0;
     delete this.game.canvas.dataset.disparos;
     delete this.game.canvas.dataset.canonazos;
+    delete this.game.canvas.dataset.cargas;
     delete this.game.canvas.dataset.placa;
     delete this.game.canvas.dataset.produjo;
     delete this.game.canvas.dataset.resultado;
@@ -202,6 +209,7 @@ export class EscenaMision extends Phaser.Scene {
     this.crearMuros();
     this.crearInterfaz();
     this.crearHeroe();
+    this.crearColumna();
     this.avisoIngresos = new AvisoIngresos(this, this.nivel);
     this.cartas = new CartasTutorial(this, this.nivel, this.mision, progreso, () =>
       this.curvas.trazar(this.nivel.ingresos[0]!),
@@ -255,6 +263,7 @@ export class EscenaMision extends Phaser.Scene {
     this.sombras.clear();
     this.marcas.clear();
     this.actualizarHeroe(delta);
+    this.actualizarColumna();
     this.puntosDeMuro.forEach((p, i) => p.actualizar(this.mision.muros.find((m) => m.punto === i)));
     if (this.quema) this.quema.avanzar(delta, ahora, this.sombras);
     else this.dibujarSoldados(ahora);
@@ -297,7 +306,12 @@ export class EscenaMision extends Phaser.Scene {
     this.botonPausa.mostrar(!preparando && arriba);
     this.botonPausa.cambiarTexto(this.pausada || estado === 'entre-oleadas' ? textos.seguir : textos.pausa);
     this.botonEfectos.mostrar(this.pausada && arriba);
-    this.botonSalir.mostrar(!this.quema && !(this.menu?.vista instanceof MoverTropa) && (preparando || this.pausada || estado === 'entre-oleadas'));
+    this.botonSalir.mostrar(!this.quema && !this.eligeLugar && (preparando || this.pausada || estado === 'entre-oleadas'));
+  }
+
+  private get eligeLugar(): boolean {
+    const vista = this.menu?.vista;
+    return vista instanceof MoverTropa || vista instanceof MarcarPunto;
   }
 
   private avisarPrimerChoque(): void {
@@ -325,7 +339,10 @@ export class EscenaMision extends Phaser.Scene {
       if (evento.tipo === 'disparo') this.game.canvas.dataset.disparos = String(++this.disparos);
       return;
     }
-    if (evento.tipo === 'carga') return;
+    if (evento.tipo === 'carga') {
+      this.game.canvas.dataset.cargas = String(++this.cargas);
+      return;
+    }
     if (evento.tipo === 'canonazo') {
       this.efectos.tirarCanon(evento, this.puestos[evento.puesto]!.disparar(evento.hasta));
       this.game.canvas.dataset.canonazos = String(++this.canonazos);
@@ -366,7 +383,13 @@ export class EscenaMision extends Phaser.Scene {
 
   private crearHeroe(): void {
     const { heroe, lugarDelHeroe } = this.nivel;
-    this.botonHeroe = heroe ? new BotonHeroe(this, textos.heroes[heroe].nombre, () => this.tocarHeroe(heroe)) : null;
+    this.botonHeroe = heroe
+      ? new BotonEspecial(this, {
+          nombre: textos.heroes[heroe].nombre,
+          dibujarIcono: ({ x, y }) => this.add.image(x, y, claveIcono('oleada')).setScale(1.5),
+          alTocar: () => this.tocarHeroe(heroe),
+        })
+      : null;
     this.figuraDelHeroe = heroe && lugarDelHeroe ? new FiguraDelHeroe(this, heroe, lugarDelHeroe) : null;
   }
 
@@ -388,10 +411,66 @@ export class EscenaMision extends Phaser.Scene {
     this.botonHeroe?.actualizar({
       visible: this.corre() || this.cartas.aLaVista,
       quedan: alientosLibres,
+      sirve: alientosLibres > 0 || segundosDeAliento > 0,
       elegido: this.msHeroeElegido > 0,
-      parteDeAliento: segundosDeAliento / (mision.heroe?.segundos ?? 1),
+      parteEnCurso: segundosDeAliento / (mision.heroe?.segundos ?? 1),
     });
     this.figuraDelHeroe?.actualizar(this.reloj / 1000, segundosDeAliento > 0, this.sombras);
+  }
+
+  private crearColumna(): void {
+    this.botonColumna = this.nivel.columna
+      ? new BotonEspecial(this, {
+          nombre: textos.columna.nombre,
+          dibujarIcono: ({ x, y }) => crearSprite(this, 'jinete_criollo', 'este', x + JINETE_DEL_BOTON.x, y + JINETE_DEL_BOTON.pies, JINETE_DEL_BOTON.escala),
+          alTocar: () => this.tocarColumna(),
+        })
+      : null;
+  }
+
+  private tocarColumna(): void {
+    const yaElegia = this.menu?.vista instanceof MarcarPunto;
+    this.cerrarMenu();
+    if (yaElegia) return;
+    const motivo = this.mision.rechazoDeColumna;
+    if (motivo) {
+      this.avisar(textos.rechazos[motivo]);
+      return;
+    }
+    const vista = new MarcarPunto(this, {
+      tramos: this.calles(),
+      textoCancelar: textos.columna.cancelar,
+      alTocar: (a) => this.mandarColumna(a),
+      alCancelar: () => this.cerrarMenu(),
+    });
+    this.menu = { vista, texto: () => textos.columna.marcar };
+  }
+
+  private mandarColumna(a: Punto): void {
+    const respuesta = this.mision.ordenar({ tipo: 'mandar-columna', a });
+    if (!respuesta.ok && respuesta.motivo === 'fuera-del-camino') {
+      if (this.menu) this.menu.texto = () => textos.rechazos[respuesta.motivo];
+      return;
+    }
+    this.avisar(respuesta.ok ? textos.columna.enCurso : textos.rechazos[respuesta.motivo]);
+    this.publicarEstado();
+    this.cerrarMenu();
+  }
+
+  private actualizarColumna(): void {
+    const { columnasLibres, segundosDeColumna, rechazoDeColumna } = this.mision;
+    this.botonColumna?.actualizar({
+      visible: this.corre() || this.cartas.aLaVista,
+      quedan: columnasLibres,
+      sirve: rechazoDeColumna === null || segundosDeColumna > 0,
+      elegido: this.menu?.vista instanceof MarcarPunto,
+      parteEnCurso: segundosDeColumna / (this.nivel.columna?.segundos ?? 1),
+    });
+  }
+
+  private calles(): TramoDeCalle[] {
+    const { tramos, nodos } = this.nivel;
+    return tramos.map(({ desde, hasta }) => [nodos[desde]!, nodos[hasta]!]);
   }
 
   private crearInterfaz(): void {
@@ -838,7 +917,7 @@ export class EscenaMision extends Phaser.Scene {
     const { puesto } = pabellon;
     const vista = new MoverTropa(this, {
       centro: nivel.puestos[puesto]!,
-      tramos: nivel.tramos.map(({ desde, hasta }) => [nivel.nodos[desde]!, nivel.nodos[hasta]!] as const),
+      tramos: this.calles(),
       radio: () => mision.radioDelAncla(pabellon),
       radioSiguiente: () => mision.radioDelAnclaSiguiente(pabellon),
       ancla: () => mision.puntoDelAncla(pabellon),
@@ -1324,6 +1403,8 @@ export class EscenaMision extends Phaser.Scene {
     dataset.muros = this.mision.muros.map((m) => `${m.punto}:${m.nivel}`).join(',');
     dataset.vidaMuros = this.mision.muros.map((m) => Math.max(0, Math.ceil((100 * m.vida) / m.vidaMaxima))).join(',');
     dataset.alientos = String(this.mision.alientosUsados);
+    dataset.columnas = String(this.mision.columnasUsadas);
+    dataset.jinetes = String(this.mision.tropas.filter((t) => t.puesto === null).length);
     dataset.retirada = this.mision.retiradaUsada ? 'usada' : '';
     dataset.productores = String(this.mision.productores.length);
     dataset.danados = String(this.mision.productores.filter((p) => p.danado).length);
