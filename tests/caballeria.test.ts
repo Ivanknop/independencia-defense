@@ -6,7 +6,8 @@ import type { Catalogo } from '../src/sim/tipos';
 
 const muchos = { caudales: 9000, madera: 9000, armas: 9000, vestuario: 0 };
 const { caballeria, reglas, tropas } = catalogo;
-const PUESTO = 6;
+const PUESTO = 4;
+const CRUCE = lasPiedras.nodos.cruceNorte!;
 
 const crear = (cambios: Partial<DefMision> = {}, cat: Catalogo = catalogo, semilla = 1811) =>
   new Mision(
@@ -26,7 +27,7 @@ function hasta(m: Mision, listo: () => boolean, segundos = 120): void {
 function conJinetes(cambios: Partial<DefMision> = {}, cat: Catalogo = catalogo): Mision {
   const m = crear(cambios, cat);
   expect(m.ordenar({ tipo: 'construir', puesto: PUESTO, pabellon: 'jinetes' })).toEqual({ ok: true });
-  expect(m.ordenar({ tipo: 'mover-tropa', puesto: PUESTO, a: { x: 330, y: 360 } }).ok).toBe(true);
+  expect(m.ordenar({ tipo: 'mover-tropa', puesto: PUESTO, a: CRUCE }).ok).toBe(true);
   hasta(m, () => m.tropas.length === 3 && m.tropas.every((t) => t.formado && !t.enMarcha));
   return m;
 }

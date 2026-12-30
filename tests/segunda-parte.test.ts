@@ -38,7 +38,17 @@ const canon = (puesto: number): Orden => ({ tipo: 'emplazar', puesto });
 const mejorar = (puesto: number): Orden => ({ tipo: 'mejorar', puesto });
 
 const buenos: Record<string, Orden[]> = {
-  'las-piedras': [...cuartel(6), producir(0, 'aserradero'), corral(0), producir(1, 'armeria'), canon(5), ...cuartel(1), mejorar(6), ...cuartel(3)],
+  'las-piedras': [
+    ...cuartel(4),
+    producir(0, 'aserradero'),
+    corral(2),
+    producir(1, 'armeria'),
+    canon(0),
+    ...cuartel(3),
+    mejorar(4),
+    ...cuartel(1),
+    mejorar(3),
+  ],
   huaqui: [
     { tipo: 'construir', puesto: 0, pabellon: 'milicianos' },
     mover(0, 300, 200),
