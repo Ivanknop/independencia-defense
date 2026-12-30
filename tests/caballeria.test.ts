@@ -65,6 +65,20 @@ describe('caballería', () => {
     expect(jinete.x).not.toBe(lejos);
   });
 
+  it('avisa una vez por cada salida a cargar', () => {
+    const m = conJinetes({ vecesVidaEnemigo: 100 }, conFreno(0));
+    m.ordenar({ tipo: 'seguir' });
+    let salidas = 0;
+    for (let i = 0; i < 60 * 20; i++) {
+      const antes = new Set(m.tropas.filter((t) => t.carga).map((t) => t.id));
+      const avisos = m.avanzar().filter((e) => e.tipo === 'carga');
+      const nuevas = m.tropas.filter((t) => t.carga && !antes.has(t.id));
+      expect(avisos.length).toBeGreaterThanOrEqual(nuevas.length);
+      salidas += avisos.length;
+    }
+    expect(salidas).toBeGreaterThan(3);
+  });
+
   it('no frena a nadie por estar parado: pasa el que no carga', () => {
     const m = conJinetes({}, { ...catalogo, caballeria: { ...caballeria, alcance: 0 } });
     m.ordenar({ tipo: 'seguir' });

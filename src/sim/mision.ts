@@ -268,7 +268,8 @@ export type Respuesta = { ok: true } | { ok: false; motivo: MotivoRechazo };
 
 export type EventoMision =
   | { tipo: 'disparo'; id: number; desde: Punto; hasta: Punto }
-  | { tipo: 'golpe'; id: number; desde: Punto; hasta: Punto }
+  | { tipo: 'golpe'; id: number; contra: 'soldado' | 'muro' | 'protegido'; desde: Punto; hasta: Punto }
+  | { tipo: 'carga'; id: number; desde: Punto; hasta: Punto }
   | { tipo: 'canonazo'; puesto: number; desde: Punto; hasta: Punto }
   | { tipo: 'baja'; id: number; bando: 'propio' | 'enemigo' }
   | { tipo: 'filtrado'; id: number }
@@ -1415,13 +1416,14 @@ export class Mision {
     if (!blanco) return false;
     jinete.carga = { blanco: blanco.id, conImpulso: this.recorrido.porCalle(jinete, blanco).largo >= pxDeCarga };
     jinete.pasosParaCargar = enPasos(segundosEntreCargas);
+    this.eventos.push({ tipo: 'carga', id: jinete.id, ...entre(jinete, blanco) });
     return true;
   }
 
   private chocar(jinete: Tropa, enemigo: Enemigo, dano: number): void {
     const { vecesDano, segundosEntreCargas, segundosFrenado, probabilidadDeFreno } = this.catalogo.caballeria;
     this.danar(enemigo, dano * (jinete.carga!.conImpulso ? vecesDano : 1));
-    this.eventos.push({ tipo: 'golpe', id: jinete.id, ...entre(jinete, enemigo) });
+    this.eventos.push({ tipo: 'golpe', id: jinete.id, contra: 'soldado', ...entre(jinete, enemigo) });
     jinete.carga = null;
     jinete.enMarcha = false;
     jinete.pasosParaCargar = enPasos(segundosEntreCargas);
@@ -1480,7 +1482,7 @@ export class Mision {
     if (!protegido || enemigo.frenadoPor !== null || enemigo.pasosParaAtacar > 0) return;
     this.danar(protegido, dano);
     enemigo.pasosParaAtacar = enPasos(segundosEntreAtaques);
-    this.eventos.push({ tipo: 'golpe', id: enemigo.id, ...entre(enemigo, protegido) });
+    this.eventos.push({ tipo: 'golpe', id: enemigo.id, contra: 'protegido', ...entre(enemigo, protegido) });
   }
 
   private golpearMuro(enemigo: Enemigo, { dano, segundosEntreAtaques }: DefEnemigo): void {
@@ -1490,7 +1492,7 @@ export class Mision {
     if (!muro || muro.vida <= 0) return;
     this.danar(muro, dano * this.catalogo.muro.vecesDano);
     enemigo.pasosParaAtacar = enPasos(segundosEntreAtaques);
-    this.eventos.push({ tipo: 'golpe', id: enemigo.id, ...entre(enemigo, muro) });
+    this.eventos.push({ tipo: 'golpe', id: enemigo.id, contra: 'muro', ...entre(enemigo, muro) });
   }
 
   alcanceCanon({ nivel }: Canon): number {
@@ -1534,7 +1536,7 @@ export class Mision {
       if (u.pasosParaAtacar > 0) return;
       this.danar(rival, golpe.dano);
       u.pasosParaAtacar = enPasos(golpe.segundosEntreAtaques);
-      this.eventos.push({ tipo: 'golpe', id: u.id, ...entre(u, rival) });
+      this.eventos.push({ tipo: 'golpe', id: u.id, contra: 'soldado', ...entre(u, rival) });
     } else if (!u.sale) this.tirar(u, arma, golpe.dano, [rival], () => rival);
   }
 
