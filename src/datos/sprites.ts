@@ -86,6 +86,11 @@ export const posesDeAtaque: Partial<Record<IdSprite, Record<VistaPropia, PoseDeA
     sur: { centroDelCuerpo: 48, punta: { x: 61, y: 24 } },
     norte: { centroDelCuerpo: 48, punta: { x: 22, y: 17 } },
   },
+  jinete_criollo: {
+    este: { centroDelCuerpo: 48, punta: { x: 83, y: 40 } },
+    sur: { centroDelCuerpo: 48, punta: { x: 22, y: 69 } },
+    norte: { centroDelCuerpo: 48, punta: { x: 50, y: 23 } },
+  },
   miliciano: posesDelMiliciano,
   miliciano_paraguayo: posesDelMiliciano,
 };

@@ -27,7 +27,7 @@ export const BANDERIN = {
 export const techosPabellones: Record<TipoPabellon, { bordeIzquierdo: number; bajada: number }> = {
   milicianos: { bordeIzquierdo: 13, bajada: 28 },
   patricios: { bordeIzquierdo: 7, bajada: 0 },
-  jinetes: { bordeIzquierdo: 6, bajada: 0 },
+  jinetes: { bordeIzquierdo: 24, bajada: 0 },
   artilleria: { bordeIzquierdo: 6, bajada: 0 },
 };
 

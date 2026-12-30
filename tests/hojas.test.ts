@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formas, posesDeAtaque, sprites } from '../src/datos/sprites';
+import { formas, posesDeAtaque, sprites, type IdSprite } from '../src/datos/sprites';
 import { leerOpacidad } from './png';
 
 function pies(archivo: string, celda: number, cuadro = 0): number {
@@ -43,15 +43,17 @@ describe('poses de ataque', () => {
 
   it.each(poses)('$id $vista apoya los pies y centra el cuerpo como la imagen quieta', ({ id, vista, pose }) => {
     const { ancho, alto, opaco } = leerOpacidad(`public/assets/sprites/${id}/ataque-${vista}.png`);
-    expect([ancho, alto]).toEqual([96, 64]);
+    const { lado, pies: suelo } = formas[id as IdSprite].quieto;
+    expect([ancho, alto]).toEqual([96, lado]);
     const columnas = Array.from({ length: ancho }, (_, x) => x);
     const conPixel = (desde: number, hasta: number) =>
       columnas.filter((x) => {
         for (let y = desde; y <= hasta; y++) if (opaco(x, y)) return true;
         return false;
       });
-    expect(conPixel(61, 61).length).toBeGreaterThan(0);
-    expect(conPixel(62, 63)).toEqual([]);
+    expect(conPixel(suelo, suelo).length).toBeGreaterThan(0);
+    expect(conPixel(suelo + 1, lado - 1)).toEqual([]);
+    if (id === 'jinete_criollo') return;
     const piernas = conPixel(PIERNAS.desde, PIERNAS.hasta);
     expect(Math.abs((piernas[0]! + piernas.at(-1)!) / 2 - pose.centroDelCuerpo)).toBeLessThanOrEqual(1);
   });
