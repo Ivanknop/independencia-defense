@@ -35,7 +35,6 @@ export function enRonda([x, y]: readonly [number, number], i: number, cuantas: n
   return [entre(x, 148, 1132) + Math.cos(angulo) * 104, entre(y, 285, 464) + Math.sin(angulo) * 104];
 }
 
-
 export interface Accion {
   readonly en: readonly [number, number];
   readonly elegir: readonly [number, number];
@@ -69,6 +68,21 @@ export async function arrastrar(page: Page, desde: readonly [number, number], ha
   await page.mouse.move(...en(hasta), { steps: 6 });
   await page.mouse.up();
   await page.clock.runFor(100);
+}
+
+const COMODO = { izquierda: 160, derecha: 1120, arriba: 180, abajo: 600 } as const;
+const CENTRO = [640, 400] as const;
+
+export async function traerALaVista(page: Page, lugar: readonly [number, number]): Promise<[number, number]> {
+  const tiron = (px: number, tope: number) => Math.max(-tope, Math.min(tope, px));
+  for (let i = 0; i < 12; i++) {
+    const [x, y] = await enPantalla(page, lugar);
+    if (x >= COMODO.izquierda && x <= COMODO.derecha && y >= COMODO.arriba && y <= COMODO.abajo) break;
+    const antes = await dato(page, 'camara');
+    await arrastrar(page, CENTRO, [CENTRO[0] + tiron(CENTRO[0] - x, 480), CENTRO[1] + tiron(CENTRO[1] - y, 220)]);
+    if ((await dato(page, 'camara')) === antes) break;
+  }
+  return enPantalla(page, lugar);
 }
 
 export async function rodar(page: Page, [x, y]: readonly [number, number], px: number): Promise<void> {

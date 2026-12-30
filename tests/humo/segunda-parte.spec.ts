@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { correr, dato, enRonda, esperar, intentar, lienzo, opcion, tocar, type Accion } from './jugador';
+import { exodo } from '../../src/datos/batallas/exodo';
+import { huaqui } from '../../src/datos/batallas/huaqui';
+import { lasPiedras } from '../../src/datos/batallas/las-piedras';
+import type { Nivel } from '../../src/datos/batallas/nivel';
+import { tucuman } from '../../src/datos/batallas/tucuman';
+import type { Orden } from '../../src/sim/mision';
+import { CARTA } from '../../src/ui/posiciones';
+import { defensaBuenaDelExodo, defensaBuenaDeTucuman } from '../jugador';
+import { correr, dato, enPantalla, enRonda, esperar, intentar, lienzo, opcion, tocar, traerALaVista, type Accion } from './jugador';
 
 type Lugar = readonly [number, number];
 
@@ -8,16 +16,8 @@ const SEGUIR = [1214, 51] as const;
 const VELOCIDAD = [1098, 51] as const;
 /** Desde la esquina de cada carta. */
 const BOTON_DE_CARTA = [516, 156] as const;
-const CARTAS_AL_CENTRO = { x: 320, y: 240 } as const;
-const CARTAS: Record<string, { x: number; y: number }> = {
-  jinetes: { x: 620, y: 440 },
-  estancia: { x: 460, y: 240 },
-  obraAntes: { x: 600, y: 440 },
-  caravana: { x: 620, y: 440 },
-  quemar: { x: 620, y: 440 },
-};
-const LISTO = [98, 674] as const;
-const CANCELAR = LISTO;
+const ZOOM = [1228, 148] as const;
+const CANCELAR = [98, 674] as const;
 const COLUMNA = [264, 660] as const;
 const FUGAS = [
   [330, 530],
@@ -30,22 +30,13 @@ const FUERA = [640, 700] as const;
 type Paso = (page: Page) => Promise<boolean>;
 
 const orden = (accion: Accion): Paso => (page) => intentar(page, accion, FUERA);
-const mover =
-  (en: Lugar, a: Lugar): Paso =>
-  async (page) => {
-    await tocar(page, en);
-    await tocar(page, enRonda(en, 2, 4));
-    await tocar(page, a);
-    await tocar(page, LISTO);
-    return true;
-  };
-
 interface Partida {
-  readonly nivel: string;
+  readonly nivel: Nivel;
   readonly semilla: number;
   readonly cartas: readonly string[];
   readonly antes: number;
   readonly plan: readonly Paso[];
+  readonly esperaEntreOleadas?: number;
   readonly durante?: (page: Page) => Promise<void>;
   readonly alFinal?: (page: Page) => Promise<void>;
 }
@@ -94,12 +85,60 @@ async function mandarColumna(page: Page): Promise<void> {
   await foto('carga');
 }
 
-const DE_TRES = { aserradero: 640, armeria: 884 } as const;
-const DE_DOS = { aserradero: 518, armeria: 762 } as const;
+const LIBRES_DE_HUAQUI = [huaqui.puestos[3]!, huaqui.retaguardia[0]!, huaqui.muros[4]!] as const;
+
+async function respondenLosLibresDeHuaqui(page: Page): Promise<boolean[]> {
+  const caja = (await lienzo(page).boundingBox())!;
+  const responden: boolean[] = [];
+  for (const { x, y } of LIBRES_DE_HUAQUI) {
+    await page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+    await page.clock.runFor(50);
+    responden.push((await lienzo(page).evaluate((c) => c.style.cursor)) === 'pointer');
+  }
+  return responden;
+}
+
+const DE_TRES = { estancia: 396, aserradero: 640, armeria: 884 } as const;
+const DE_DOS = { estancia: 0, aserradero: 518, armeria: 762 } as const;
+
+const lugarEn = ({ x, y }: { x: number; y: number }): Lugar => [x, y];
+
+function moviendoLaCamara(nivel: Nivel, plan: readonly Orden[]): Paso[] {
+  const llevaCorral = nivel.pabellones.includes('jinetes');
+  const { rancho, canon } = llevaCorral ? conCorral : sinCorral;
+  const edificios = llevaCorral ? DE_TRES : DE_DOS;
+  const traducir = (o: Orden): [Lugar, (en: Lugar) => Paso] => {
+    if (o.tipo === 'construir') return [lugarEn(nivel.puestos[o.puesto]!), rancho];
+    if (o.tipo === 'convertir') return [lugarEn(nivel.puestos[o.puesto]!), convertir];
+    if (o.tipo === 'mejorar') return [lugarEn(nivel.puestos[o.puesto]!), mejorar];
+    if (o.tipo === 'emplazar') return [lugarEn(nivel.puestos[o.puesto]!), canon];
+    if (o.tipo === 'producir' && o.edificio in edificios) {
+      return [lugarEn(nivel.retaguardia[o.lote]!), (en) => producir(en, edificios[o.edificio as keyof typeof edificios])];
+    }
+    throw new Error(`Falta traducir ${o.tipo}.`);
+  };
+  return plan.map((o) => {
+    const [lugar, tocarEn] = traducir(o);
+    return async (page) => tocarEn(await traerALaVista(page, lugar))(page);
+  });
+}
+
+async function fotosDelCombate(page: Page, nivel: Nivel, oleada: number, lugar: Lugar): Promise<void> {
+  const hechas = test.info().annotations;
+  if (Number(await dato(page, 'oleada')) < oleada || hechas.some((a) => a.type === 'combate')) return;
+  hechas.push({ type: 'combate' });
+  await correr(page, 6);
+  await traerALaVista(page, lugar);
+  const foto = (n: string) => page.screenshot({ path: `capturas/${nivel.id}-${n}-${test.info().project.name}.png` });
+  await foto('combate');
+  await tocar(page, ZOOM);
+  await foto('alejado');
+  await tocar(page, ZOOM);
+}
 
 const partidas: readonly Partida[] = [
   {
-    nivel: 'las-piedras',
+    nivel: lasPiedras,
     semilla: 1811,
     cartas: [],
     antes: 4,
@@ -127,10 +166,10 @@ const partidas: readonly Partida[] = [
     },
   },
   {
-    nivel: 'huaqui',
+    nivel: huaqui,
     semilla: 1811,
     cartas: ['salvar', 'obraAntes'],
-    antes: 6,
+    antes: 7,
     plan: [
       sinCorral.rancho([400, 345]),
       convertir([400, 345]),
@@ -138,34 +177,28 @@ const partidas: readonly Partida[] = [
       convertir([222, 474]),
       sinCorral.rancho([728, 330]),
       muro([330, 611]),
+      async (page) => (await respondenLosLibresDeHuaqui(page)).every(Boolean),
     ],
+    durante: async (page) => {
+      if ((await dato(page, 'estado')) !== 'en-curso') return;
+      expect(await respondenLosLibresDeHuaqui(page)).toEqual([false, false, false]);
+    },
     alFinal: async (page) => expect(Number(await dato(page, 'salvados'))).toBeGreaterThanOrEqual(20),
   },
   {
-    nivel: 'exodo',
+    nivel: exodo,
     semilla: 1812,
     cartas: ['caravana'],
     antes: 5,
-    plan: [
-      sinCorral.rancho([420, 460]),
-      mover([420, 460], [330, 560]),
-      producir([1218, 240], DE_DOS.aserradero),
-      convertir([420, 460]),
-      sinCorral.rancho([720, 460]),
-      mover([720, 460], [800, 360]),
-      producir([1218, 370], DE_DOS.armeria),
-      convertir([720, 460]),
-      sinCorral.rancho([120, 290]),
-      sinCorral.canon([980, 440]),
-      mejorar([420, 460]),
-    ],
+    plan: moviendoLaCamara(exodo, defensaBuenaDelExodo),
     durante: async (page) => {
-      if ((await dato(page, 'quemados')) || !(await dato(page, 'caravana'))?.includes('0')) return;
-      const en = [120, 290] as const;
+      await fotosDelCombate(page, exodo, 4, lugarEn(exodo.puestos[5]!));
+      if ((await dato(page, 'quemados')) || !(await dato(page, 'caravana'))?.split(',').includes('0')) return;
+      const en = await traerALaVista(page, lugarEn(exodo.puestos[0]!));
       await tocar(page, en);
       await page.screenshot({ path: `capturas/exodo-menu-quemar-${test.info().project.name}.png` });
-      await tocar(page, enRonda(en, 4, 5));
-      await tocar(page, enRonda(en, 4, 5));
+      await tocar(page, enRonda(en, 3, 4));
+      await tocar(page, enRonda(en, 3, 4));
       await expect(lienzo(page)).toHaveAttribute('data-quemados', '0');
       await correr(page, 1.5);
       await page.screenshot({ path: `capturas/exodo-fuego-${test.info().project.name}.png` });
@@ -176,29 +209,18 @@ const partidas: readonly Partida[] = [
     },
   },
   {
-    nivel: 'tucuman',
+    nivel: tucuman,
     semilla: 1812,
     cartas: ['jinetes', 'estancia', 'viento'],
     antes: 5,
-    plan: [
-      conCorral.rancho([1010, 265]),
-      producir([1190, 280], DE_TRES.aserradero),
-      convertir([1010, 265]),
-      conCorral.rancho([1010, 460]),
-      producir([1190, 450], DE_TRES.armeria),
-      convertir([1010, 460]),
-      conCorral.corral([540, 460]),
-      conCorral.corral([300, 460]),
-      conCorral.canon([780, 460]),
-      conCorral.rancho([780, 265]),
-      convertir([780, 265]),
-      mejorar([1010, 265]),
-      mejorar([1010, 460]),
-    ],
+    plan: moviendoLaCamara(tucuman, defensaBuenaDeTucuman),
+    esperaEntreOleadas: 10,
+    durante: (page) => fotosDelCombate(page, tucuman, 3, lugarEn(tucuman.puestos[1]!)),
   },
 ];
 
-for (const { nivel, semilla, cartas, antes, plan, durante, alFinal } of partidas) {
+for (const { nivel: datos, semilla, cartas, antes, plan, esperaEntreOleadas = 0, durante, alFinal } of partidas) {
+  const nivel = datos.id;
   test(`${nivel} se gana jugando`, async ({ page }, info) => {
     test.setTimeout(420_000);
     const foto = (n: string) => page.screenshot({ path: `capturas/${nivel}-${n}-${info.project.name}.png` });
@@ -213,12 +235,18 @@ for (const { nivel, semilla, cartas, antes, plan, durante, alFinal } of partidas
     await esperar(page, 'placa', 'placa-previa');
     await foto('placa-previa');
     await page.keyboard.press('Escape');
+    expect((await dato(page, 'camara'))!.startsWith('0,')).toBe(true);
     const leerCarta = async (id: string) => {
       await esperar(page, 'carta', id);
       await page.clock.runFor(600);
       expect(Number(await dato(page, 'renglones'))).toBeLessThanOrEqual(3);
       await foto(`carta-${id}`);
-      const { x, y } = CARTAS[id] ?? CARTAS_AL_CENTRO;
+      const { x, y, zonas, senalaInterfaz } = datos.cartas!.find((c) => c.id === id)!;
+      for (const zona of senalaInterfaz ? [] : zonas) {
+        const [zx, zy] = await enPantalla(page, lugarEn(zona));
+        expect(zx > 0 && zx < 1280 && zy > 0 && zy < 720, `la carta ${id} muestra lo que señala`).toBe(true);
+        expect(zx > x && zx < x + CARTA.ancho && zy > y && zy < y + CARTA.alto, `la carta ${id} no lo tapa`).toBe(false);
+      }
       await tocar(page, [x + BOTON_DE_CARTA[0], y + BOTON_DE_CARTA[1]]);
       await page.clock.runFor(600);
     };
@@ -237,12 +265,14 @@ for (const { nivel, semilla, cartas, antes, plan, durante, alFinal } of partidas
 
     const sucesos = new Set<string>();
     let sacadas = 0;
+    let pausa = 0;
     for (let i = 0; i < 1500 && !(await dato(page, 'resultado')); i++) {
       const carta = await dato(page, 'carta');
       if (carta) await leerCarta(carta);
       const estado = await dato(page, 'estado');
       if (plan[hechas] && i % 3 === 0 && (await plan[hechas]!(page))) hechas++;
-      else if (estado === 'entre-oleadas' && i % 3 === 1) await tocar(page, SEGUIR);
+      else if (estado === 'entre-oleadas' && i % 3 === 1 && pausa >= esperaEntreOleadas) await tocar(page, SEGUIR);
+      pausa = estado === 'entre-oleadas' ? pausa + 1 : 0;
       await durante?.(page);
       await correr(page, 0.5);
       const suceso = await dato(page, 'suceso');
@@ -265,3 +295,31 @@ for (const { nivel, semilla, cartas, antes, plan, durante, alFinal } of partidas
     expect(errores).toEqual([]);
   });
 }
+
+test('en el Éxodo, un ataque a la caravana lejos de la vista se avisa en el borde', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
+  await page.goto('/?nivel=exodo&semilla=1812');
+  await esperar(page, 'estado', 'inicio');
+  await tocar(page, JUGAR);
+  await esperar(page, 'placa', 'placa-previa');
+  await page.keyboard.press('Escape');
+  await esperar(page, 'carta', 'caravana');
+  await page.clock.runFor(600);
+  const { x, y } = exodo.cartas![0]!;
+  await tocar(page, [x + BOTON_DE_CARTA[0], y + BOTON_DE_CARTA[1]]);
+  await esperar(page, 'carta', '');
+  await page.clock.runFor(600);
+  await tocar(page, SEGUIR);
+  await esperar(page, 'estado', 'en-curso');
+  await traerALaVista(page, lugarEn(exodo.puestos[9]!));
+  const antes = await dato(page, 'camara');
+  for (let i = 0; i < 200 && !(await dato(page, 'peligros')); i++) await correr(page, 0.5);
+  expect(await dato(page, 'camara')).toBe(antes);
+  await page.screenshot({ path: `capturas/exodo-aviso-${info.project.name}.png` });
+  expect(await dato(page, 'peligros')).toContain('izquierda:');
+  const [, ax, ay] = (await dato(page, 'peligros'))!.split(',')[0]!.split(':');
+  await tocar(page, [Number(ax), Number(ay)]);
+  expect(await dato(page, 'camara')).not.toBe(antes);
+  await page.screenshot({ path: `capturas/exodo-aviso-tocado-${info.project.name}.png` });
+});
