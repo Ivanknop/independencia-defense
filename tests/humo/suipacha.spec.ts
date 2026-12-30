@@ -19,7 +19,7 @@ async function construir(page: Page, puesto: readonly [number, number], lado: -1
   await tocar(page, opcion(puesto, lado));
 }
 
-test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa', async ({ page }, info) => {
+test('en Suipacha se usa el cañón y la retirada fingida, y se vuelve al mapa', async ({ page }, info) => {
   test.setTimeout(240_000);
   const captura = (n: string) => `capturas/suipacha-${n}-${info.project.name}.png`;
   const foto = (n: string) => page.screenshot({ path: captura(n) });
@@ -89,7 +89,7 @@ test('en Suipacha se usa el cañón y la retirada fingida, y no queda en el mapa
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await esperar(page, 'estado', 'inicio');
+  await esperar(page, 'estado', 'campana');
   expect(errores).toEqual([]);
 });
 
@@ -156,7 +156,7 @@ test('Suipacha se gana jugando de punta a punta', async ({ page }, info) => {
   expect(errores).toEqual([]);
 });
 
-test('el mapa y la portada no muestran Suipacha', async ({ page }) => {
+test('con la primera parte ganada, Jugar abre Mayo', async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
     const ganados = ['quilmes', 'galvez', 'incursion'];
@@ -164,11 +164,7 @@ test('el mapa y la portada no muestran Suipacha', async ({ page }) => {
   });
   await page.goto('/');
   await esperar(page, 'estado', 'inicio');
-  await tocar(page, [764, 654]);
-  await esperar(page, 'estado', 'campana');
-  await expect(lienzo(page)).toHaveAttribute('data-liberados', 'quilmes,galvez,incursion');
-  await page.goto('/');
-  await esperar(page, 'estado', 'inicio');
   await tocar(page, JUGAR);
-  await esperar(page, 'nivel', 'incursion');
+  await esperar(page, 'estado', 'interludio');
+  await esperar(page, 'carta', '1');
 });

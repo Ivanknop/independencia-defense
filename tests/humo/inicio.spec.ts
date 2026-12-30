@@ -40,10 +40,10 @@ test('la portada entra sola, con su letra, y abre Opciones', { tag: '@fundamenta
 
   await tocar(page, 960, 654);
   await estado(page, 'opciones');
-  await tocar(page, 482, 338);
+  await tocar(page, 482, 308);
   await page.waitForTimeout(100);
   await page.screenshot({ path: `capturas/opciones-${info.project.name}.png` });
-  await tocar(page, 640, 562);
+  await tocar(page, 640, 532);
   await estado(page, 'inicio');
   await tocar(page, 514, 654);
   await estado(page, 'preparacion');
