@@ -25,6 +25,7 @@ const INFANTES_EN_CUADRO = 4;
 const PX_EN_LINEA_RECTA = 40;
 const PX_QUE_ADELANTA_PELEANDO = 400;
 const SEGUNDOS_ENTRE_PROTEGIDOS = 0.8;
+const PX_DE_TOLERANCIA_ANTE_MURO = 0.01;
 
 const enPasos = (segundos: number) => Math.round(segundos * PASOS_POR_SEGUNDO);
 
@@ -912,7 +913,7 @@ export class Mision {
         const fila = Math.floor(i / porFila);
         const libre = px - primera - fila * separacion;
         libres.set(e.id, Math.max(0, libre));
-        if (libre <= 0) e.anteMuro = { id, golpea: fila < queGolpean };
+        if (libre <= PX_DE_TOLERANCIA_ANTE_MURO) e.anteMuro = { id, golpea: fila < queGolpean };
       });
     }
     return libres;
