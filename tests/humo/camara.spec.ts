@@ -13,6 +13,15 @@ const vista = async (page: Page) => {
   return { x, y, zoom };
 };
 
+async function correrHastaElTope(page: Page): Promise<void> {
+  for (let i = 0, quietos = 0, antes = ''; i < 100 && quietos < 5; i++) {
+    await correr(page, 0.2);
+    const ahora = (await dato(page, 'camara'))!;
+    quietos = ahora === antes ? quietos + 1 : 0;
+    antes = ahora;
+  }
+}
+
 async function abrir(page: Page, nivel: string): Promise<string[]> {
   const errores: string[] = [];
   page.on('pageerror', (e) => errores.push(e.message));
@@ -88,7 +97,7 @@ test('arrastrar sobre un puesto no abre su menú, y mover la cámara lo cierra',
 test('el puesto tapado por la barra se destapa, y las flechas del teclado mueven la cámara', async ({ page }) => {
   await abrir(page, 'muestra-grande');
   await page.keyboard.down('ArrowUp');
-  await correr(page, 1);
+  await correrHastaElTope(page);
   await page.keyboard.up('ArrowUp');
   expect((await vista(page)).y).toBe(-72);
   await tocarMapa(page, [200, 70]);
@@ -97,9 +106,30 @@ test('el puesto tapado por la barra se destapa, y las flechas del teclado mueven
   await tocar(page, boton);
   await expect(lienzo(page)).toHaveAttribute('data-pabellones', '1');
   await page.keyboard.down('ArrowRight');
-  await correr(page, 2);
+  await correrHastaElTope(page);
   await page.keyboard.up('ArrowRight');
   expect((await vista(page)).x).toBe(640);
+});
+
+test('el puntero en el borde mueve la cámara, salvo sobre un botón, y sin movimiento reducido se desliza', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await abrir(page, 'muestra-grande');
+  const caja = (await lienzo(page).boundingBox())!;
+  const apuntar = (x: number, y: number) => page.mouse.move(caja.x + (x / 1280) * caja.width, caja.y + (y / 720) * caja.height);
+  await apuntar(1274, 51);
+  await correr(page, 1);
+  expect((await vista(page)).x).toBe(0);
+  await apuntar(1276, 400);
+  await correrHastaElTope(page);
+  expect((await vista(page)).x).toBe(640);
+  await apuntar(640, 400);
+
+  await tocar(page, ZOOM);
+  const enCamino = (await vista(page)).zoom;
+  expect(enCamino).toBeGreaterThan(2 / 3);
+  expect(enCamino).toBeLessThan(1);
+  await correrHastaElTope(page);
+  expect((await vista(page)).zoom).toBeCloseTo(2 / 3);
 });
 
 test('la carta lleva la cámara, y con el mapa corrido se mueven la columna y la tropa', async ({ page }, info) => {
