@@ -28,7 +28,7 @@ import { MenuCircular, type OpcionMenu } from '../ui/menuCircular';
 import { cargarAncla, dibujarAncla, MoverTropa } from '../ui/moverTropa';
 import { PanelConstruccion } from '../ui/panelConstruccion';
 import { cargarCartas, CartasTutorial } from '../ui/carta';
-import { BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
+import { BOTON_EFECTOS, BOTON_EMPEZAR, BOTON_SALIR } from '../ui/posiciones';
 import { abrirRecuadro } from '../ui/recuadro';
 import { progreso } from '../registro/progreso';
 import { ajustesConVentaja } from '../registro/ventajas';
@@ -51,6 +51,7 @@ import { cargarLotes, claveEdificio, IMAGEN_ENTERA, Lote } from './lotes';
 import { opciones } from './opciones';
 import { QuemaDelPuente } from './quemaDelPuente';
 import { dibujarMartillo } from './senales';
+import { cargarSonidos, Sonido } from './sonido';
 import { cargarSprites, usarFiltroPixelArt } from './sprites';
 import { VeloDeSuceso } from './sucesos';
 import { vistaHacia } from './vistas';
@@ -74,6 +75,7 @@ const DURACION_FUNDIDO_PUERTA = 300;
 const PX_FUNDIDO_ENEMIGO = 20;
 const AGUA = { hondura: 15, pxHastaLaOrilla: 30 } as const;
 const DURACION_AVISO = 4000;
+const CENTRO_DEL_MAPA: Punto = { x: 640, y: 360 };
 const SIN_RETRASO: Punto = { x: 0, y: 0 };
 const FUEGO_DE_EDIFICIO = { ancho: 80, alto: 50, msEntreLlamas: 22 } as const;
 const PLACA_PREVIA = 'placa-previa';
@@ -121,6 +123,7 @@ export class EscenaMision extends Phaser.Scene {
   private botonVelocidad!: BotonColonial;
   private botonPausa!: BotonColonial;
   private botonSalir!: BotonColonial;
+  private botonEfectos!: BotonColonial;
   private botonEmpezar: BotonColonial | null = null;
   private cartas!: CartasTutorial;
   private avisoIngresos!: AvisoIngresos;
@@ -131,6 +134,7 @@ export class EscenaMision extends Phaser.Scene {
   private caravana!: Caravana;
   private fuegos = new Map<number, Fuego>();
   private velo!: VeloDeSuceso;
+  private sonido!: Sonido;
 
   constructor() {
     super('mision');
@@ -180,6 +184,7 @@ export class EscenaMision extends Phaser.Scene {
     cargarCartas(this);
     cargarAncla(this);
     cargarLotes(this);
+    cargarSonidos(this);
     if (this.nivel.marcha) cargarCaravana(this);
     if (this.nivel.heroe) cargarHeroe(this, this.nivel.heroe);
   }
@@ -192,6 +197,7 @@ export class EscenaMision extends Phaser.Scene {
     this.efectos = new EfectosCombate(this, this.marcas);
     this.caravana = new Caravana(this, this.sombras, this.marcas);
     this.velo = new VeloDeSuceso(this);
+    this.sonido = new Sonido(this, progreso.efectos);
     this.crearLotes();
     this.crearMuros();
     this.crearInterfaz();
@@ -241,7 +247,9 @@ export class EscenaMision extends Phaser.Scene {
     this.pasoAlAlcanzar = (EFECTOS.pxPorSegundoAlAlcanzar * delta * this.velocidad) / 1000;
     const ahora = this.reloj;
     const enMarcha = !this.pausada && this.corre() && !detiene;
-    this.cadencia.avanzar(this.mision, delta, this.velocidad, !enMarcha).forEach((e) => this.atender(e));
+    const eventos = this.cadencia.avanzar(this.mision, delta, this.velocidad, !enMarcha);
+    eventos.forEach((e) => this.atender(e));
+    this.sonido.avanzar(delta, this.pausada || this.cartas.aLaVista, eventos, this.mision);
     this.avisarPrimerChoque();
     this.ambiente.avanzar(this.pausada ? 0 : delta);
     this.sombras.clear();
@@ -288,6 +296,7 @@ export class EscenaMision extends Phaser.Scene {
     this.botonVelocidad.mostrar(!preparando && arriba);
     this.botonPausa.mostrar(!preparando && arriba);
     this.botonPausa.cambiarTexto(this.pausada || estado === 'entre-oleadas' ? textos.seguir : textos.pausa);
+    this.botonEfectos.mostrar(this.pausada && arriba);
     this.botonSalir.mostrar(!this.quema && !(this.menu?.vista instanceof MoverTropa) && (preparando || this.pausada || estado === 'entre-oleadas'));
   }
 
@@ -316,6 +325,7 @@ export class EscenaMision extends Phaser.Scene {
       if (evento.tipo === 'disparo') this.game.canvas.dataset.disparos = String(++this.disparos);
       return;
     }
+    if (evento.tipo === 'carga') return;
     if (evento.tipo === 'canonazo') {
       this.efectos.tirarCanon(evento, this.puestos[evento.puesto]!.disparar(evento.hasta));
       this.game.canvas.dataset.canonazos = String(++this.canonazos);
@@ -416,6 +426,17 @@ export class EscenaMision extends Phaser.Scene {
       texto: textos.salir,
       profundidad,
       alTocar: () => this.salir(),
+    });
+    const { efectos } = textos.opciones;
+    this.botonEfectos = crearBotonColonial(this, {
+      ...BOTON_EFECTOS,
+      texto: efectos(progreso.efectos),
+      profundidad,
+      alTocar: () => {
+        progreso.ponerEfectos(!progreso.efectos);
+        this.sonido.activar(progreso.efectos);
+        this.botonEfectos.cambiarTexto(efectos(progreso.efectos));
+      },
     });
   }
 
@@ -938,10 +959,19 @@ export class EscenaMision extends Phaser.Scene {
 
   private cumplir(orden: Orden, alCumplir?: () => void): void {
     const respuesta = this.mision.ordenar(orden);
-    if (respuesta.ok) alCumplir?.();
-    else this.avisar(textos.rechazos[respuesta.motivo]);
+    if (respuesta.ok) {
+      this.sonido.cumplida(orden, this.lugarDe(orden).x);
+      alCumplir?.();
+    } else this.avisar(textos.rechazos[respuesta.motivo]);
     this.publicarEstado();
     this.cerrarMenu();
+  }
+
+  private lugarDe(orden: Orden): Punto {
+    if ('puesto' in orden) return this.nivel.puestos[orden.puesto]!;
+    if ('lote' in orden) return this.nivel.retaguardia[orden.lote]!;
+    if ('punto' in orden) return this.nivel.muros[orden.punto]!;
+    return CENTRO_DEL_MAPA;
   }
 
   private accionConCosto(

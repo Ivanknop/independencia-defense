@@ -1,0 +1,7 @@
+Grabaciones de dominio publico, cortadas y mezcladas para el juego.
+- tiro: Musket Fire, National Park Service. Dominio publico. https://www.nps.gov/subjects/sound/sounds-musket.htm
+- canon: Cannon shot, craigsmith. CC0. https://freesound.org/s/675612/
+- clarin: Bugle Call, craigsmith. CC0. https://freesound.org/s/438633/
+- construir: martillos del paquete game-sound-effects. CC0. https://www.npmjs.com/package/game-sound-effects
+- pelea y espada: 20 Sword Sound Effects, StarNinjas. CC0. https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+  y Medieval Sound Effects, Ben Jaszczak y Brian Nelson. CC0. https://opengameart.org/content/medieval-sound-effects-weapon-textures

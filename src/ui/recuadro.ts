@@ -25,6 +25,7 @@ export interface OpcionesRecuadro {
 
 const ANCHO = 760;
 const ALTO_UNA_FILA = 360;
+const HUECO_DETALLE = 60;
 const ENTRE_BOTONES = 32;
 const ENTRE_FILAS = 16;
 const MARGEN_PLACA = 44;
@@ -45,7 +46,8 @@ export function abrirRecuadro(escena: Phaser.Scene, o: OpcionesRecuadro): () => 
         .setOrigin(0.5, 0)
     : null;
   const altoPlaca = placa ? placa.height + 16 : 0;
-  const alto = ALTO_UNA_FILA + altoPlaca + (o.filas.length - 1) * (ALTO_COLONIAL + ENTRE_FILAS);
+  const hueco = o.detalle ? 0 : HUECO_DETALLE;
+  const alto = ALTO_UNA_FILA - hueco + altoPlaca + (o.filas.length - 1) * (ALTO_COLONIAL + ENTRE_FILAS);
   const techo = y - alto / 2;
   const texto = (dy: number, contenido: string, tamano: number, peso: string) =>
     escena.add
@@ -58,7 +60,7 @@ export function abrirRecuadro(escena: Phaser.Scene, o: OpcionesRecuadro): () => 
     escena.add.rectangle(x, y, ANCHO, alto, COLOR.papel).setStrokeStyle(4, COLOR.tinta).setDepth(profundidad),
     texto(80, o.titulo, TAMANO.titulo, PESO.titulo),
   ];
-  if (placa) piezas.push(placa.setY(techo + 196).setDepth(profundidad + 1));
+  if (placa) piezas.push(placa.setY(techo - hueco + 196).setDepth(profundidad + 1));
   if (o.detalle) piezas.push(texto(160, o.detalle, TAMANO.detalle, PESO.texto));
 
   const botones = o.filas.flatMap((fila, f) =>
@@ -66,7 +68,7 @@ export function abrirRecuadro(escena: Phaser.Scene, o: OpcionesRecuadro): () => 
       const boton: BotonColonial = crearBotonColonial(escena, {
         tipo,
         x: x + (i - (fila.length - 1) / 2) * (ANCHO_COLONIAL + ENTRE_BOTONES),
-        y: techo + altoPlaca + 270 + f * (ALTO_COLONIAL + ENTRE_FILAS),
+        y: techo - hueco + altoPlaca + 270 + f * (ALTO_COLONIAL + ENTRE_FILAS),
         texto: contenido,
         profundidad,
         alTocar: () => alTocar(boton),

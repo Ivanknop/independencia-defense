@@ -8,7 +8,7 @@ import { opciones } from './opciones';
 import { preferencias } from './preferencias';
 import { cargarBotonesColoniales, crearBotonColonial, type BotonColonial } from '../ui/botonColonial';
 import { COLOR_PORTADA, letra, PESO, TAMANO } from '../ui/estilo';
-import { abrirRecuadro } from '../ui/recuadro';
+import { abrirRecuadro, type OpcionesRecuadro } from '../ui/recuadro';
 import { usarTeclado } from '../ui/teclado';
 
 const CENTRO = 710;
@@ -21,8 +21,6 @@ const ENTRADA = {
 type Visible = Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle | Phaser.GameObjects.Graphics;
 
 export class EscenaInicio extends Phaser.Scene {
-  private readonly sonido = { musica: true, efectos: true };
-
   constructor() {
     super('inicio');
   }
@@ -124,46 +122,68 @@ export class EscenaInicio extends Phaser.Scene {
   }
 
   private abrirOpciones(): void {
-    const { dataset } = this.game.canvas;
-    const { musica, efectos, lluvia, titulo, aviso, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
-    const alternar = (clave: 'musica' | 'efectos', etiqueta: (si: boolean) => string) => ({
-      tipo: 'secundario' as const,
-      texto: etiqueta(this.sonido[clave]),
-      alTocar: (boton: BotonColonial) => {
-        this.sonido[clave] = !this.sonido[clave];
-        boton.cambiarTexto(etiqueta(this.sonido[clave]));
-      },
-    });
-    const alternarLluvia = {
-      tipo: 'secundario' as const,
-      texto: lluvia(preferencias.lluvia),
-      alTocar: (boton: BotonColonial) => {
-        preferencias.lluvia = !preferencias.lluvia;
-        boton.cambiarTexto(lluvia(preferencias.lluvia));
-      },
-    };
-    const repetir = {
-      tipo: 'secundario' as const,
-      texto: repetirTutorial,
-      alTocar: (boton: BotonColonial) => {
-        progreso.olvidarPasos();
-        boton.cambiarTexto(tutorialListo);
-      },
-    };
-    const alCerrar = () => {
-      cerrarRecuadro();
-      dataset.estado = 'inicio';
-    };
-    const cerrarRecuadro = abrirRecuadro(this, {
+    const { efectos, lluvia, titulo, repetirTutorial, tutorialListo, cerrar } = textos.opciones;
+    this.abrirPanel('opciones', (alCerrar) => ({
       titulo,
-      detalle: aviso,
       filas: [
-        [alternar('musica', musica), alternar('efectos', efectos)],
-        [alternarLluvia, repetir],
+        [
+          {
+            tipo: 'secundario',
+            texto: efectos(progreso.efectos),
+            alTocar: (boton) => {
+              progreso.ponerEfectos(!progreso.efectos);
+              boton.cambiarTexto(efectos(progreso.efectos));
+            },
+          },
+          {
+            tipo: 'secundario',
+            texto: lluvia(preferencias.lluvia),
+            alTocar: (boton) => {
+              preferencias.lluvia = !preferencias.lluvia;
+              boton.cambiarTexto(lluvia(preferencias.lluvia));
+            },
+          },
+        ],
+        [
+          {
+            tipo: 'secundario',
+            texto: repetirTutorial,
+            alTocar: (boton) => {
+              progreso.olvidarPasos();
+              boton.cambiarTexto(tutorialListo);
+            },
+          },
+          {
+            tipo: 'secundario',
+            texto: textos.creditos.titulo,
+            alTocar: () => {
+              alCerrar();
+              this.abrirCreditos();
+            },
+          },
+        ],
         [{ tipo: 'principal', texto: cerrar, alTocar: alCerrar }],
       ],
-      alCerrar,
-    });
-    dataset.estado = 'opciones';
+    }));
+  }
+
+  private abrirCreditos(): void {
+    const { titulo, detalle, texto, volver } = textos.creditos;
+    this.abrirPanel(
+      'creditos',
+      (cerrar) => ({ titulo, detalle, placa: texto, filas: [[{ tipo: 'principal', texto: volver, alTocar: cerrar }]] }),
+      () => this.abrirOpciones(),
+    );
+  }
+
+  private abrirPanel(estado: string, armar: (cerrar: () => void) => OpcionesRecuadro, despues?: () => void): void {
+    const { dataset } = this.game.canvas;
+    const cerrar = () => {
+      cerrarRecuadro();
+      dataset.estado = 'inicio';
+      despues?.();
+    };
+    const cerrarRecuadro = abrirRecuadro(this, { ...armar(cerrar), alCerrar: cerrar });
+    dataset.estado = estado;
   }
 }

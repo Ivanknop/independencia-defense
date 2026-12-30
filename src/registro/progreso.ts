@@ -6,6 +6,8 @@ export interface Progreso {
   marcarGanado(nivel: string): void;
   decision(interludio: string): string | undefined;
   decidir(interludio: string, opcion: string): void;
+  readonly efectos: boolean;
+  ponerEfectos(si: boolean): void;
 }
 
 export interface Almacen {
@@ -29,6 +31,7 @@ interface Recuperado {
   readonly pasos: string[];
   readonly ganados: string[];
   readonly decisiones?: [string, string][];
+  readonly efectos?: boolean;
   readonly esDeVersionPosterior?: boolean;
 }
 
@@ -40,6 +43,7 @@ function recuperar(almacen: Almacen): Recuperado {
         pasos: textosDe(guardado.pasos),
         ganados: textosDe(guardado.ganados),
         decisiones: decisionesDe(guardado.decisiones),
+        efectos: guardado.efectos !== false,
       };
     }
     const esDeVersionPosterior = Number(guardado.versionEsquema) > VERSION_ESQUEMA;
@@ -54,6 +58,7 @@ export function crearProgreso(almacen: Almacen): Progreso {
   const pasos = new Set(inicial.pasos);
   const ganados = new Set(inicial.ganados);
   const decisiones = new Map(inicial.decisiones);
+  let efectos = inicial.efectos ?? true;
   const guardar = () => {
     if (inicial.esDeVersionPosterior) return;
     const contenido = {
@@ -61,6 +66,7 @@ export function crearProgreso(almacen: Almacen): Progreso {
       pasos: [...pasos],
       ganados: [...ganados],
       ...(decisiones.size > 0 && { decisiones: Object.fromEntries(decisiones) }),
+      ...(!efectos && { efectos }),
     };
     try {
       almacen.escribir(JSON.stringify(contenido));
@@ -85,6 +91,13 @@ export function crearProgreso(almacen: Almacen): Progreso {
     decision: (interludio) => decisiones.get(interludio),
     decidir: (interludio, opcion) => {
       decisiones.set(interludio, opcion);
+      guardar();
+    },
+    get efectos() {
+      return efectos;
+    },
+    ponerEfectos: (si) => {
+      efectos = si;
       guardar();
     },
   };

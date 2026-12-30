@@ -53,6 +53,17 @@ describe('progreso guardado', () => {
     expect(despues.ganado('quilmes')).toBe(true);
   });
 
+  it('recuerda si los efectos están apagados, y sin guardado están prendidos', () => {
+    const guardado = almacen();
+    const progreso = crearProgreso(guardado);
+    expect(progreso.efectos).toBe(true);
+    progreso.ponerEfectos(false);
+    progreso.olvidarPasos();
+    expect(crearProgreso(guardado).efectos).toBe(false);
+    progreso.ponerEfectos(true);
+    expect(crearProgreso(guardado).efectos).toBe(true);
+  });
+
   it.each(['7', 'null', '["mayo"]', '{"mayo":3}'])('unas decisiones dañadas no arruinan lo demás: %s', (decisiones) => {
     const progreso = crearProgreso(
       almacen(`{"versionEsquema":1,"pasos":[],"ganados":["quilmes"],"decisiones":${decisiones}}`),
