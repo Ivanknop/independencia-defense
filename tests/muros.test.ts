@@ -5,6 +5,7 @@ import { tacuari } from '../src/datos/batallas/tacuari';
 import { catalogo } from '../src/datos/catalogo';
 import { Mision, type DefMision, type Orden } from '../src/sim/mision';
 import { distancia } from '../src/sim/tipos';
+import { mapaFijoConMuros } from './mapa-fijo';
 
 const muchos = { caudales: 0, madera: 9000, armas: 9000, vestuario: 0 };
 const { muro: def, reglas } = catalogo;
@@ -16,7 +17,7 @@ const porElOeste = (cantidad: number, unidad = 'miliciano_paraguayo') => [
 
 function crear(cambios: Partial<DefMision> = {}, recursos = muchos): Mision {
   return new Mision(
-    { ...tacuari, objetivo: { tipo: 'no-dejar-pasar' }, limiteFiltrados: 1000, oleadas: [porElOeste(6)], ...cambios },
+    { ...tacuari, ...mapaFijoConMuros, objetivo: { tipo: 'no-dejar-pasar' }, limiteFiltrados: 1000, oleadas: [porElOeste(6)], ...cambios },
     catalogo,
     { segundosHastaOleada: 0, recursos },
     1811,

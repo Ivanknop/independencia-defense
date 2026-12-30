@@ -1,4 +1,4 @@
-import type { Mapa } from '../src/datos/mapas/mapa';
+import { camino, type Mapa } from '../src/datos/mapas/mapa';
 
 /** Geometría fija para probar el motor: no acompaña los cambios de ninguna batalla. */
 export const mapaFijo: Mapa = {
@@ -54,5 +54,57 @@ export const mapaFijo: Mapa = {
     { x: 1230, y: 200 },
     { x: 1235, y: 470 },
     { x: 1235, y: 590 },
+  ],
+};
+
+/** Con tres ingresos y muros, también fijo. */
+export const mapaFijoConMuros: Mapa = {
+  fondo: '',
+  decorado: [],
+  ingresos: ['norte', 'oeste', 'sur'],
+  salidas: ['salida'],
+  nodos: {
+    norte: { x: -40, y: 150 },
+    oeste: { x: -40, y: 360 },
+    sur: { x: -40, y: 570 },
+    altoNorte: { x: 470, y: 150 },
+    cruce: { x: 470, y: 360 },
+    monte: { x: 740, y: 150 },
+    claro: { x: 740, y: 360 },
+    bajo: { x: 620, y: 570 },
+    recodo: { x: 740, y: 570 },
+    cerrito: { x: 1040, y: 360 },
+    altura: { x: 1040, y: 200 },
+    salida: { x: 1320, y: 200 },
+  },
+  tramos: [
+    ...camino('norte', 'altoNorte', 'monte', 'claro', 'cerrito', 'altura', 'salida'),
+    ...camino('altoNorte', 'cruce', 'claro'),
+    ...camino('oeste', 'cruce'),
+    ...camino('sur', 'bajo', 'recodo', 'claro'),
+  ],
+  puestos: [
+    { x: 605, y: 255 },
+    { x: 350, y: 255 },
+    { x: 350, y: 465 },
+    { x: 605, y: 465 },
+    { x: 880, y: 255 },
+    { x: 880, y: 465 },
+    { x: 1040, y: 480 },
+  ],
+  puestosDeCanon: [0, 4, 5],
+  muros: [
+    { x: 400, y: 150 },
+    { x: 400, y: 360 },
+    { x: 500, y: 570 },
+    { x: 660, y: 360 },
+    { x: 960, y: 360 },
+  ],
+  azoteas: [],
+  lugarDelHeroe: { x: 960, y: 262 },
+  retaguardia: [
+    { x: 1180, y: 330 },
+    { x: 1180, y: 460 },
+    { x: 1180, y: 590 },
   ],
 };
