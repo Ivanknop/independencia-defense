@@ -60,7 +60,7 @@ export const placas = {
     titulo: 'Huaqui',
     detalle: 'Alto Perú, 20 de junio de 1811',
     texto:
-      'Castelli y Balcarce llegaron hasta el río Desaguadero. Goyeneche atacó primero, y el ejército se desbanda. Ya no se trata de vencer, sino de salvar gente.',
+      'Castelli y Balcarce llegaron hasta el río Desaguadero. Goyeneche atacó con todas sus fuerzas, y el ejército se desbanda. Ya no se trata de vencer, sino de salvar gente.',
     fuente: [
       'https://en.wikipedia.org/wiki/Battle_of_Huaqui',
       'https://elhistoriador.com.ar/alto-peru-la-guerra-social-por-antonomasia-por-pablo-camogli/',
@@ -104,7 +104,7 @@ export const placas = {
   },
   tucuman: {
     texto:
-      'Fue la mayor victoria patriota hasta ese momento, en el Campo de las Carreras. Varios relatos cuentan que una manga de langostas cruzó la batalla.',
+      'Fue un triunfo crucial para sostener la frontera norte, en el Campo de las Carreras. Se cuenta que una manga de langostas llegó en pleno combate.',
     fuente: [
       'https://elhistoriador.com.ar/el-exodo-del-pueblo-jujeno/',
       'https://www.infobae.com/historia/2023/09/24/batalla-de-tucuman-el-enfrentamiento-entre-belgrano-y-tristan-el-valor-de-los-voluntarios-y-una-manga-de-langostas/',

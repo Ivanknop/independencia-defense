@@ -53,13 +53,16 @@ export const textosEpilogo = {
       titulo: 'Un barco de Londres',
       texto:
         'Mientras tanto, en Buenos Aires. El 9 de marzo de 1812 había llegado la fragata George Canning. A bordo venía un oficial: José de San Martín.',
-      fuente: ['https://www.losandes.com.ar/la-creacion-del-regimiento-de-granaderos-a-caballo-por-roberto-colimodio'],
+      fuente: [
+        'https://www.losandes.com.ar/la-creacion-del-regimiento-de-granaderos-a-caballo-por-roberto-colimodio',
+        'https://en.wikipedia.org/wiki/Mounted_Grenadiers_Regiment',
+      ],
     },
     {
       titulo: 'Granaderos a Caballo',
       texto:
-        'Una semana después, el gobierno le reconoció el grado de teniente coronel y le confió un cuerpo nuevo de caballería. Continuará.',
-      fuente: [ARGENTINA_GOB, 'https://en.wikipedia.org/wiki/Mounted_Grenadiers_Regiment'],
+        'Una semana después, el gobierno le dio el grado de teniente coronel y le confió un cuerpo nuevo de caballería. Continuará.',
+      fuente: [ARGENTINA_GOB, 'https://www.losandes.com.ar/la-creacion-del-regimiento-de-granaderos-a-caballo-por-roberto-colimodio'],
     },
   ] satisfies readonly CartaInterludio[],
 };
