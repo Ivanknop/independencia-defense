@@ -3,9 +3,9 @@ import type { Carta } from './nivel';
 
 const SEGUNDA_OLEADA = 2;
 const puestosDeCanon = [
-  [760, 240],
-  [760, 475],
-  [1020, 460],
+  [618, 508],
+  [880, 612],
+  [392, 612],
 ] as const;
 
 export const cartasDeSuipacha: readonly Carta[] = [
@@ -14,10 +14,9 @@ export const cartasDeSuipacha: readonly Carta[] = [
     tanda: 1,
     desde: antesDeOleada(1),
     cumplida: (m) => m.canones.length > 0,
-    x: 30,
-    y: 420,
+    x: 392,
+    y: 200,
     zonas: puestosDeCanon.map(([x, y]) => ({ forma: 'rectangulo', x: x - 54, y: y - 54, ancho: 108, alto: 108 })),
-    flechas: [{ x: 634, y: 240, angulo: 0 }],
   },
   {
     id: 'retirada',

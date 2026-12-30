@@ -3,13 +3,14 @@ import { correr, dato, enRonda, esperar, intentar, lienzo, opcion, tocar } from 
 
 const JUGAR = [514, 654] as const;
 const SEGUIR = [1214, 51] as const;
-const PUESTO_TROPA = [1020, 240] as const;
-const PUESTO_CANON = [1020, 460] as const;
-const RETIRADA = [921, 302] as const;
+const PUESTO_TROPA = [392, 612] as const;
+const PUESTO_CANON = [618, 508] as const;
+const PUESTO_SIN_CANON = [292, 470] as const;
+const RETIRADA = enRonda(PUESTO_TROPA, 4, 5);
 const SALTEAR = [1180, 44] as const;
 const VELOCIDAD = [1098, 51] as const;
 const FUERA = [640, 640] as const;
-const ENTENDIDO_CANON = [546, 578] as const;
+const ENTENDIDO_CANON = [908, 358] as const;
 const ENTENDIDO_RETIRADA = [836, 398] as const;
 
 async function construir(page: Page, puesto: readonly [number, number], lado: -1 | 1, captura?: string): Promise<void> {
@@ -40,10 +41,10 @@ test('en Suipacha se usa el cañón y la retirada fingida, y se vuelve al mapa',
   await esperar(page, 'carta', '');
   await page.clock.runFor(600);
 
-  await tocar(page, PUESTO_TROPA);
-  await tocar(page, opcion(PUESTO_TROPA, 1));
+  await tocar(page, PUESTO_SIN_CANON);
+  await tocar(page, opcion(PUESTO_SIN_CANON, 1));
   await foto('puesto-sin-canon');
-  await tocar(page, opcion(PUESTO_TROPA, 1));
+  await tocar(page, opcion(PUESTO_SIN_CANON, 1));
   await expect(lienzo(page)).toHaveAttribute('data-canones', '0');
   await page.keyboard.press('Escape');
   await tocar(page, [640, 640]);
@@ -108,29 +109,27 @@ test('Suipacha se gana jugando de punta a punta', async ({ page }, info) => {
   await esperar(page, 'carta', 'canon');
 
   const [MILICIANOS, CONVERTIR] = [-1, 3] as const;
-  const LOTES = [[1230, 200], [1235, 470], [1235, 590]] as const;
+  const LOTES = [[1127, 498], [1127, 625]] as const;
   const mil = (p: readonly [number, number]) => ({ en: p, elegir: opcion(p, MILICIANOS), dato: 'pabellones' });
   const conv = (p: readonly [number, number]) => ({ en: p, elegir: enRonda(p, CONVERTIR, 5), dato: 'tropas' });
   const mejorar = (p: readonly [number, number]) => ({ en: p, elegir: enRonda(p, 0, 4), dato: 'niveles' });
-  const producir = (lote: 0 | 1 | 2, x: number) => ({ en: LOTES[lote], elegir: [x, 566] as const, dato: 'productores' });
+  const producir = (lote: 0 | 1, x: number) => ({ en: LOTES[lote], elegir: [x, 566] as const, dato: 'productores' });
   const [ASERRADERO, ARMERIA] = [518, 762];
-  const [CENTRO, CAMINO, ALTO] = [[760, 475], [480, 475], [760, 240]] as const;
+  const [CURVA, FLANCO, PLAYA] = [[880, 612], PUESTO_SIN_CANON, [455, 318]] as const;
   const plan = [
     mil(PUESTO_TROPA),
     producir(0, ASERRADERO),
     { en: PUESTO_CANON, elegir: opcion(PUESTO_CANON, 1), dato: 'canones' },
     producir(1, ARMERIA),
     conv(PUESTO_TROPA),
-    producir(2, ASERRADERO),
-    mil(CENTRO),
-    conv(CENTRO),
-    mil(CAMINO),
-    conv(CAMINO),
+    mil(CURVA),
+    conv(CURVA),
     mejorar(PUESTO_TROPA),
     { en: PUESTO_CANON, elegir: opcion(PUESTO_CANON, -1), dato: 'niveles-canon' },
-    mil(ALTO),
-    conv(ALTO),
-    mejorar(CENTRO),
+    mil(FLANCO),
+    conv(FLANCO),
+    mil(PLAYA),
+    conv(PLAYA),
   ];
   await tocar(page, SALTEAR);
   await page.clock.runFor(600);
