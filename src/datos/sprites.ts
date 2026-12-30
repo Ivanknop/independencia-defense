@@ -4,7 +4,7 @@ export const spritePorUnidad = {
   miliciano: 'miliciano',
   linea_britanica: 'linea_britanica',
   jinete: 'jinete_criollo',
-  retirado: 'patricio',
+  retirado: 'retirado',
   miliciano_paraguayo: 'miliciano_paraguayo',
 } as const satisfies Record<string, string>;
 
@@ -47,6 +47,7 @@ export const formas: Record<IdSprite, FormaDeSprite> = {
   linea_britanica: soldado,
   miliciano: soldado,
   miliciano_paraguayo: soldado,
+  retirado: soldado,
   jinete_criollo: {
     quieto: { lado: 96, pies: 93 },
     marcha: { lado: 96, pies: 93, vistas: VISTAS_PROPIAS, cuadros: 4, pxPorCiclo: 80 },

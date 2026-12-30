@@ -38,7 +38,6 @@ export class Caravana {
     const figura = this.figuras.get(p.id) ?? this.crear(p);
     const { dibujo, caminante } = figura;
     if (caminante) {
-      this.suelo.lineStyle(3, COLOR.vidaPropia).strokeEllipse(x, pies, 34, 13);
       dibujarSombra(this.suelo, x, pies);
       caminante.mover({ x, pies, avance: p.detenido ? null : direccion, miraQuieto: direccion, ahoraMs: ahora });
     } else {
